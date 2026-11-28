@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SmartNutrition.Api.Features.Auth;
 using SmartNutrition.Api.Features.Dietitians;
 using SmartNutrition.Api.Models;
+using SmartNutrition.Api.Features.LabReports;
 
 namespace SmartNutrition.Api.Features.Relationships;
 
@@ -45,13 +46,15 @@ public sealed class DietitianClientRelationship
 public sealed class DataSharingPermission
 {
     private DataSharingPermission() { }
-    internal DataSharingPermission(Guid relationshipId, bool isGranted, DateTimeOffset now, string category = "nutrition_plans")
+    internal DataSharingPermission(Guid relationshipId, bool isGranted, DateTimeOffset now, string category = "nutrition_plans", Guid? consentRecordId = null)
     {
         if (!IsSupportedCategory(category)) throw new ArgumentException("The sharing category is not supported.", nameof(category));
-        Id = Guid.NewGuid(); RelationshipId = relationshipId; Category = category; IsGranted = isGranted;
+        if (category != "lab_reports" && consentRecordId is not null || category == "lab_reports" && isGranted && consentRecordId is null)
+            throw new ArgumentException("The consent reference does not match the sharing category.");
+        Id = Guid.NewGuid(); RelationshipId = relationshipId; Category = category; IsGranted = isGranted; ConsentRecordId = consentRecordId;
         CreatedAt = UpdatedAt = RecordTime.Normalize(now);
     }
-    internal static bool IsSupportedCategory(string? category) => category is "nutrition_plans" or "meal_logs" or "body_measurements" or "client_tasks" or "water_logs";
+    internal static bool IsSupportedCategory(string? category) => category is "nutrition_plans" or "meal_logs" or "body_measurements" or "client_tasks" or "water_logs" or "lab_reports";
     public Guid Id { get; private set; }
     public Guid RelationshipId { get; private set; }
     public string Category { get; private set; } = "nutrition_plans";
@@ -60,12 +63,13 @@ public sealed class DataSharingPermission
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
     internal void SetGranted(bool value, DateTimeOffset now) { IsGranted = value; UpdatedAt = RecordTime.Normalize(now); }
+    internal void SetLabConsent(Guid? id) { ConsentRecordId = id; }
     internal static void Configure(ModelBuilder builder)
     {
         var rows = builder.Entity<DataSharingPermission>();
         rows.ToTable("data_sharing_permissions", table =>
         {
-            table.HasCheckConstraint("ck_permissions_category", "category IN ('nutrition_plans','meal_logs','body_measurements','client_tasks','water_logs') AND consent_record_id IS NULL");
+            table.HasCheckConstraint("ck_permissions_category", "(category IN ('nutrition_plans','meal_logs','body_measurements','client_tasks','water_logs') AND consent_record_id IS NULL) OR (category = 'lab_reports' AND (NOT is_granted OR consent_record_id IS NOT NULL))");
             table.HasCheckConstraint("ck_permissions_times", "updated_at >= created_at");
         });
         rows.HasKey(x => x.Id).HasName("pk_data_sharing_permissions");
@@ -74,6 +78,7 @@ public sealed class DataSharingPermission
         rows.Property(x => x.ConsentRecordId).HasColumnName("consent_record_id"); rows.Property(x => x.CreatedAt).HasColumnName("created_at"); rows.Property(x => x.UpdatedAt).HasColumnName("updated_at");
         rows.HasIndex(x => new { x.RelationshipId, x.Category }).IsUnique().HasDatabaseName("ux_permissions_relationship_category");
         rows.HasOne<DietitianClientRelationship>().WithMany().HasForeignKey(x => x.RelationshipId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("fk_permissions_relationship_id");
+        rows.HasOne<ConsentRecord>().WithMany().HasForeignKey(x => x.ConsentRecordId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("fk_permissions_consent_record_id");
     }
 }
 

@@ -30,6 +30,8 @@ export default defineConfig({
       '/api/v1/admin/dietitians': { target: 'https://localhost:7099', secure: true },
       '/api/v1/dietitian-relationships': { target: 'https://localhost:7099', secure: true },
       '/api/v1/data-sharing-permissions': { target: 'https://localhost:7099', secure: true },
+      '/api/v1/lab-reports': { target: 'https://localhost:7099', secure: true },
+      '/api/v1/consent-records': { target: 'https://localhost:7099', secure: true },
       '/api/v1/dietitian/clients': { target: 'https://localhost:7099', secure: true },
       '/api/v1/meal-logs': { target: 'https://localhost:7099', secure: true },
       '/api/v1/nutrition-plans': { target: 'https://localhost:7099', secure: true },

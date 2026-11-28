@@ -10,6 +10,7 @@ using SmartNutrition.Api.Features.Auth;
 using SmartNutrition.Api.Features.Dietitians;
 using SmartNutrition.Api.Infrastructure;
 using SmartNutrition.Api.Models;
+using SmartNutrition.Api.Features.LabReports;
 
 namespace SmartNutrition.Api.Features.Relationships;
 
@@ -30,11 +31,13 @@ public sealed class UpdateDataSharingPermissionRequest
 [Authorize(AuthenticationSchemes = WebSessionAuthentication.AccountScheme, Roles = "client,dietitian")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class DataSharingPermissionsController(AppDbContext database, RelationshipAccessService access,
-    RelationshipService relationships, TimeProvider clock, IConfiguration configuration, IWebHostEnvironment environment) : ControllerBase
+    RelationshipService relationships, TimeProvider clock, IConfiguration configuration, IWebHostEnvironment environment,
+    LabReportAccess labAccess, LabConsentPolicy labPolicy) : ControllerBase
 {
     // Keep new category rows out of legacy mobile lists until the coordinated client rollout.
     private bool CategoryEnabled(string? category) => category switch
     {
+        "lab_reports" => labPolicy.Available && configuration.GetValue<bool>("Relationships:Sharing:LabReportsEnabled"),
         "meal_logs" => configuration.GetValue<bool>("Relationships:Sharing:MealLogsEnabled"),
         "client_tasks" => configuration.GetValue<bool>("Relationships:Sharing:ClientTasksEnabled"),
         "water_logs" => configuration.GetValue<bool>("Relationships:Sharing:WaterLogsEnabled"),
@@ -71,14 +74,15 @@ public sealed class DataSharingPermissionsController(AppDbContext database, Rela
     {
         if (Request.Query.Count != 0 || request.RelationshipId == Guid.Empty || !await WebSessionAuthentication.ValidMutationAsync(HttpContext))
             return BadRequest(ApiErrors.Create(HttpContext, 400));
-        if (!DataSharingPermission.IsSupportedCategory(request.Category) || request.ConsentRecordId is not null ||
+        if (!DataSharingPermission.IsSupportedCategory(request.Category) || request.Category != "lab_reports" && request.ConsentRecordId is not null ||
             !CategoryEnabled(request.Category)) return StatusCode(422, ApiErrors.Create(HttpContext, 422));
-        var actor = await access.RequireAsync(User, token, Request);
+        var actor = request.Category == "lab_reports" ? await labAccess.Actor(HttpContext, token, ownerOnly: true) : await access.RequireAsync(User, token, Request);
         await using var transaction = await database.Database.BeginTransactionAsync(token);
-        await WritableRelationship(actor, request.RelationshipId, token);
+        await WritableRelationship(actor, request.RelationshipId, token, lab: request.Category == "lab_reports");
+        if (request.Category == "lab_reports") await ValidateLabConsent(actor, request.RelationshipId, request.IsGranted, request.ConsentRecordId, token);
         if (await database.DataSharingPermissions.AnyAsync(x => x.RelationshipId == request.RelationshipId && x.Category == request.Category, token))
             throw new ResourceOperationException(409);
-        var row = new DataSharingPermission(request.RelationshipId, request.IsGranted, clock.GetUtcNow(), request.Category!); database.DataSharingPermissions.Add(row);
+        var row = new DataSharingPermission(request.RelationshipId, request.IsGranted, clock.GetUtcNow(), request.Category!, request.ConsentRecordId); database.DataSharingPermissions.Add(row);
         try { await database.SaveChangesAsync(token); }
         catch (DbUpdateException error) when (error.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         { throw new ResourceOperationException(409); }
@@ -90,26 +94,39 @@ public sealed class DataSharingPermissionsController(AppDbContext database, Rela
     public async Task<IActionResult> Update(Guid dataSharingPermissionId, UpdateDataSharingPermissionRequest request, CancellationToken token)
     {
         if (Request.Query.Count != 0 || !await WebSessionAuthentication.ValidMutationAsync(HttpContext)) return BadRequest(ApiErrors.Create(HttpContext, 400));
-        if (request.ConsentRecordId is not null) return StatusCode(422, ApiErrors.Create(HttpContext, 422));
         var actor = await access.RequireAsync(User, token, Request);
         var candidate = await database.DataSharingPermissions.AsNoTracking().SingleOrDefaultAsync(x => x.Id == dataSharingPermissionId, token)
             ?? throw new ResourceOperationException(404);
+        if (candidate.Category != "lab_reports" && request.ConsentRecordId is not null) return StatusCode(422, ApiErrors.Create(HttpContext, 422));
+        if (candidate.Category == "lab_reports") actor = await labAccess.Actor(HttpContext, token, ownerOnly: true);
         await using var transaction = await database.Database.BeginTransactionAsync(token);
-        await WritableRelationship(actor, candidate.RelationshipId, token);
+        await WritableRelationship(actor, candidate.RelationshipId, token, allowEnded: candidate.Category == "lab_reports" && !request.IsGranted, lab: candidate.Category == "lab_reports");
         var row = await database.DataSharingPermissions.SingleAsync(x => x.Id == dataSharingPermissionId, token);
         // A disabled rollout still permits an existing category permission to be withdrawn.
         if (request.IsGranted && !CategoryEnabled(row.Category))
             return StatusCode(422, ApiErrors.Create(HttpContext, 422));
+        if (row.Category == "lab_reports")
+        {
+            await ValidateLabConsent(actor, row.RelationshipId, request.IsGranted, request.ConsentRecordId, token);
+            row.SetLabConsent(request.ConsentRecordId);
+        }
         row.SetGranted(request.IsGranted, clock.GetUtcNow()); await database.SaveChangesAsync(token); await transaction.CommitAsync(token);
         return Ok(row);
     }
 
-    private async Task WritableRelationship(ProfileIdentity actor, Guid relationshipId, CancellationToken token)
+    private async Task ValidateLabConsent(ProfileIdentity actor, Guid relationshipId, bool granted, Guid? consent, CancellationToken token)
+    {
+        if (granted && consent is null) throw new ResourceOperationException(422);
+        if (consent is { } id) await labAccess.ValidateConsent(id, relationshipId, actor.UserId, token, current: granted);
+    }
+
+    private async Task WritableRelationship(ProfileIdentity actor, Guid relationshipId, CancellationToken token, bool allowEnded = false, bool lab = false)
     {
         if (actor.Role != UserRole.Client || actor.ClientId is null) throw new ResourceOperationException(403);
-        await access.LockActorAsync(actor, token); await access.LockClientAsync(actor.ClientId.Value, token);
+        if (lab) await labAccess.LockOwner(actor, token);
+        else { await access.LockActorAsync(actor, token); await access.LockClientAsync(actor.ClientId.Value, token); }
         var row = await database.DietitianClientRelationships.FromSqlInterpolated($"SELECT * FROM dietitian_client_relationships WHERE id = {relationshipId} FOR UPDATE").AsNoTracking().SingleOrDefaultAsync(token);
         if (row is null || row.ClientId != actor.ClientId) throw new ResourceOperationException(404);
-        if (row.Status != RelationshipStatus.Active) throw new ResourceOperationException(409);
+        if (!allowEnded && row.Status != RelationshipStatus.Active) throw new ResourceOperationException(409);
     }
 }

@@ -1,0 +1,128 @@
+using System.Security.Cryptography;
+using Microsoft.EntityFrameworkCore;
+using SmartNutrition.Api.Data;
+using SmartNutrition.Api.Features.Relationships;
+
+namespace SmartNutrition.Api.Features.LabReports;
+
+public enum LabDocumentScanResult { Unavailable, Clean, Rejected }
+public interface ILabDocumentScanner
+{
+    Task<LabDocumentScanResult> ScanAsync(Stream content, CancellationToken token);
+}
+// Intentionally no synthetic success implementation in application code. A reviewed private
+// malware/content scanner must replace this service before any real deployment can serve files.
+public sealed class UnavailableLabDocumentScanner : ILabDocumentScanner
+{
+    public Task<LabDocumentScanResult> ScanAsync(Stream content, CancellationToken token) => Task.FromResult(LabDocumentScanResult.Unavailable);
+}
+
+public sealed class LabDocumentMaintenance(AppDbContext database, ILabDocumentStorage storage, ILabDocumentScanner scanner,
+    TimeProvider clock, ILogger<LabDocumentMaintenance> logger)
+{
+    public async Task RunAsync(CancellationToken token)
+    {
+        // No U11 jobs/results/insights exist yet. Their cancellation and purge must join
+        // this same ClientProfile -> report lock boundary when those tables are delivered.
+        var deletes = await database.LabReportDocuments.AsNoTracking().Where(x => x.Status == "pending_deletion")
+            .OrderBy(x => x.DeletedAt).Select(x => x.Id).ToArrayAsync(token);
+        foreach (var id in deletes)
+        {
+            try { await PurgeAsync(id, token); }
+            catch (Exception) when (!token.IsCancellationRequested)
+            {
+                database.ChangeTracker.Clear();
+                logger.LogError("Lab document cleanup requires retry for resource {ResourceId}.", id);
+            }
+        }
+        // Includes upload failures and process crashes before the report transaction commits.
+        await storage.SweepTemporaryAsync(clock.GetUtcNow(), token);
+        if (storage is LocalLabDocumentStorage local)
+            foreach (var key in local.OrphansOlderThan(clock.GetUtcNow()))
+                if (!await database.LabReportDocuments.AnyAsync(x => x.StorageKey == key, token)) await storage.DeleteAsync(key, token);
+        // Cleanup has priority over new scans. One slow scanner cannot postpone a later
+        // cleanup pass indefinitely; each pass and scanner call have independent bounds.
+        var scans = await database.LabReportDocuments.AsNoTracking().Where(x => x.Status == "quarantined" && x.DeletedAt == null)
+            .OrderBy(x => x.CreatedAt).Select(x => x.Id).Take(20).ToArrayAsync(token);
+        foreach (var id in scans)
+        {
+            try { await ScanAsync(id, token); }
+            catch (Exception) when (!token.IsCancellationRequested) { logger.LogWarning("Lab document scan unavailable for resource {ResourceId}.", id); }
+        }
+    }
+
+    public async Task ScanAsync(Guid documentId, CancellationToken token)
+    {
+        var candidate = await database.LabReportDocuments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == documentId && x.Status == "quarantined" && x.DeletedAt == null, token);
+        if (candidate is null) return;
+        LabDocumentScanResult outcome;
+        await using (var input = await storage.OpenAsync(candidate.StorageKey, token))
+        {
+            if (input.Length != candidate.SizeBytes || !Convert.ToHexString(await SHA256.HashDataAsync(input, token)).Equals(candidate.Sha256, StringComparison.OrdinalIgnoreCase))
+                outcome = LabDocumentScanResult.Rejected;
+            else
+            {
+                input.Position = 0;
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token); timeout.CancelAfter(TimeSpan.FromSeconds(10));
+                outcome = await scanner.ScanAsync(input, timeout.Token).WaitAsync(timeout.Token);
+            }
+        }
+        if (outcome == LabDocumentScanResult.Unavailable)
+        { logger.LogWarning("Lab document remains quarantined for resource {ResourceId}.", documentId); return; }
+        // Scanner I/O deliberately occurs before locks. Re-resolve immutable input and
+        // tombstones inside the commit boundary so a delayed result cannot resurrect data.
+        database.ChangeTracker.Clear();
+        var reportCandidate = await database.LabReports.AsNoTracking().SingleAsync(x => x.Id == candidate.LabReportId, token);
+        await using var transaction = await database.Database.BeginTransactionAsync(token);
+        await database.Users.FromSqlInterpolated($"SELECT * FROM users WHERE id = {candidate.UploadedByUserId} FOR UPDATE").AsNoTracking().SingleAsync(token);
+        await database.ClientProfiles.FromSqlInterpolated($"SELECT * FROM client_profiles WHERE id = {reportCandidate.ClientId} FOR UPDATE").AsNoTracking().SingleAsync(token);
+        var report = await database.LabReports.FromSqlInterpolated($"SELECT * FROM lab_reports WHERE id = {candidate.LabReportId} FOR UPDATE").AsNoTracking().SingleAsync(token);
+        var current = await database.LabReportDocuments.SingleAsync(x => x.Id == documentId, token);
+        if (report.DeletedAt != null || current.DeletedAt != null || current.Status != "quarantined" ||
+            current.Sha256 != candidate.Sha256 || current.StorageKey != candidate.StorageKey) return;
+        current.Status = outcome == LabDocumentScanResult.Clean ? "clean" : "rejected";
+        // No grant, version or OCR job is created by a completed scan.
+        await database.SaveChangesAsync(token); await transaction.CommitAsync(token);
+    }
+
+    public async Task PurgeAsync(Guid documentId, CancellationToken token)
+    {
+        database.ChangeTracker.Clear();
+        var candidate = await database.LabReportDocuments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == documentId && x.Status == "pending_deletion", token);
+        if (candidate is null) return;
+        var client = await database.LabReports.Where(x => x.Id == candidate.LabReportId).Select(x => x.ClientId).SingleAsync(token);
+        await using var transaction = await database.Database.BeginTransactionAsync(token);
+        await database.ClientProfiles.FromSqlInterpolated($"SELECT * FROM client_profiles WHERE id = {client} FOR UPDATE").AsNoTracking().SingleAsync(token);
+        var report = await database.LabReports.FromSqlInterpolated($"SELECT * FROM lab_reports WHERE id = {candidate.LabReportId} FOR UPDATE").SingleAsync(token);
+        var doc = await database.LabReportDocuments.SingleAsync(x => x.Id == documentId, token);
+        if (report.DeletedAt == null || doc.Status != "pending_deletion" || doc.DeletedAt == null) return;
+        // Idempotent physical deletion. On failure the transaction rolls back and the durable
+        // pending row is picked up again on the next pass, including after a restart.
+        await storage.DeleteAsync(doc.StorageKey, token);
+        await database.LabReportVersions.Where(x => x.LabReportId == report.Id).ExecuteDeleteAsync(token);
+        report.LabName = null; report.CollectedAt = null; report.CollectedDate = null;
+        doc.OriginalFileName = ""; doc.Sha256 = ""; doc.Status = "deleted"; doc.PurgedAt = RecordTime.Normalize(clock.GetUtcNow());
+        await database.SaveChangesAsync(token); await transaction.CommitAsync(token);
+    }
+}
+
+internal sealed class LabDocumentMaintenanceWorker(IServiceScopeFactory scopes, LabConsentPolicy policy,
+    ILogger<LabDocumentMaintenanceWorker> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        // Cleanup/scan is only configured for the synthetic adapter. Production provider,
+        // retention policy, restore reconciliation and operational SLA remain release gates.
+        if (!policy.Available) return;
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(5));
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            try
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                await scope.ServiceProvider.GetRequiredService<LabDocumentMaintenance>().RunAsync(stoppingToken);
+            }
+            catch (Exception) when (!stoppingToken.IsCancellationRequested) { logger.LogError("Lab document maintenance requires retry."); }
+        }
+    }
+}

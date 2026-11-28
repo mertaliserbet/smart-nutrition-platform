@@ -9,12 +9,18 @@ using SmartNutrition.Api.Features.PersonalNutritionTargets;
 using SmartNutrition.Api.Features.BodyMeasurements;
 using SmartNutrition.Api.Features.ClientTasks;
 using SmartNutrition.Api.Features.HealthData;
+using SmartNutrition.Api.Features.LabReports;
 
 namespace SmartNutrition.Api.Data;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<User> Users => Set<User>();
+    public DbSet<LabReport> LabReports => Set<LabReport>();
+    public DbSet<LabReportDocument> LabReportDocuments => Set<LabReportDocument>();
+    public DbSet<LabReportShare> LabReportShares => Set<LabReportShare>();
+    public DbSet<LabReportVersion> LabReportVersions => Set<LabReportVersion>();
+    public DbSet<ConsentRecord> ConsentRecords => Set<ConsentRecord>();
     public DbSet<ClientProfile> ClientProfiles => Set<ClientProfile>();
     public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
@@ -58,5 +64,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         ClientTask.Configure(modelBuilder);
         ClientTaskVersion.Configure(modelBuilder);
         HealthDataModel.Configure(modelBuilder);
+        LabReportModel.Configure(modelBuilder);
     }
 }

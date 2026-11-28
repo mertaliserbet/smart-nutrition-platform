@@ -78,7 +78,9 @@ public sealed partial class HealthDataApiTests
         var account = await Seed(f);
         await using var database = f.Database();
         var before = await OldTableFingerprint(database);
-        await database.Database.MigrateAsync();
+        // This regression isolates the historical U3 migration. Later feature tables
+        // are covered by their own preservation tests and are not preexisting U3 data.
+        await database.GetService<IMigrator>().MigrateAsync("20261118222117_AddHealthDataSync");
         Assert.Equal(before, await OldTableFingerprint(database));
         Assert.True(await database.Users.AnyAsync(x => x.Id == account.User.Id));
         await database.GetService<IMigrator>().MigrateAsync("20261118204842_AddClientTasks");

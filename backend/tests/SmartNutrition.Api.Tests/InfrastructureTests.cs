@@ -93,6 +93,11 @@ public sealed class InfrastructureTests
             typeof(SmartNutrition.Api.Features.HealthData.ActivityLog).FullName!, typeof(SmartNutrition.Api.Features.HealthData.HealthMetricSample).FullName!,
             typeof(SmartNutrition.Api.Features.HealthData.WearableConnection).FullName!, typeof(SmartNutrition.Api.Features.HealthData.WearableRecord).FullName!,
             typeof(SmartNutrition.Api.Features.HealthData.WearableSyncBatch).FullName!,
+            typeof(SmartNutrition.Api.Features.LabReports.ConsentRecord).FullName!,
+            typeof(SmartNutrition.Api.Features.LabReports.LabReport).FullName!,
+            typeof(SmartNutrition.Api.Features.LabReports.LabReportDocument).FullName!,
+            typeof(SmartNutrition.Api.Features.LabReports.LabReportShare).FullName!,
+            typeof(SmartNutrition.Api.Features.LabReports.LabReportVersion).FullName!,
             typeof(SmartNutrition.Api.Features.MealLogs.MealLog).FullName!, typeof(SmartNutrition.Api.Features.MealLogs.MealLogComment).FullName!, typeof(SmartNutrition.Api.Features.MealLogs.MealLogItem).FullName!,
             typeof(SmartNutrition.Api.Features.NutritionPlans.NutritionPlan).FullName!, typeof(SmartNutrition.Api.Features.NutritionPlans.NutritionPlanVersion).FullName!,
             typeof(SmartNutrition.Api.Features.PersonalNutritionTargets.PersonalNutritionTarget).FullName!,
@@ -119,7 +124,8 @@ public sealed class InfrastructureTests
             migration => Assert.EndsWith("_AddMealLogComments", migration),
             migration => Assert.EndsWith("_AddClientTasks", migration),
             migration => Assert.EndsWith("_AddHealthDataSync", migration),
-            migration => Assert.EndsWith("_AddWaterLogSharingCategory", migration));
+            migration => Assert.EndsWith("_AddWaterLogSharingCategory", migration),
+            migration => Assert.EndsWith("_AddLabDocumentSecurity", migration));
         Assert.IsType<PasswordHasher<User>>(scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>());
         Assert.IsType<UpperInvariantLookupNormalizer>(scope.ServiceProvider.GetRequiredService<ILookupNormalizer>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<UserRegistrationService>());
@@ -167,6 +173,9 @@ public sealed class InfrastructureTests
             "/api/v1/dietitian-relationships", "/api/v1/dietitian-relationships/{relationshipId}/accept", "/api/v1/dietitian-relationships/{relationshipId}/reject", "/api/v1/dietitian-relationships/{relationshipId}/end",
             "/api/v1/data-sharing-permissions", "/api/v1/data-sharing-permissions/{dataSharingPermissionId}", "/api/v1/dietitian/clients", "/api/v1/dietitian/clients/{clientId}/dashboard",
             "/api/v1/client-tasks", "/api/v1/client-tasks/{clientTaskId}", "/api/v1/client-tasks/{clientTaskId}/versions",
+            "/api/v1/consent-records", "/api/v1/consent-records/{consentRecordId}/withdraw",
+            "/api/v1/lab-reports", "/api/v1/lab-reports/{id}", "/api/v1/lab-reports/{id}/document", "/api/v1/lab-reports/{id}/sharing",
+            "/api/v1/dietitian/clients/{clientId}/lab-reports",
             "/api/v1/meal-logs", "/api/v1/meal-logs/{mealLogId}", "/api/v1/meal-logs/{mealLogId}/comments", "/api/v1/dietitian/clients/{clientId}/meal-logs",
             "/api/v1/personal-nutrition-targets", "/api/v1/body-measurements", "/api/v1/body-measurements/{bodyMeasurementId}", "/api/v1/dietitian/clients/{clientId}/body-measurements",
             "/api/v1/water-logs", "/api/v1/water-logs/{waterLogId}", "/api/v1/water-logs/daily-total",

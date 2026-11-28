@@ -33,6 +33,9 @@ internal sealed class RegistrationApiFactory : WebApplicationFactory<Program>
     private bool _bodyMeasurementSharing;
     private bool _clientTaskSharing;
     private bool _waterLogSharing;
+    private bool _labReports;
+    private bool _labReportSharing;
+    private Action<IServiceCollection>? _labServices;
     private string? _environment;
     private readonly bool _useSmtp;
     private readonly bool _includeAuthProbe;
@@ -74,7 +77,8 @@ internal sealed class RegistrationApiFactory : WebApplicationFactory<Program>
         TimeProvider? clock = null, IVerificationEmailSender? sender = null, bool useSmtp = false, bool includeAuthProbe = false,
         bool webSessions = false, bool webCertificate = false, IPasswordResetEmailSender? resetSender = null,
         bool adminEmailCodes = false, IAdminEmailCodeSender? adminCodeSender = null, bool mealLogSharing = false,
-        bool bodyMeasurementSharing = false, string? environment = null, bool clientTaskSharing = false, bool waterLogSharing = false)
+        bool bodyMeasurementSharing = false, string? environment = null, bool clientTaskSharing = false, bool waterLogSharing = false,
+        bool labReports = false, bool labReportSharing = false, Action<IServiceCollection>? labServices = null)
     {
         var factory = new RegistrationApiFactory(interceptor, clock, sender, useSmtp, includeAuthProbe, webSessions, webCertificate);
         factory._resetSender = resetSender;
@@ -84,6 +88,9 @@ internal sealed class RegistrationApiFactory : WebApplicationFactory<Program>
         factory._bodyMeasurementSharing = bodyMeasurementSharing;
         factory._clientTaskSharing = clientTaskSharing;
         factory._waterLogSharing = waterLogSharing;
+        factory._labReports = labReports;
+        factory._labReportSharing = labReportSharing;
+        factory._labServices = labServices;
         factory._environment = environment;
         await using var connection = new NpgsqlConnection(factory._adminConnection);
         await connection.OpenAsync();
@@ -127,6 +134,9 @@ internal sealed class RegistrationApiFactory : WebApplicationFactory<Program>
                 ["Relationships:Sharing:WaterLogsEnabled"] = _waterLogSharing.ToString(),
                 ["Relationships:Sharing:BodyMeasurementsEnabled"] = _bodyMeasurementSharing.ToString(),
                 ["Relationships:Sharing:ClientTasksEnabled"] = _clientTaskSharing.ToString(),
+                ["Relationships:Sharing:LabReportsEnabled"] = _labReportSharing.ToString(),
+                ["LabReports:SyntheticDevelopmentEnabled"] = _labReports.ToString(),
+                ["LabReports:LocalStoragePath"] = Path.Combine(_keyRing, "lab-documents"),
                 ["Auth:AdminEmailCode:Enabled"] = _adminEmailCodes.ToString(),
                 ["Auth:WebSession:Origin"] = _webSessions ? "https://localhost" : "",
                 ["Auth:WebSession:KeyRingPath"] = _webSessions ? _keyRing : "",
@@ -141,6 +151,7 @@ internal sealed class RegistrationApiFactory : WebApplicationFactory<Program>
         builder.ConfigureLogging(logging => logging.ClearProviders().AddProvider(_logs));
         builder.ConfigureServices(services =>
         {
+            _labServices?.Invoke(services);
             if (_adminCodeSender is not null)
             {
                 services.RemoveAll<IAdminEmailCodeSender>();

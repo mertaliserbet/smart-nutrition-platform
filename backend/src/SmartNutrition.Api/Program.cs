@@ -17,8 +17,15 @@ using SmartNutrition.Api.Features.PersonalNutritionTargets;
 using SmartNutrition.Api.Features.BodyMeasurements;
 using SmartNutrition.Api.Features.ClientTasks;
 using SmartNutrition.Api.Features.HealthData;
+using SmartNutrition.Api.Features.LabReports;
 using SmartNutrition.Api.Health;
 using SmartNutrition.Api.Infrastructure;
+
+if (args is ["--inspect-lab-document"])
+{
+    Environment.ExitCode = await LabDocumentInspector.RunAsync();
+    return;
+}
 
 var adminSetup = args.Length == 3 && args[0] == "--initialize-admin";
 var builder = WebApplication.CreateBuilder(adminSetup ? [] : args);
@@ -57,6 +64,18 @@ builder.Services.AddScoped<ClientTaskService>();
 builder.Services.AddScoped<HealthDataService>();
 builder.Services.AddScoped<ActivityLogService>();
 builder.Services.AddScoped<ActivitySummaryService>();
+builder.Services.AddOptions<LabReportOptions>().Bind(builder.Configuration.GetSection("LabReports"));
+builder.Services.AddSingleton<LabConsentPolicy>();
+builder.Services.AddScoped<LabReportAccess>();
+builder.Services.AddSingleton<ILabDocumentStorage, LocalLabDocumentStorage>();
+builder.Services.AddSingleton<LabDocumentInspectionService>();
+builder.Services.AddSingleton<LabUploadCapacity>();
+builder.Services.AddSingleton<ILabDocumentScanner, UnavailableLabDocumentScanner>();
+builder.Services.AddScoped<LabDocumentMaintenance>();
+builder.Services.AddHostedService<LabDocumentMaintenanceWorker>();
+// Parser/storage failures are translated into technical errors before logging. Framework
+// request logs can contain arbitrary caller paths/query values, so omit them for this host.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 builder.Services.AddSingleton<RelationshipMutationLimits>();
 builder.Services.AddOptions<RelationshipLimitOptions>().Bind(builder.Configuration.GetSection("Relationships:Limits"))
     .Validate(options => options.RequestsPerMinute > 0 && options.InvitationCodesPerMinute > 0).ValidateOnStart();
@@ -179,10 +198,16 @@ app.Use(async (context, next) =>
     if (context.Request.Path.StartsWithSegments("/api/v1/auth", StringComparison.OrdinalIgnoreCase) ||
         context.Request.Path.StartsWithSegments("/api/v1/activity-logs", StringComparison.OrdinalIgnoreCase) ||
         context.Request.Path.StartsWithSegments("/api/v1/wearable-connections", StringComparison.OrdinalIgnoreCase) ||
-        context.Request.Path.StartsWithSegments("/api/v1/health-metric-samples", StringComparison.OrdinalIgnoreCase))
+        context.Request.Path.StartsWithSegments("/api/v1/health-metric-samples", StringComparison.OrdinalIgnoreCase) ||
+        context.Request.Path.StartsWithSegments("/api/v1/lab-reports", StringComparison.OrdinalIgnoreCase) ||
+        context.Request.Path.StartsWithSegments("/api/v1/consent-records", StringComparison.OrdinalIgnoreCase) ||
+        context.Request.Path.StartsWithSegments("/api/v1/data-sharing-permissions", StringComparison.OrdinalIgnoreCase) ||
+        (context.Request.Path.StartsWithSegments("/api/v1/dietitian/clients", StringComparison.OrdinalIgnoreCase) &&
+            context.Request.Path.Value?.Contains("/lab-reports", StringComparison.OrdinalIgnoreCase) == true))
         context.Response.OnStarting(() =>
         {
             context.Response.Headers.CacheControl = "no-store";
+            context.Response.Headers.XContentTypeOptions = "nosniff";
             return Task.CompletedTask;
         });
     await next(context);
