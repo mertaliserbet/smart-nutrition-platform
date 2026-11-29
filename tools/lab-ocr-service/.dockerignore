@@ -1,0 +1,6 @@
+*
+!Dockerfile
+!requirements-worker.lock
+!.packages/
+!.packages/linux/
+!.packages/linux/*.whl

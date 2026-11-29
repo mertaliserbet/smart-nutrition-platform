@@ -1,0 +1,17 @@
+{
+  "version": "lab-pdf-text/0.1.0",
+  "sourceCommit": "82cf45f5bc528029e0438beb6473e534cd806f89",
+  "sourcePath": "../lab-pdf-parser",
+  "python": "3.12.14",
+  "files": {
+    "lab_pdf_parser/__init__.py": "a55c8ad5bb8692c40035698773ccbb777accc7bfab577e8187e523d88b2501f0",
+    "lab_pdf_parser/__main__.py": "7238b3dc0aa1bff73013d85aeba472b09ae6b78008df161e5462fd979e47ddc6",
+    "lab_pdf_parser/extract.py": "03d47f6ca6b0c8727f2faadc1c931b96561ea2be84677560515301d69751ac32",
+    "lab_pdf_parser/fields.py": "40ae4e52c78cb3e3d1f64942c874ceb37008f65f9be8861ebcb1aed32c0dd0d3",
+    "lab_pdf_parser/limits.py": "eb90380c0352291abeeebe94089f50682b1b9550daadb54c8c8f06797059f0b2",
+    "lab_pdf_parser/models.py": "cc57bc4ce9d4b605fd52bb38457687a5d6c8ef18f3ba750548c8da6f79640795",
+    "lab_pdf_parser/runner.py": "e957f8d50063eda0464cc28696606e61ed077ab58a6ac457750dfef1e4a34a21",
+    "lab_pdf_parser/worker.py": "f3a6daaaefa1789ba1b242cfc2bfbd249f1429e0fcc57b0586927f5987520ff2"
+  },
+  "hashNormalization": "Git source bytes: CRLF normalized to LF"
+}
