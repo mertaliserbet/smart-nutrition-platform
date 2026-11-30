@@ -573,6 +573,109 @@ namespace SmartNutrition.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SmartNutrition.Api.Features.FoodAnalyses.FoodAnalysis", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("error_code");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<int>("ImageHeight")
+                        .HasColumnType("integer")
+                        .HasColumnName("image_height");
+
+                    b.Property<string>("ImageSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("image_sha256");
+
+                    b.Property<int>("ImageWidth")
+                        .HasColumnType("integer")
+                        .HasColumnName("image_width");
+
+                    b.Property<string>("ModelVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("model_version");
+
+                    b.Property<string>("PromptVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("prompt_version");
+
+                    b.Property<int?>("ProviderStatusCode")
+                        .HasColumnType("integer")
+                        .HasColumnName("provider_status_code");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<string>("ResultJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("result");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_food_analyses");
+
+                    b.HasIndex("ClientId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_food_analyses_active_client")
+                        .HasFilter("status IN ('pending','processing')");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_food_analyses_created_at");
+
+                    b.HasIndex("ClientId", "CreatedAt")
+                        .HasDatabaseName("ix_food_analyses_client_created_at");
+
+                    b.HasIndex("ClientId", "RequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_food_analyses_request");
+
+                    b.ToTable("food_analyses", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_food_analyses_image", "image_sha256 ~ '^[0-9a-f]{64}$' AND image_width BETWEEN 1 AND 1600 AND image_height BETWEEN 1 AND 1600");
+
+                            t.HasCheckConstraint("ck_food_analyses_provider_status", "provider_status_code IS NULL OR (status = 'failed' AND provider_status_code BETWEEN 400 AND 599)");
+
+                            t.HasCheckConstraint("ck_food_analyses_result", "(status IN ('pending','processing') AND completed_at IS NULL AND result IS NULL AND error_code IS NULL) OR (status = 'completed' AND completed_at IS NOT NULL AND result IS NOT NULL AND error_code IS NULL) OR (status = 'failed' AND completed_at IS NOT NULL AND result IS NULL AND error_code IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_food_analyses_state", "status IN ('pending','processing','completed','failed')");
+
+                            t.HasCheckConstraint("ck_food_analyses_time", "expires_at > created_at AND (completed_at IS NULL OR completed_at >= created_at)");
+                        });
+                });
+
             modelBuilder.Entity("SmartNutrition.Api.Features.FoodItems.FoodItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2009,6 +2112,16 @@ namespace SmartNutrition.Api.Data.Migrations
                         .HasConstraintName("fk_dietitian_profiles_users_user_id");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SmartNutrition.Api.Features.FoodAnalyses.FoodAnalysis", b =>
+                {
+                    b.HasOne("SmartNutrition.Api.Features.Auth.ClientProfile", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_food_analyses_client_id");
                 });
 
             modelBuilder.Entity("SmartNutrition.Api.Features.FoodItems.FoodItemPortion", b =>

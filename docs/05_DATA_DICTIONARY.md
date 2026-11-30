@@ -65,7 +65,7 @@ Aşağıdaki adlar EF property'lerinin camelCase gösterimidir; **HTTP yanıt al
 - DataSharingPermission.relationshipId zorunlu FK, (relationshipId,category) unique'dir. Kategori check'i yalnız beş mevcut değeri kabul eder; consentRecordId mevcut uygulamada null olmak zorundadır. ConsentRecord tablosuna çalışan FK yoktur. Su kategorisi için yeni izin/backfill eklenmemiştir.
 - NutritionPlan.clientId zorunlu, dietitianId nullable FK'dir; null kişisel programdır. Client başına tek active kısmi unique vardır. Title/tarih/hedef/items güncel içeriktir; itemsJson JSONB'dir. NutritionPlanVersion (nutritionPlanId,versionNumber) unique, snapshotJson JSONB ve recordedByUserId User FK'sidir; içerik geçmişi değişmez.
 - NutritionPlanItem ayrı tablo değildir. JSONB içindeki alanları: id, nutritionPlanId, nullable dayOfWeek, mealType, description, nullable recommendedQuantity, sortOrder, nullable recipeId ve alternativeGroupId. Gün null veya ISO 1–7; aynı içerikte sortOrder tekildir. Alternatif grup aynı gün/mealType'ta en az iki öğedir. recipeId mevcut yazmada null'dır. Status değişimi içerik sürümü değildir.
-- MealLog → MealLogItem 1:N; alt kalemler ayrı tabloda ve dahili position ile istek sırasındadır. Kalem referans sütunları bulunur; FoodItem kataloğu aşağıdaki M8 sözleşmesindedir, Recipe/FoodAnalysis tabloları yoktur; mevcut yazma dolu UUID'leri reddeder. PATCH items verilirse kalemler transaction içinde yenilenir; eski tüketimden gram→besin hesabı yapılmaz.
+- MealLog → MealLogItem 1:N; alt kalemler ayrı tabloda ve dahili position ile istek sırasındadır. Kalem referans sütunları bulunur; FoodItem kataloğu aşağıdaki M8 sözleşmesindedir, Recipe tablosu yoktur; FoodAnalysis aşağıdaki M9 sözleşmesindedir. Mevcut MealLog yazması dolu katalog/tarif/analiz UUID'lerini reddetmeye devam eder. PATCH items verilirse kalemler transaction içinde yenilenir; eski tüketimden gram→besin hesabı yapılmaz.
 - MealLogComment.mealLogId → MealLog, authorUserId → User; parentCommentId aynı öğündeki kök yorumu işaret eder. Yanıtın yanıtı desteklenmez. Yorumlar soft-deleted öğün üzerinden okunamaz.
 - MealLog/WaterLog/BodyMeasurement dahili deletedAt ile normal okumalardan çıkarılır. Aktif kayıtlar clientId+consumedAt veya measuredAt+id indeksleriyle okunur. Soft delete, kalıcı veri silme/retention kararı değildir.
 - WaterLog.amountMl pozitif sonlu numeric/mL'dir; kaynak/tarih dışında hedef veya günlük toplam sütunu yoktur. Daily total/history hesaplanır, entity değildir.
@@ -96,13 +96,31 @@ Aktarım paket içindeki mevcut catalog.json'u okur. Aynı kaynak kimliği/sür�
 
 FoodItem, MealLog/MealLogItem'a bu görevde bağlanmaz; mevcut manuel UUID kabul/red davranışı ve geçmiş tüketim snapshot'ları değişmez.
 
+## M9 — FoodAnalysis kalıcı sözleşmesi
+
+| Alan / kısıt | Tanım |
+|---|---|
+| FoodAnalysis / food_analyses | id UUID; clientId → ClientProfile FK Restrict; istemci kimlik seçemez |
+| Tekilleştirme | requestId UUID, (clientId,requestId) unique; normalize görüntünün imageSha256 özeti aynı anahtarın farklı içerikte kullanımını reddeder. Aynı fotoğraf farklı istek anahtarlarıyla ayrı analiz olabilir |
+| Durum/zaman | status pending/processing/completed/failed string; createdAt, expiresAt ve nullable completedAt UTC instant. İş kabulünden itibaren 2 dakika teknik lease; tamamlanma createdAt'ten önce olamaz |
+| Sürüm | modelVersion seçilen yapılandırma model kimliği; promptVersion=food-recognition-m9-v1. Sağlayıcı keyfi sürüm metni/ham yanıtı saklanmaz |
+| Görsel | imageSha256 64 küçük hex; imageWidth/imageHeight normalize edilmiş 1..1600 piksel. Orijinal ad, EXIF, orijinal/türev dosya veya base64 DB'ye yazılmaz |
+| Sonuç | result nullable JSONB; yalnız yerel şema/kalite kontrolünden geçmiş {result,warnings} saklanır. result içindeki suggestions/limitations 06'daki biçimdedir; ham sağlayıcı çıktısı saklanmaz |
+| Hata | errorCode nullable izinli teknik kod; providerStatusCode nullable 400..599 ve yalnız failed durumunda. Sağlayıcı hata mesajı/gövdesi saklanmaz |
+| Bütünlük | pending/processing: completedAt/result/errorCode null. completed: completedAt ve result dolu, errorCode null. failed: completedAt/errorCode dolu, result null. Danışan başına pending/processing için kısmi unique; createdAt ve (clientId,createdAt) indeksleri |
+
+M9 bounded bellek kuyruğu kullanır; görsel en çok 4 MiB, kuyruk 2 ve tek işleyici vardır. Tamamlanan/iptal edilen görüntüler bırakılır; uygulama dosya üretmez. Kabul edilmiş iş istemci bağlantısı kesilince otomatik iptal edilmez. Host iptali failed/food_analysis_cancelled olur. Süreç çökmesiyle kaybolan görüntü yeniden gönderilmez; süresi dolan metadata sahibin GET'i veya sonraki kabul transaction'ında failed/food_analysis_interrupted yapılır. Boşta kalan eski satırların kendiliğinden temizlendiği iddia edilmez.
+
+Kabul/kota kilit sırası şema kapsamlı advisory lock → aktör User → ClientProfile'dır; sağlayıcı çağrısında DB transaction/kilit tutulmaz. Yeni kabul edilen başarısız işler de kotadan düşer; idempotent tekrar kota/çağrı üretmez. Bu uygulama limitidir, Google projesinin gerçek kotasının garantisi değildir.
+
+FoodAnalysis başarılı olsa da FoodItem eşleştirmesi, makro hesabı veya MealLog ilişkisi oluşturulmaz. Gemini besin değerleri alınmaz. M9 sonuç/saklama alanları sağlık verisi gibi korunur; hukuki saklama/silme ve gerçek kullanıcı aktarım onayı ayrıca yayın kapısıdır. Özellik varsayılan kapalıdır; anahtar eklenmesi tek başına açmaz.
+
 ## Planlanan modeller — henüz kalıcı şema değil
 
 Aşağıdaki önceki sözlük alanları korunur; tablo, migration veya kesin yeni DTO oluşturma onayı sayılmaz. Kesinleşmemiş parçalar uygulamadan önce ortak karara bağlanır.
 
 | Kavram | Korunan alanlar / açık sınır |
 |---|---|
-| FoodAnalysis | id, clientId, status, createdAt, nullable completedAt/modelVersion/suggestions/errorCode; suggestions adı/miktar/makro/confidence içerir; limitations HTTP kökünde, dahili saklama biçimi açık |
 | Recipe | id, userId, name, createdAt; bileşen/porsiyon/görünürlük/geçmiş açık |
 | LabReport / LabResult / LabInsight / ConsentRecord | Önceki alan adaylarının yerini aşağıdaki onaylı U7 sözleşmesi alır; henüz kalıcı tablo yoktur |
 

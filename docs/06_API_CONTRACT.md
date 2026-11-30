@@ -41,6 +41,8 @@ Aşağıdaki method/route çiftleri kaynak controller'lardan doğrulanmıştır;
 
 | Alan | Method + route |
 |---|---|
+| FoodAnalyses | `POST /api/v1/food-analyses` |
+| FoodAnalyses | `GET /api/v1/food-analyses/{analysisId}` |
 | FoodItems | `GET /api/v1/food-items` |
 | FoodItems | `GET /api/v1/food-items/{foodItemId}` |
 | Auth | `POST /api/v1/auth/password-reset-requests` |
@@ -289,6 +291,33 @@ FoodItemPortionResponse: sourcePortionId, label, sourceAmount, gramWeight. Kayna
 
 Aktarım yalnız açık komutla: backend içinde `dotnet run --project src/SmartNutrition.Api -- --import-usda-catalog`. ConnectionStrings:DefaultConnection güvenli ortam/yapılandırmadan okunur; argümana sır konmaz. Bekleyen migration varsa komut durur; otomatik migration veya başlangıç aktarımı yoktur. Sonuç foodsRead/created/unchanged/portionsCreated/nullNutrientValues sayılarıdır. Aynı sürümde kaynak değişikliği atomik başarısızlıktır. Gerçek uygulama DB'sine çalıştırma ayrıca görev/yedek yetkisine tabidir.
 
+## M9 — FoodAnalysis HTTP ve işleme sözleşmesi
+
+Bu bölüm 30.11.2026 M9 görevi ve ortak dosya yazma sırası teyidiyle kesinleşmiştir. U7 tahlil, FoodItem ve mevcut MealLog sözleşmelerini değiştirmez.
+
+| Method / route | Yetki / yanıt |
+|---|---|
+| POST /api/v1/food-analyses | Doğrulanmış JWT, client profil bağlamı ve kendi ClientProfile; 202 FoodAnalysisAcceptedResponse {id,status}, Location GET adresi |
+| GET /api/v1/food-analyses/{analysisId} | Aynı yetki; yalnız kendi analizi, 200 FoodAnalysisResponse; olmayan/yabancı kimlik 404 |
+
+Admin, uzman bağlamı ve cookie-only erişim kabul edilmez. İki profilli hesap kendi client bağlamında kullanabilir. Bearer+auth cookie 400'dür. Her iki yol no-store/nosniff; query kabul edilmez, GET gövdesizdir. İlişki/uzman izni kendi analizi için gerekmez.
+
+POST yalnız multipart/form-data, tek `image` dosya bölümü ve tek UUID `Idempotency-Key` başlığı kabul eder. Ek/tekrarlı bölüm veya yanlış anahtar 400; aynı anahtar farklı normalize içerik 409; aynı içerik aynı kaydı/durumu 202 ile döndürür. Aynı anahtar başarısız işi yeniden çalıştırmaz; yeni çağrı yeni anahtar gerektirir.
+
+Dosya: JPEG/PNG MIME + imza + tam çözme, tek kare; 4 MiB dosya ve 4 MiB+16 KiB toplam istek, 12.000.000 giriş pikseli. En uzun kenar en çok 1600 px; EXIF yönü uygulanır, saydamlık beyaz zemine çizilir, yeni JPEG kalite 85 ile EXIF/GPS/profil/ek payload atılır. Boyut 413, tür 415, bozuk/çok pikselli/animasyonlu içerik 422. Ad/yol kullanılmaz. Multipart girdi disk spool'u olmadan sınırlı bellekte okunur. Native çözme sırları almayan child process'te 15 sn, 512 MiB süreç denetimi ve aynı API örneğinde en çok 2 çözmeyle sınırlıdır. Bu süre/bellek sınırları işletim sistemi sandbox'ı veya genel antivirus garantisi değildir.
+
+FoodAnalysisResponse: id, status, createdAt, nullable completedAt, modelVersion, promptVersion, nullable imageAssessment/imageQuality, suggestions[], limitations[], validationWarnings[], nullable errorCode/providerStatusCode, requiresUserReview=true. Pending/processing/failed çıktıda öneri ve limitations boş, değerlendirme/kalite null'dır. Completed yalnız yerel denetimden geçmiş sonucu açar; non_food veya uncertain ve poor/uncertain kalitede öneriler boş olmalıdır.
+
+Öneri: displayName (1..160), nullable confidence (0..1), quantityGrams=null, portionRangeGrams=null, portionBasis=not_estimable, portionEvidence boş string, preparation raw/cooked/mixed/unknown, alternatives[] en çok 3 {displayName,reason}, uncertainties[] en çok 8, visibleComponents[] en çok 12. Toplam öneri en çok 12, limitations 1..8; açıklamalar en çok 300 karakter; limitations/uncertainties öğeleri ve alternatif gerekçeleri boş/yalnız boşluk olamaz. requiresUserReview false, ek/eksik/tekrarlı JSON alanları, makro veya kesin gramaj, çelişkili değerlendirme/kalite, tekrarlı normalize ad ve önerinin başka yemeğin visibleComponents listesinde bulunması reddedilir. Bu son kontrol bütün semantik çift saymaları bulma garantisi değildir; kullanıcı incelemesi zorunludur. confidence null veya <0.6 ise boş olmayan belirsizlik gerektirir; skor kalibre değildir. Geçerli aralık+visible_reference model beyanı bağımsız ölçüm sayılmaz: aralık atılır, validationWarnings içinde unverified_portion_estimate_discarded bulunur. Ters/eşit aralık veya not_estimable ile dolu aralık çelişki olarak reddedilir.
+
+Sağlayıcı: yalnız Google HTTPS GenerateContent v1beta, inline normalize JPEG, systemInstruction, generationConfig.responseMimeType=application/json, responseJsonSchema ve maxOutputTokens=4096. Araç/URL/Files API/cache, otomatik retry veya ücretli modele geçiş yoktur. Yanıt gövdesi en çok 128 KiB; tek candidate, finishReason=STOP ve tek düşünce dışı metin gerekir. Tam yerel şema ayrıca denetlenir; sağlayıcı şeması kısıtları tek başına yeterli değildir.
+
+Kabul öncesi kapalı özellik/kuyruk kapasitesi için 503; kullanıcı/uygulama kotası veya aktif iş için 429. Kabul sonrasındaki sağlayıcı hatası GET'te failed ve güvenli errorCode olur: gemini_request_rejected (400), gemini_rate_limited (429), gemini_unavailable (503), gemini_service_error, gemini_unreachable, gemini_timeout, gemini_content_blocked, gemini_incomplete_output; JSON/iş kuralları için food_analysis_invalid_output, food_analysis_contradictory_output, food_analysis_duplicate_components; süreç/kuyruk için food_analysis_cancelled, food_analysis_interrupted, food_analysis_capacity_exceeded. Ham hata gövdesi/mesajı veya model metni log/yanıta çıkmaz. HTTP hataları mevcut ortak zarfı korur.
+
+Yapılandırma: FoodAnalysis:Enabled varsayılan false; ApiKey yalnız User Secrets `FoodAnalysis:ApiKey` veya `FoodAnalysis__ApiKey`; Model varsayılan gemini-3.5-flash-lite; TimeoutSeconds varsayılan 30 (1..30). UserRequestsPerMinute/Day varsayılan 1/10, ProjectRequestsPerMinute/Day 2/20; dakika kayan 60 saniye, gün UTC'dir. DB'de kabul sayıları ve şema kapsamlı kilit API örnekleri arasında korunur; proje limiti yalnız bu uygulamanın çağrılarını kapsar, aynı Google projesini kullanan diğer araçları sayamaz. Gerçek Google kotası AI Studio'dan ayrıca doğrulanır. Ücretli katman otomatik etkinleştirilmez; kota değişikliği otomatik model değişikliği değildir.
+
+Özelliği açmak yayın/mahremiyet onayı sayılmaz. M9 testleri sentetik/izinli görüntüler içindir; Free Tier'a hassas veya kişisel görüntü gönderilmez. Gerçek kullanıcı aktarımı, bilgilendirme/onay, sağlayıcı koşulları ve saklama/silme kararları 11'deki yayın kapılarına tabidir. 10/11/12'nin eski uygulanmamış model/sürüm ifadeleri bu görevde yazma izni olmadığı için güncellenmez.
+
 ## Planlanan HTTP kapsamı — çalışan endpoint değil
 
 Aşağıdaki yollar önceki belgelerin taslaklarıdır; kaynak envanterinde yoktur. Ürün gereksinimi korunur; açık DTO/yetki/dosya/onay kararları kapanmadan uygulama/mock dayanağı değildir.
@@ -297,12 +326,11 @@ Aşağıdaki yollar önceki belgelerin taslaklarıdır; kaynak envanterinde yokt
 |---|---|
 | PATCH /api/v1/me | Profil güncelleme; alan/kayıt politikası açık; GET /me yerine mevcut auth/me kullanılır |
 | GET/POST /api/v1/recipes; GET/PATCH /api/v1/recipes/{recipeId} | Kendi tarifleri; bileşen/porsiyon/görünürlük/geçmiş açık, DELETE türetilmez |
-| POST /api/v1/food-analyses; GET /api/v1/food-analyses/{analysisId} | Taslak image multipart,202 id/status ve kontrollü öneri okuma; dosya/onay/üretim şeması açık |
 | GET /api/v1/dietitian/clients/{clientId}/activity-logs | Planlanan kategori/yetki; mevcut HealthData yollarını uzmana açmaz |
 
-Korunan FoodAnalysis önerisi displayName, confidence 0..1, nullable quantityGrams/caloriesKcal/proteinGrams/carbsGrams/fatGrams; limitations kökte list<string>'dir. Kullanıcı ayrı MealLog ile onaylar, otomatik confirm route'u eklenmez.
+FoodAnalysis için önceki miktar/makro alan adaylarının yerini yukarıdaki M9 sözleşmesi alır. M9 Gemini'den makro almaz; kullanıcı onayı/MealLog entegrasyonu sonraki kapsamdadır, confirm route'u eklenmez.
 
-Laboratuvar ve tahlile özel ConsentRecord için eski taslak yerine aşağıdaki U7 sözleşmesi kullanılır. `POST /api/v1/lab-reports/ocr` hedef endpoint değildir; belge yükleme ile çıkarım başlatma ayrılmıştır. FoodAnalysis ve diğer açık taslaklar U7 kapsamında kesinleştirilmez.
+Laboratuvar ve tahlile özel ConsentRecord için eski taslak yerine aşağıdaki U7 sözleşmesi kullanılır. `POST /api/v1/lab-reports/ocr` hedef endpoint değildir; belge yükleme ile çıkarım başlatma ayrılmıştır. Diğer açık taslaklar U7 kapsamında kesinleştirilmez; FoodAnalysis ayrı M9 sözleşmesindedir.
 
 Bildirim, PDF, şikâyet ve diğer Admin operasyonları onaylı kapsamdır fakat kesin route/DTO yoktur; uydurulmaz. Kalan kararlar [12](12_TEAM_PLAN_AND_DECISIONS.md)'dedir.
 

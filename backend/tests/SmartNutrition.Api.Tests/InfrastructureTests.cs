@@ -90,6 +90,7 @@ public sealed class InfrastructureTests
             typeof(SmartNutrition.Api.Features.BodyMeasurements.BodyMeasurement).FullName!,
             typeof(SmartNutrition.Api.Features.ClientTasks.ClientTask).FullName!, typeof(SmartNutrition.Api.Features.ClientTasks.ClientTaskVersion).FullName!,
             typeof(SmartNutrition.Api.Features.Dietitians.AuditEvent).FullName!, typeof(SmartNutrition.Api.Features.Dietitians.DietitianProfile).FullName!,
+            typeof(SmartNutrition.Api.Features.FoodAnalyses.FoodAnalysis).FullName!,
             typeof(SmartNutrition.Api.Features.FoodItems.FoodItem).FullName!, typeof(SmartNutrition.Api.Features.FoodItems.FoodItemPortion).FullName!,
             typeof(SmartNutrition.Api.Features.HealthData.ActivityLog).FullName!, typeof(SmartNutrition.Api.Features.HealthData.HealthMetricSample).FullName!,
             typeof(SmartNutrition.Api.Features.HealthData.WearableConnection).FullName!, typeof(SmartNutrition.Api.Features.HealthData.WearableRecord).FullName!,
@@ -127,7 +128,8 @@ public sealed class InfrastructureTests
             migration => Assert.EndsWith("_AddHealthDataSync", migration),
             migration => Assert.EndsWith("_AddWaterLogSharingCategory", migration),
             migration => Assert.EndsWith("_AddLabDocumentSecurity", migration),
-            migration => Assert.EndsWith("_AddFoodCatalog", migration));
+            migration => Assert.EndsWith("_AddFoodCatalog", migration),
+            migration => Assert.EndsWith("_AddFoodAnalyses", migration));
         Assert.IsType<PasswordHasher<User>>(scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>());
         Assert.IsType<UpperInvariantLookupNormalizer>(scope.ServiceProvider.GetRequiredService<ILookupNormalizer>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<UserRegistrationService>());
@@ -172,6 +174,7 @@ public sealed class InfrastructureTests
             "/api/v1/auth/admin-email-code", "/api/v1/auth/admin-web-session", "/api/v1/auth/csrf", "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/me", "/api/v1/auth/password-reset-requests", "/api/v1/auth/refresh",
             "/api/v1/auth/register", "/api/v1/auth/resend-verification", "/api/v1/auth/reset-password", "/api/v1/auth/verify-email", "/api/v1/auth/web-session",
             "/api/v1/dietitians", "/api/v1/dietitians/apply", "/api/v1/dietitians/me", "/api/v1/dietitians/me/application", "/api/v1/dietitians/me/invitation-code",
+            "/api/v1/food-analyses", "/api/v1/food-analyses/{analysisId}",
             "/api/v1/food-items", "/api/v1/food-items/{foodItemId}",
             "/api/v1/dietitian-relationships", "/api/v1/dietitian-relationships/{relationshipId}/accept", "/api/v1/dietitian-relationships/{relationshipId}/reject", "/api/v1/dietitian-relationships/{relationshipId}/end",
             "/api/v1/data-sharing-permissions", "/api/v1/data-sharing-permissions/{dataSharingPermissionId}", "/api/v1/dietitian/clients", "/api/v1/dietitian/clients/{clientId}/dashboard",

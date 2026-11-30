@@ -19,8 +19,15 @@ using SmartNutrition.Api.Features.ClientTasks;
 using SmartNutrition.Api.Features.HealthData;
 using SmartNutrition.Api.Features.LabReports;
 using SmartNutrition.Api.Features.FoodItems;
+using SmartNutrition.Api.Features.FoodAnalyses;
 using SmartNutrition.Api.Health;
 using SmartNutrition.Api.Infrastructure;
+
+if (args is ["--normalize-food-image"])
+{
+    Environment.ExitCode = await FoodImageNormalizer.RunAsync();
+    return;
+}
 
 if (args is ["--inspect-lab-document"])
 {
@@ -72,6 +79,7 @@ builder.Services.AddScoped<HealthDataService>();
 builder.Services.AddScoped<ActivityLogService>();
 builder.Services.AddScoped<ActivitySummaryService>();
 builder.Services.AddScoped<FoodCatalogImporter>();
+builder.Services.AddFoodAnalyses(builder.Configuration);
 builder.Services.AddOptions<LabReportOptions>().Bind(builder.Configuration.GetSection("LabReports"));
 builder.Services.AddSingleton<LabConsentPolicy>();
 builder.Services.AddScoped<LabReportAccess>();
@@ -208,6 +216,7 @@ app.Use(async (context, next) =>
         context.Request.Path.StartsWithSegments("/api/v1/wearable-connections", StringComparison.OrdinalIgnoreCase) ||
         context.Request.Path.StartsWithSegments("/api/v1/health-metric-samples", StringComparison.OrdinalIgnoreCase) ||
         context.Request.Path.StartsWithSegments("/api/v1/lab-reports", StringComparison.OrdinalIgnoreCase) ||
+        context.Request.Path.StartsWithSegments("/api/v1/food-analyses", StringComparison.OrdinalIgnoreCase) ||
         context.Request.Path.StartsWithSegments("/api/v1/consent-records", StringComparison.OrdinalIgnoreCase) ||
         context.Request.Path.StartsWithSegments("/api/v1/data-sharing-permissions", StringComparison.OrdinalIgnoreCase) ||
         (context.Request.Path.StartsWithSegments("/api/v1/dietitian/clients", StringComparison.OrdinalIgnoreCase) &&

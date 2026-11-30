@@ -9,6 +9,9 @@ namespace SmartNutrition.Api.Features.FoodItems;
 internal static class UsdaCatalogSource
 {
     internal const string ResourceName = "SmartNutrition.UsdaCatalog.json";
+    // Approved M8 snapshot, stored with LF line endings. A changed release must be
+    // reviewed explicitly; never derive this expected digest from the input file.
+    internal const string ContentSha256 = "1bd111b01e93fa3b8433abbfc2c15230bb0e0557863cd61377aac421e779a3cc";
     private static readonly Dictionary<string, (string Version, string Hash)> Releases = new()
     {
         ["Foundation"] = ("2026-10-29", "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579"),
@@ -24,7 +27,17 @@ internal static class UsdaCatalogSource
     {
         using var stream = typeof(UsdaCatalogSource).Assembly.GetManifestResourceStream(ResourceName)
             ?? throw new FoodCatalogImportException();
-        using var document = JsonDocument.Parse(stream);
+        return ReadVerified(stream);
+    }
+
+    internal static IReadOnlyList<FoodItem> ReadVerified(Stream stream)
+    {
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        var content = copy.ToArray();
+        if (!CryptographicOperations.FixedTimeEquals(SHA256.HashData(content), Convert.FromHexString(ContentSha256)))
+            throw new FoodCatalogImportException();
+        using var document = JsonDocument.Parse(content);
         return Read(document.RootElement);
     }
 

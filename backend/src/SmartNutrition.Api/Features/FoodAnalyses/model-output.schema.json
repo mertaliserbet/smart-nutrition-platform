@@ -1,0 +1,171 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "imageAssessment": {
+      "type": "string",
+      "enum": [
+        "food",
+        "non_food",
+        "uncertain"
+      ]
+    },
+    "imageQuality": {
+      "type": "string",
+      "enum": [
+        "usable",
+        "poor",
+        "uncertain"
+      ]
+    },
+    "suggestions": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Self-reported only; not a calibrated probability. Null if unavailable."
+          },
+          "quantityGrams": {
+            "type": "null",
+            "description": "Never claim a measured exact quantity from a photo."
+          },
+          "portionRangeGrams": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "low": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 3000
+              },
+              "high": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 3000
+              }
+            },
+            "required": [
+              "low",
+              "high"
+            ]
+          },
+          "portionBasis": {
+            "type": "string",
+            "enum": [
+              "visible_reference",
+              "not_estimable"
+            ]
+          },
+          "portionEvidence": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "preparation": {
+            "type": "string",
+            "enum": [
+              "raw",
+              "cooked",
+              "mixed",
+              "unknown"
+            ]
+          },
+          "alternatives": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "displayName": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "reason": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "displayName",
+                "reason"
+              ]
+            }
+          },
+          "uncertainties": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            }
+          },
+          "visibleComponents": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "description": "Visible ingredients already included in this whole dish. Never list those ingredients as separate suggestions."
+          }
+        },
+        "required": [
+          "displayName",
+          "confidence",
+          "quantityGrams",
+          "portionRangeGrams",
+          "portionBasis",
+          "portionEvidence",
+          "preparation",
+          "alternatives",
+          "uncertainties",
+          "visibleComponents"
+        ]
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "string",
+        "maxLength": 300,
+        "minLength": 1
+      }
+    },
+    "requiresUserReview": {
+      "type": "boolean",
+      "enum": [
+        true
+      ]
+    }
+  },
+  "required": [
+    "imageAssessment",
+    "imageQuality",
+    "suggestions",
+    "limitations",
+    "requiresUserReview"
+  ]
+}

@@ -11,6 +11,7 @@ using SmartNutrition.Api.Features.ClientTasks;
 using SmartNutrition.Api.Features.HealthData;
 using SmartNutrition.Api.Features.LabReports;
 using SmartNutrition.Api.Features.FoodItems;
+using SmartNutrition.Api.Features.FoodAnalyses;
 
 namespace SmartNutrition.Api.Data;
 
@@ -46,6 +47,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<WearableSyncBatch> WearableSyncBatches => Set<WearableSyncBatch>();
     public DbSet<FoodItem> FoodItems => Set<FoodItem>();
     public DbSet<FoodItemPortion> FoodItemPortions => Set<FoodItemPortion>();
+    public DbSet<FoodAnalysis> FoodAnalyses => Set<FoodAnalysis>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -69,5 +71,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         HealthDataModel.Configure(modelBuilder);
         LabReportModel.Configure(modelBuilder);
         FoodItem.Configure(modelBuilder);
+        FoodAnalysis.Configure(modelBuilder);
     }
 }

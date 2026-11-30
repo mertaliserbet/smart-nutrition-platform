@@ -20,6 +20,7 @@ Bu belge yalnız adlandırma kaynağıdır. Kalıcı alan/tip/ilişkiler [05](05
 | Normalize sağlık örneği / aktivite / aktarım makbuzu | HealthMetricSample, ActivityLog, WearableSyncBatch |
 | Denetim olayı | AuditEvent |
 | Besin kataloğu / kaynaklı porsiyon | FoodItem / FoodItemPortion |
+| Yemek görseli analiz kaydı | FoodAnalysis |
 
 NutritionPlanItem ayrı EF tablosu değildir; program/snapshot içindeki kalemdir. “Plan/program” aynı kavramdır. MealLog gerçek tüketim, NutritionPlanItem tavsiyedir. ClientTask C# asenkron Task tipi veya bildirimle eşanlamlı değildir.
 
@@ -35,9 +36,15 @@ NutritionPlanItem ayrı EF tablosu değildir; program/snapshot içindeki kalemdi
 
 `preparation` kodları `raw`, `cooked`, `unknown`; özgün Türkçe hazırlama ifadesi `preparationDescription` içinde korunur. Kurutma/konserve tek başına çiğ/pişmiş hükmü üretmez. `dataSource=usda`; kaynak türü `Foundation` veya `SR Legacy` olarak aynen tutulur. Türkçe ad/alternatifler editoryaldir. Alanlar [05](05_DATA_DICTIONARY.md), API/yetki [06](06_API_CONTRACT.md)'dadır.
 
+## M9 — yemek analizi adları
+
+30.11.2026 M9 göreviyle FoodAnalysis alanları ve yaşam döngüsü kesinleştirilmiştir. Kanonik adlar: FoodAnalysis, FoodAnalysisAcceptedResponse, FoodAnalysisResponse, FoodAnalysisSuggestion, FoodAnalysisAlternative, FoodAnalysisPortionRange, FoodAnalysisResult. İşleme servisleri FoodAnalysisService ve GeminiFoodAnalysisClient'tır. Model varsayılanı `gemini-3.5-flash-lite`, prompt/şema sürümü `food-recognition-m9-v1` olur. Model yapılandırılabilir; otomatik model geçişi/tekrar yoktur.
+
+Durum kodları pending → processing → completed/failed; kesinti veya süresi dolma pending/processing → failed olabilir. Görsel değerlendirmesi food/non_food/uncertain, kalite usable/poor/uncertain, hazırlama raw/cooked/mixed/unknown olur. portionBasis visible_reference/not_estimable sağlayıcı şemasında bulunur; M9 bağımsız ölçek doğrulamadığından istemciye yalnız not_estimable ve null miktar/aralık sunar. confidence nullable öznel model bildirimidir; doğruluk yüzdesi değildir. FoodAnalysisStatus laboratuvar işlerinde kullanılmaz.
+
 ## Korunan gelecek kapsamı
 
-Recipe (özel tarif) ve FoodAnalysis (görsel tahmin) adları korunur; alan adayları [05](05_DATA_DICTIONARY.md)'tedir. FoodItem kataloğu yukarıdaki M8 sözleşmesindedir. Laboratuvar adları aşağıdaki U7 sözleşmesinde kesinleşmiştir. Recipe ve FoodAnalysis için mevcut EF kaydı/servisi yoktur. Bildirim/PDF için kesinleşmemiş yeni entity, enum veya DTO adı türetilmez.
+Recipe (özel tarif) adı ve açık alan adayları [05](05_DATA_DICTIONARY.md)'te korunur. FoodAnalysis M9 sözleşmesindedir; FoodItem kataloğu yukarıdaki M8 sözleşmesindedir. Laboratuvar adları aşağıdaki U7 sözleşmesinde kesinleşmiştir. Recipe için mevcut EF kaydı/servisi yoktur. Bildirim/PDF için kesinleşmemiş yeni entity, enum veya DTO adı türetilmez.
 
 ## U7 — onaylı laboratuvar adları, henüz uygulanmadı
 
@@ -99,7 +106,7 @@ Ortak metadata DTO'su LabReportSummaryResponse, içindeki belge özeti LabDocume
 
 Enum'un sözlükte bulunması her endpointin bütün değerleri kabul ettiği anlamına gelmez. Örneğin manuel öğün/su/ölçüm POST'u yalnız manual kabul eder. integer enum kabul edilmez. C# AiAssisted/Dart aiAssisted farklı yazılsa da JSON ai_assisted kalır.
 
-FoodAnalysisStatus için pending/processing/completed/failed gelecekteki sözlük değerleridir; henüz çalışan enum/endpoint değildir. Laboratuvarın onaylı fakat uygulanmamış kodları U7 tablosundadır.
+FoodAnalysisStatus için M9 durum kodları pending/processing/completed/failed değerleridir; completed yalnız analizin tamamlanmasıdır, danışan onayı değildir. Laboratuvarın onaylı fakat uygulanmamış kodları U7 tablosundadır.
 
 ## Değişiklik kuralı
 

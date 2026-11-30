@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Http;
@@ -10,6 +12,48 @@ namespace SmartNutrition.Api.Tests;
 
 public sealed class FoodCatalogTests
 {
+    [Fact]
+    public void FrozenCatalogMatchesItsPinAndKeepsAllM81RecordDigests()
+    {
+        using var stream = typeof(FoodItem).Assembly.GetManifestResourceStream(UsdaCatalogSource.ResourceName)!;
+        Assert.Equal(UsdaCatalogSource.ContentSha256, Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant());
+        var rows = UsdaCatalogSource.ReadBundled();
+        var fingerprints = string.Join('\n', rows.OrderBy(x => x.SourceFoodId, StringComparer.Ordinal)
+            .Select(x => $"{x.SourceDataType}|{x.SourceVersion}|{x.SourceFoodId}|{x.SourceRecordSha256}"));
+        // Captured from the M8.1 resource before relocation; includes every source
+        // identity and record digest, independent of the snapshot's file line endings.
+        Assert.Equal("5df63ceb99ad7f9426c79511a325660b25c6a5d443b0df102ed13f41c3236639",
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprints))).ToLowerInvariant());
+    }
+
+    [Theory]
+    [InlineData("nutrients")]
+    [InlineData("truncated")]
+    [InlineData("whitespace")]
+    public void ChangedCatalogBytesAreRejectedBeforeParsingOrImport(string mutation)
+    {
+        byte[] content;
+        if (mutation == "nutrients")
+        {
+            var node = Source(); var food = node["foods"]![0]!;
+            var changed = food["per100g"]!["energyKcal"]!.GetValue<decimal>() + 1;
+            food["per100g"]!["energyKcal"] = changed;
+            food["nutrientMapping"]!["energyKcal"]!["sourceAmount"] = changed;
+            // The source's declared archive hash is unchanged and the JSON remains
+            // structurally valid. Only the separately pinned content digest rejects it.
+            Assert.Equal(397, UsdaCatalogSource.Read(JsonSerializer.SerializeToElement(node)).Count);
+            content = Encoding.UTF8.GetBytes(node.ToJsonString());
+        }
+        else
+        {
+            using var stream = typeof(FoodItem).Assembly.GetManifestResourceStream(UsdaCatalogSource.ResourceName)!;
+            using var copy = new MemoryStream(); stream.CopyTo(copy); var original = copy.ToArray();
+            content = mutation == "truncated" ? original[..(original.Length / 2)] : [.. original, (byte)' '];
+        }
+        using var altered = new MemoryStream(content);
+        Assert.Throws<FoodCatalogImportException>(() => UsdaCatalogSource.ReadVerified(altered));
+    }
+
     [Fact]
     public void BundledSourcePreservesEveryRecordReleaseAliasPortionAndUnknownValue()
     {
