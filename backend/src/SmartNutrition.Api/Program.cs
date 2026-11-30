@@ -91,6 +91,7 @@ builder.Services.AddSingleton<LabUploadCapacity>();
 builder.Services.AddSingleton<ILabDocumentScanner, UnavailableLabDocumentScanner>();
 builder.Services.AddScoped<LabDocumentMaintenance>();
 builder.Services.AddHostedService<LabDocumentMaintenanceWorker>();
+builder.Services.AddLabAnalyses(builder.Configuration);
 // Parser/storage failures are translated into technical errors before logging. Framework
 // request logs can contain arbitrary caller paths/query values, so omit them for this host.
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);

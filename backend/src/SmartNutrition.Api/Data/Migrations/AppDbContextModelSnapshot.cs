@@ -1297,6 +1297,172 @@ namespace SmartNutrition.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SmartNutrition.Api.Features.LabReports.LabInsight", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("LabReportVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lab_report_version_id");
+
+                    b.Property<string>("LimitationsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("limitations");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("method");
+
+                    b.Property<string>("ModelVersion")
+                        .HasColumnType("text")
+                        .HasColumnName("model_version");
+
+                    b.Property<Guid>("RelationshipId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("relationship_id");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)")
+                        .HasColumnName("summary");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorUserId");
+
+                    b.HasIndex("RelationshipId");
+
+                    b.HasIndex("LabReportVersionId", "RelationshipId", "CreatedAt", "Id");
+
+                    b.ToTable("lab_insights", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_lab_insights_method", "method IN ('expert_note','reference_rules') AND (method <> 'reference_rules' OR model_version IS NULL) AND jsonb_typeof(limitations) = 'array'");
+                        });
+                });
+
+            modelBuilder.Entity("SmartNutrition.Api.Features.LabReports.LabProcessingJob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempt_count");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<Guid>("ConsentRecordId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("consent_record_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("DocumentSha256")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("document_sha256");
+
+                    b.Property<string>("ErrorCode")
+                        .HasColumnType("text")
+                        .HasColumnName("error_code");
+
+                    b.Property<string>("ExtractionJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("extraction_json");
+
+                    b.Property<int>("InputVersionNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("input_version_number");
+
+                    b.Property<Guid>("LabReportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lab_report_id");
+
+                    b.Property<string>("ModelVersion")
+                        .HasColumnType("text")
+                        .HasColumnName("model_version");
+
+                    b.Property<string>("OcrVersion")
+                        .HasColumnType("text")
+                        .HasColumnName("ocr_version");
+
+                    b.Property<string>("ParserVersion")
+                        .HasColumnType("text")
+                        .HasColumnName("parser_version");
+
+                    b.Property<Guid>("RelationshipId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("relationship_id");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_user_id");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConsentRecordId");
+
+                    b.HasIndex("LabReportId")
+                        .IsUnique()
+                        .HasFilter("status IN ('queued','processing')");
+
+                    b.HasIndex("RelationshipId");
+
+                    b.HasIndex("RequestedByUserId");
+
+                    b.HasIndex("LabReportId", "DocumentId");
+
+                    b.HasIndex("LabReportId", "InputVersionNumber");
+
+                    b.HasIndex("LabReportId", "CreatedAt", "Id");
+
+                    b.HasIndex("Status", "CreatedAt", "Id");
+
+                    b.ToTable("lab_processing_jobs", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_lab_jobs_error", "error_code IS NULL OR error_code IN ('unsupported_document_layout','invalid_document','ocr_unavailable','processing_timeout','conflict','internal_error')");
+
+                            t.HasCheckConstraint("ck_lab_jobs_input", "input_version_number > 0 AND attempt_count >= 0 AND document_sha256 ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("ck_lab_jobs_state", "(status = 'queued' AND completed_at IS NULL AND error_code IS NULL) OR (status = 'processing' AND started_at IS NOT NULL AND attempt_count > 0 AND completed_at IS NULL AND error_code IS NULL) OR (status = 'succeeded' AND completed_at IS NOT NULL AND started_at IS NOT NULL AND extraction_json IS NOT NULL AND error_code IS NULL) OR (status = 'failed' AND completed_at IS NOT NULL AND error_code IS NOT NULL) OR (status = 'cancelled' AND completed_at IS NOT NULL AND error_code IS NULL)");
+
+                            t.HasCheckConstraint("ck_lab_jobs_status", "status IN ('queued','processing','succeeded','failed','cancelled')");
+
+                            t.HasCheckConstraint("ck_lab_jobs_times", "(started_at IS NULL OR started_at >= created_at) AND (completed_at IS NULL OR completed_at >= created_at)");
+                        });
+                });
+
             modelBuilder.Entity("SmartNutrition.Api.Features.LabReports.LabReport", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1480,6 +1646,56 @@ namespace SmartNutrition.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SmartNutrition.Api.Features.LabReports.LabReportVerification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ConsentRecordId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("consent_record_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("DietitianId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dietitian_id");
+
+                    b.Property<string>("DocumentSha256")
+                        .HasColumnType("text")
+                        .HasColumnName("document_sha256");
+
+                    b.Property<Guid>("LabReportVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lab_report_version_id");
+
+                    b.Property<Guid>("RelationshipId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("relationship_id");
+
+                    b.Property<Guid>("VerifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("verified_by_user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConsentRecordId");
+
+                    b.HasIndex("DietitianId");
+
+                    b.HasIndex("LabReportVersionId")
+                        .IsUnique();
+
+                    b.HasIndex("RelationshipId");
+
+                    b.HasIndex("VerifiedByUserId");
+
+                    b.ToTable("lab_report_verifications", (string)null);
+                });
+
             modelBuilder.Entity("SmartNutrition.Api.Features.LabReports.LabReportVersion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1522,6 +1738,140 @@ namespace SmartNutrition.Api.Data.Migrations
                     b.ToTable("lab_report_versions", null, t =>
                         {
                             t.HasCheckConstraint("ck_lab_versions_number", "version_number > 0");
+                        });
+                });
+
+            modelBuilder.Entity("SmartNutrition.Api.Features.LabReports.LabResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Comparator")
+                        .HasColumnType("text")
+                        .HasColumnName("comparator");
+
+                    b.Property<string>("DateKind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("date_kind");
+
+                    b.Property<string>("DateRaw")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("date_raw");
+
+                    b.Property<string>("Flag")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("flag");
+
+                    b.Property<Guid>("LabReportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lab_report_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("RawReference")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("raw_reference");
+
+                    b.Property<string>("RawUnit")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("raw_unit");
+
+                    b.Property<string>("RawValue")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("raw_value");
+
+                    b.Property<decimal?>("ReferenceHigh")
+                        .HasColumnType("numeric")
+                        .HasColumnName("reference_high");
+
+                    b.Property<decimal?>("ReferenceLow")
+                        .HasColumnType("numeric")
+                        .HasColumnName("reference_low");
+
+                    b.Property<string>("ReviewReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("review_reason");
+
+                    b.Property<string>("ReviewStatus")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("review_status");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source");
+
+                    b.Property<string>("SourceAnchorsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("source_anchors");
+
+                    b.Property<DateTimeOffset?>("SourceAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("source_at");
+
+                    b.Property<DateOnly?>("SourceDate")
+                        .HasColumnType("date")
+                        .HasColumnName("source_date");
+
+                    b.Property<string>("SourceFlag")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("source_flag");
+
+                    b.Property<string>("TestCode")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("test_code");
+
+                    b.Property<string>("TestName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("test_name");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("unit");
+
+                    b.Property<decimal?>("Value")
+                        .HasColumnType("numeric")
+                        .HasColumnName("value");
+
+                    b.Property<string>("WarningsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("warnings");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LabReportId", "Position")
+                        .IsUnique();
+
+                    b.ToTable("lab_results", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_lab_results_arrays", "jsonb_typeof(warnings) = 'array' AND jsonb_typeof(source_anchors) = 'array'");
+
+                            t.HasCheckConstraint("ck_lab_results_codes", "source IN ('pdf_text','ocr','manual') AND review_status IN ('pending_review','accepted','excluded') AND flag IN ('low','normal','high','unknown') AND date_kind IN ('collection','result','unknown') AND (comparator IS NULL OR comparator IN ('equal','less_than','less_than_or_equal','greater_than','greater_than_or_equal'))");
+
+                            t.HasCheckConstraint("ck_lab_results_dates", "source_at IS NULL OR source_date IS NULL");
+
+                            t.HasCheckConstraint("ck_lab_results_finite", "(value IS NULL OR value NOT IN ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)) AND (reference_low IS NULL OR reference_low NOT IN ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)) AND (reference_high IS NULL OR reference_high NOT IN ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric))");
+
+                            t.HasCheckConstraint("ck_lab_results_position", "position >= 0 AND position < 1000");
+
+                            t.HasCheckConstraint("ck_lab_results_review", "(review_status <> 'accepted' OR (test_name IS NOT NULL AND raw_value IS NOT NULL AND length(btrim(test_name)) > 0 AND length(btrim(raw_value)) > 0)) AND (review_status <> 'excluded' OR (review_reason IS NOT NULL AND length(btrim(review_reason)) > 0))");
                         });
                 });
 
@@ -2247,6 +2597,68 @@ namespace SmartNutrition.Api.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SmartNutrition.Api.Features.LabReports.LabInsight", b =>
+                {
+                    b.HasOne("SmartNutrition.Api.Features.Auth.User", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorUserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartNutrition.Api.Features.LabReports.LabReportVersion", null)
+                        .WithMany()
+                        .HasForeignKey("LabReportVersionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartNutrition.Api.Features.Relationships.DietitianClientRelationship", null)
+                        .WithMany()
+                        .HasForeignKey("RelationshipId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartNutrition.Api.Features.LabReports.LabProcessingJob", b =>
+                {
+                    b.HasOne("SmartNutrition.Api.Features.LabReports.ConsentRecord", null)
+                        .WithMany()
+                        .HasForeignKey("ConsentRecordId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartNutrition.Api.Features.LabReports.LabReport", null)
+                        .WithMany()
+                        .HasForeignKey("LabReportId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartNutrition.Api.Features.Relationships.DietitianClientRelationship", null)
+                        .WithMany()
+                        .HasForeignKey("RelationshipId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartNutrition.Api.Features.Auth.User", null)
+                        .WithMany()
+                        .HasForeignKey("RequestedByUserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartNutrition.Api.Features.LabReports.LabReportDocument", null)
+                        .WithMany()
+                        .HasForeignKey("LabReportId", "DocumentId")
+                        .HasPrincipalKey("LabReportId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartNutrition.Api.Features.LabReports.LabReportVersion", null)
+                        .WithMany()
+                        .HasForeignKey("LabReportId", "InputVersionNumber")
+                        .HasPrincipalKey("LabReportId", "VersionNumber")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SmartNutrition.Api.Features.LabReports.LabReport", b =>
                 {
                     b.HasOne("SmartNutrition.Api.Features.Auth.ClientProfile", null)
@@ -2292,6 +2704,39 @@ namespace SmartNutrition.Api.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SmartNutrition.Api.Features.LabReports.LabReportVerification", b =>
+                {
+                    b.HasOne("SmartNutrition.Api.Features.LabReports.ConsentRecord", null)
+                        .WithMany()
+                        .HasForeignKey("ConsentRecordId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartNutrition.Api.Features.Dietitians.DietitianProfile", null)
+                        .WithMany()
+                        .HasForeignKey("DietitianId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartNutrition.Api.Features.LabReports.LabReportVersion", null)
+                        .WithMany()
+                        .HasForeignKey("LabReportVersionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartNutrition.Api.Features.Relationships.DietitianClientRelationship", null)
+                        .WithMany()
+                        .HasForeignKey("RelationshipId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartNutrition.Api.Features.Auth.User", null)
+                        .WithMany()
+                        .HasForeignKey("VerifiedByUserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SmartNutrition.Api.Features.LabReports.LabReportVersion", b =>
                 {
                     b.HasOne("SmartNutrition.Api.Features.LabReports.LabReport", null)
@@ -2303,6 +2748,15 @@ namespace SmartNutrition.Api.Data.Migrations
                     b.HasOne("SmartNutrition.Api.Features.Auth.User", null)
                         .WithMany()
                         .HasForeignKey("RecordedByUserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartNutrition.Api.Features.LabReports.LabResult", b =>
+                {
+                    b.HasOne("SmartNutrition.Api.Features.LabReports.LabReport", null)
+                        .WithMany()
+                        .HasForeignKey("LabReportId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });

@@ -24,7 +24,7 @@ using SmartNutrition.Api.Models;
 
 namespace SmartNutrition.Api.Tests;
 
-public sealed class LabReportApiTests
+public sealed partial class LabReportApiTests
 {
     private const string Root = "/api/v1/lab-reports";
     private const string Permissions = "/api/v1/data-sharing-permissions";
@@ -47,7 +47,7 @@ public sealed class LabReportApiTests
         var version = await db.LabReportVersions.SingleAsync(); Assert.Equal(1, version.VersionNumber);
         Assert.Equal("document_uploaded", version.Reason); Assert.DoesNotContain("storage", version.SnapshotJson);
         using var quarantined = await owner.GetAsync($"{Root}/{report.Id}/document"); await Status(quarantined, 409);
-        using var analyses = await owner.PostAsJsonAsync($"{Root}/{report.Id}/analyses", new { expectedVersionNumber = 1 }); await Status(analyses, 404);
+        using var analyses = await owner.PostAsJsonAsync($"{Root}/{report.Id}/analyses", new { expectedVersionNumber = 1 }); await Status(analyses, 403);
         Assert.DoesNotContain("synthetic-original", f.Logs); Assert.DoesNotContain("snapshotJson", await response.Content.ReadAsStringAsync());
     }
 

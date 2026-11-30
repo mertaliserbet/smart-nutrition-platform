@@ -53,7 +53,7 @@ public sealed class LabReportsController(AppDbContext database, LabReportAccess 
         var query = database.LabReports.AsNoTracking().Include(x => x.Document).Where(x => x.ClientId == actor.ClientId && x.DeletedAt == null);
         var count = await query.CountAsync(token);
         var rows = await query.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).Skip((page.Page - 1) * page.Size).Take(page.Size).ToListAsync(token);
-        return Ok(new PagedResponse<LabReportSummaryResponse>(rows.Select(LabReportSummaryResponse.From).ToArray(), count));
+        return Ok(new PagedResponse<LabReportSummaryResponse>(await LabReportMetadata.Read(database, rows, token), count));
     }
 
     [HttpGet("{id:guid}"), ProducesResponseType<LabReportSummaryResponse>(200)]
@@ -61,7 +61,8 @@ public sealed class LabReportsController(AppDbContext database, LabReportAccess 
     {
         LabHttp.Query(Request); LabHttp.NoBody(Request);
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
-        return Ok(LabReportSummaryResponse.From(await access.Report(await access.Actor(HttpContext, token), id, token)));
+        var report = await access.Report(await access.Actor(HttpContext, token), id, token);
+        return Ok((await LabReportMetadata.Read(database, new[] { report }, token))[0]);
     }
 
     [HttpGet("{id:guid}/document")]
@@ -118,6 +119,8 @@ public sealed class LabReportsController(AppDbContext database, LabReportAccess 
             database.LabReportShares.Add(row);
         }
         else if (row is not null) { row.IsGranted = request.IsGranted; row.UpdatedAt = now; }
+        if (!request.IsGranted)
+            await LabAnalysisService.CancelAsync(database.LabProcessingJobs.Where(x => x.LabReportId == id && x.RelationshipId == request.RelationshipId), now, token);
         await database.SaveChangesAsync(token); await transaction.CommitAsync(token);
         return Ok(LabReportShareResponse.From(row, id, request.RelationshipId));
     }
@@ -130,6 +133,7 @@ public sealed class LabReportsController(AppDbContext database, LabReportAccess 
         var report = await access.LockReport(actor, id, token); var now = RecordTime.Normalize(clock.GetUtcNow()); report.DeletedAt = now;
         var doc = await database.LabReportDocuments.SingleOrDefaultAsync(x => x.LabReportId == id, token);
         if (doc is not null) { doc.DeletedAt = now; doc.Status = "pending_deletion"; }
+        await LabAnalysisService.CancelAsync(database.LabProcessingJobs.Where(x => x.LabReportId == id), now, token);
         await database.LabReportShares.Where(x => x.LabReportId == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.IsGranted, false).SetProperty(x => x.UpdatedAt, now), token);
         await database.SaveChangesAsync(token); await transaction.CommitAsync(token); return NoContent();
     }
@@ -189,6 +193,6 @@ public sealed class DietitianLabReportsController(AppDbContext database, LabRepo
             database.LabReportShares.Any(s => s.LabReportId == x.Id && s.RelationshipId == relationship && s.IsGranted));
         var count = await query.CountAsync(token);
         var rows = await query.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).Skip((page.Page - 1) * page.Size).Take(page.Size).ToListAsync(token);
-        return Ok(new PagedResponse<LabReportSummaryResponse>(rows.Select(LabReportSummaryResponse.From).ToArray(), count));
+        return Ok(new PagedResponse<LabReportSummaryResponse>(await LabReportMetadata.Read(database, rows, token), count));
     }
 }

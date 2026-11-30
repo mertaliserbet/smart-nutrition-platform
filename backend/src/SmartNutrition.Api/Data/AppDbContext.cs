@@ -23,6 +23,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<LabReportShare> LabReportShares => Set<LabReportShare>();
     public DbSet<LabReportVersion> LabReportVersions => Set<LabReportVersion>();
     public DbSet<ConsentRecord> ConsentRecords => Set<ConsentRecord>();
+    public DbSet<LabResult> LabResults => Set<LabResult>();
+    public DbSet<LabProcessingJob> LabProcessingJobs => Set<LabProcessingJob>();
+    public DbSet<LabReportVerification> LabReportVerifications => Set<LabReportVerification>();
+    public DbSet<LabInsight> LabInsights => Set<LabInsight>();
     public DbSet<ClientProfile> ClientProfiles => Set<ClientProfile>();
     public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
@@ -70,6 +74,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         ClientTaskVersion.Configure(modelBuilder);
         HealthDataModel.Configure(modelBuilder);
         LabReportModel.Configure(modelBuilder);
+        LabAnalysisModel.Configure(modelBuilder);
         FoodItem.Configure(modelBuilder);
         FoodAnalysis.Configure(modelBuilder);
     }

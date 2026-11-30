@@ -8,6 +8,7 @@ using SmartNutrition.Api.Features.Dietitians;
 using SmartNutrition.Api.Models;
 using SmartNutrition.Api.Features.NutritionPlans;
 using SmartNutrition.Api.Features.ClientTasks;
+using SmartNutrition.Api.Features.LabReports;
 
 namespace SmartNutrition.Api.Features.Relationships;
 
@@ -87,6 +88,7 @@ public sealed class RelationshipService(AppDbContext database, RelationshipAcces
                     await database.NutritionPlans.Where(plan => plan.ClientId == row.ClientId && plan.DietitianId == row.DietitianId && plan.Status == NutritionPlanStatus.Active)
                         .ExecuteUpdateAsync(setters => setters.SetProperty(plan => plan.Status, NutritionPlanStatus.Archived), token);
                     await ClientTaskService.CancelForRelationshipAsync(database, row.Id, actor.UserId, clock.GetUtcNow(), token);
+                    await LabAnalysisService.CancelAsync(database.LabProcessingJobs.Where(x => x.RelationshipId == row.Id), clock.GetUtcNow(), token);
                 }
                 row.End(clock.GetUtcNow());
             }

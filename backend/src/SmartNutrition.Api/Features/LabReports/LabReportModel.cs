@@ -58,7 +58,7 @@ internal static class LabReportModel
         });
     }
 
-    private static EntityTypeBuilder<T> Row<T>(ModelBuilder builder, string table) where T : class
+    internal static EntityTypeBuilder<T> Row<T>(ModelBuilder builder, string table) where T : class
     {
         var row = builder.Entity<T>(); row.ToTable(table); row.HasKey("Id");
         // Conventions are confined to this feature; existing mappings are untouched.
