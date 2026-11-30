@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="../../../previews/usda-tr-catalog/catalog.json" LogicalName="SmartNutrition.UsdaCatalog.json" />
     <InternalsVisibleTo Include="SmartNutrition.Api.Tests" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
     <PackageReference Include="SkiaSharp" Version="4.151.2" />

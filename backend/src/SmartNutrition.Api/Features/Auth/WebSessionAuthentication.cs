@@ -77,6 +77,7 @@ internal static class WebSessionAuthentication
             path?.StartsWith("/api/v1/admin/", StringComparison.Ordinal) == true;
         var account = path is "/api/v1/auth/me" or "/api/v1/dietitians/me" or "/api/v1/dietitians/me/application";
         var resource = path?.StartsWith("/api/v1/dietitian-relationships", StringComparison.Ordinal) == true ||
+            path?.StartsWith("/api/v1/food-items", StringComparison.Ordinal) == true ||
             path?.StartsWith("/api/v1/lab-reports", StringComparison.Ordinal) == true ||
             path?.StartsWith("/api/v1/consent-records", StringComparison.Ordinal) == true ||
             path?.StartsWith("/api/v1/client-tasks", StringComparison.Ordinal) == true ||

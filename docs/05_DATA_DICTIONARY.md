@@ -65,7 +65,7 @@ Aşağıdaki adlar EF property'lerinin camelCase gösterimidir; **HTTP yanıt al
 - DataSharingPermission.relationshipId zorunlu FK, (relationshipId,category) unique'dir. Kategori check'i yalnız beş mevcut değeri kabul eder; consentRecordId mevcut uygulamada null olmak zorundadır. ConsentRecord tablosuna çalışan FK yoktur. Su kategorisi için yeni izin/backfill eklenmemiştir.
 - NutritionPlan.clientId zorunlu, dietitianId nullable FK'dir; null kişisel programdır. Client başına tek active kısmi unique vardır. Title/tarih/hedef/items güncel içeriktir; itemsJson JSONB'dir. NutritionPlanVersion (nutritionPlanId,versionNumber) unique, snapshotJson JSONB ve recordedByUserId User FK'sidir; içerik geçmişi değişmez.
 - NutritionPlanItem ayrı tablo değildir. JSONB içindeki alanları: id, nutritionPlanId, nullable dayOfWeek, mealType, description, nullable recommendedQuantity, sortOrder, nullable recipeId ve alternativeGroupId. Gün null veya ISO 1–7; aynı içerikte sortOrder tekildir. Alternatif grup aynı gün/mealType'ta en az iki öğedir. recipeId mevcut yazmada null'dır. Status değişimi içerik sürümü değildir.
-- MealLog → MealLogItem 1:N; alt kalemler ayrı tabloda ve dahili position ile istek sırasındadır. Kalem referans sütunları bulunur, fakat FoodItem/Recipe/FoodAnalysis tabloları yoktur; mevcut yazma dolu UUID'leri reddeder. PATCH items verilirse kalemler transaction içinde yenilenir; eski tüketimden gram→besin hesabı yapılmaz.
+- MealLog → MealLogItem 1:N; alt kalemler ayrı tabloda ve dahili position ile istek sırasındadır. Kalem referans sütunları bulunur; FoodItem kataloğu aşağıdaki M8 sözleşmesindedir, Recipe/FoodAnalysis tabloları yoktur; mevcut yazma dolu UUID'leri reddeder. PATCH items verilirse kalemler transaction içinde yenilenir; eski tüketimden gram→besin hesabı yapılmaz.
 - MealLogComment.mealLogId → MealLog, authorUserId → User; parentCommentId aynı öğündeki kök yorumu işaret eder. Yanıtın yanıtı desteklenmez. Yorumlar soft-deleted öğün üzerinden okunamaz.
 - MealLog/WaterLog/BodyMeasurement dahili deletedAt ile normal okumalardan çıkarılır. Aktif kayıtlar clientId+consumedAt veya measuredAt+id indeksleriyle okunur. Soft delete, kalıcı veri silme/retention kararı değildir.
 - WaterLog.amountMl pozitif sonlu numeric/mL'dir; kaynak/tarih dışında hedef veya günlük toplam sütunu yoktur. Daily total/history hesaplanır, entity değildir.
@@ -76,13 +76,32 @@ Aşağıdaki adlar EF property'lerinin camelCase gösterimidir; **HTTP yanıt al
 - ActivityLog manuel ve wearable kaynağını aynı kanonik entity'de tutar. WearableRecord/örnek/aktivite tombstone'ları ve receipt kalıcıdır; missing pencere silme değildir. Tam sağlık kısıt/birim/sürüm/tekilleştirme kaynağı [20](20_HEALTH_DATA_SYNC_CONTRACT.md)'dir.
 - Geçmiş ve sağlık sahipliği FK'lerinde NoAction/Restrict kullanılır; ilişkileri otomatik silen genel cascade veya süresiz saklama kararı çıkarılmaz. Migration ve silme güvenliği [11](11_SECURITY_AND_RELEASE.md)'dedir.
 
+## M8 — FoodItem kalıcı katalog sözleşmesi
+
+Başlangıç kaynağı mevcut 397 USDA kaydıdır: Foundation 2026-10-29 (277) ve SR Legacy 2018-04 (120). `20261130061355_AddFoodCatalog`, U8 temel migration'ı `20261128214322_AddLabDocumentSecurity` sonrasına eklenir. Oluşturma, uygulama DB'sine uygulama ve veri aktarma ayrı işlemlerdir.
+
+| Entity / tablo | Alan ve kurallar |
+|---|---|
+| FoodItem / food_items | id UUID; name Türkçe, originalName kaynak adı, aliases text[]; preparation raw/cooked/unknown, preparationDescription özgün Türkçe hazırlama ifadesi |
+| 100 gram değerleri | servingBasisGrams decimal=100; nullable caloriesKcal/proteinGrams/carbsGrams/fatGrams numeric; bilinen değer sonlu ve ≥0. Sıfır gerçek sıfırdır; eksik/geçersiz null kalır |
+| Kaynak kimliği | dataSource=usda, sourceFoodId FDC kimliğinin string biçimi, sourceDataType Foundation/SR Legacy, sourceVersion; dörtlü unique |
+| Kaynak/lisans | sourceUrl, sourceArchiveSha256, license=CC0 1.0 Universal, licenseUrl; özgün yayın tarihi ve kaynak ayrıntıları sourceRecord JSONB içinde |
+| İzlenebilirlik | nutrientMapping JSONB kimlik/birim/özgün sourceAmount/quality/loq kaydını korur; negatif kaynak değer burada kalır, hesap alanı null olur. sourceRecord JSONB ve sourceRecordSha256 aktarılan kaydı izler |
+| Dahili arama | normalizedName, searchText; Türkçe harf/aksan normalizasyonu. Bu alanlar ve sourceRecord API'ye açılmaz |
+| FoodItemPortion / food_item_portions | id UUID, foodItemId FK Restrict; sourcePortionId, label, sourceAmount>0, gramWeight>0 sonlu numeric; sourcePortion JSONB kanıtı; (foodItemId,sourcePortionId) unique |
+
+Değerler yenilebilir 100 gram içindir; sıvılarda ml→g dönüşümü veya 4/4/9 enerji üretimi yoktur. Çiğ/pişmiş ve aynı adlı farklı kaynak besinleri birleştirilmez. gramWeight, kaynak porsiyonundaki sourceAmount miktarının toplam gramıdır; yerel kase/bardak ölçüsü değildir. Doğrulanamayan porsiyon kullanılabilir listeye alınmaz; özgün kayıt korunur.
+
+Aktarım paket içindeki mevcut catalog.json'u okur. Aynı kaynak kimliği/sürümü tekrar aktarılınca ID/değerler değişmez. Aynı kimlik/sürümde içerik özeti farklıysa bütün aktarım durur; sessiz güncelleme/silme yoktur. Yeni sürüm ayrı kimliktir ve ayrıca onaylanmış paket gerektirir. Tek transaction, şema kapsamlı PostgreSQL advisory lock ve unique kısıtlar eşzamanlı tekrarları korur. Dolu katalog tablolarını kaldıracak Down reddedilir.
+
+FoodItem, MealLog/MealLogItem'a bu görevde bağlanmaz; mevcut manuel UUID kabul/red davranışı ve geçmiş tüketim snapshot'ları değişmez.
+
 ## Planlanan modeller — henüz kalıcı şema değil
 
 Aşağıdaki önceki sözlük alanları korunur; tablo, migration veya kesin yeni DTO oluşturma onayı sayılmaz. Kesinleşmemiş parçalar uygulamadan önce ortak karara bağlanır.
 
 | Kavram | Korunan alanlar / açık sınır |
 |---|---|
-| FoodItem | id, name, servingBasisGrams, caloriesKcal, proteinGrams, carbsGrams, fatGrams, dataSource; aynı gram temeli, sağlayıcı/lisans ve birleştirme açık |
 | FoodAnalysis | id, clientId, status, createdAt, nullable completedAt/modelVersion/suggestions/errorCode; suggestions adı/miktar/makro/confidence içerir; limitations HTTP kökünde, dahili saklama biçimi açık |
 | Recipe | id, userId, name, createdAt; bileşen/porsiyon/görünürlük/geçmiş açık |
 | LabReport / LabResult / LabInsight / ConsentRecord | Önceki alan adaylarının yerini aşağıdaki onaylı U7 sözleşmesi alır; henüz kalıcı tablo yoktur |

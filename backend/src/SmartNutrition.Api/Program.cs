@@ -18,12 +18,19 @@ using SmartNutrition.Api.Features.BodyMeasurements;
 using SmartNutrition.Api.Features.ClientTasks;
 using SmartNutrition.Api.Features.HealthData;
 using SmartNutrition.Api.Features.LabReports;
+using SmartNutrition.Api.Features.FoodItems;
 using SmartNutrition.Api.Health;
 using SmartNutrition.Api.Infrastructure;
 
 if (args is ["--inspect-lab-document"])
 {
     Environment.ExitCode = await LabDocumentInspector.RunAsync();
+    return;
+}
+
+if (args is ["--import-usda-catalog"])
+{
+    Environment.ExitCode = await FoodCatalogImportCommand.RunAsync();
     return;
 }
 
@@ -64,6 +71,7 @@ builder.Services.AddScoped<ClientTaskService>();
 builder.Services.AddScoped<HealthDataService>();
 builder.Services.AddScoped<ActivityLogService>();
 builder.Services.AddScoped<ActivitySummaryService>();
+builder.Services.AddScoped<FoodCatalogImporter>();
 builder.Services.AddOptions<LabReportOptions>().Bind(builder.Configuration.GetSection("LabReports"));
 builder.Services.AddSingleton<LabConsentPolicy>();
 builder.Services.AddScoped<LabReportAccess>();

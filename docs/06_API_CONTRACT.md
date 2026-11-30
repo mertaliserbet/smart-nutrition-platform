@@ -41,6 +41,8 @@ Aşağıdaki method/route çiftleri kaynak controller'lardan doğrulanmıştır;
 
 | Alan | Method + route |
 |---|---|
+| FoodItems | `GET /api/v1/food-items` |
+| FoodItems | `GET /api/v1/food-items/{foodItemId}` |
 | Auth | `POST /api/v1/auth/password-reset-requests` |
 | Auth | `POST /api/v1/auth/reset-password` |
 | Auth | `GET /api/v1/auth/me` |
@@ -266,6 +268,27 @@ Eski sürüm/terminal görev 409; başka rolün alanı 403, boş PATCH 400. Aç�
 
 Envanterdeki 14 HealthData route'unun bütün DTO/query/birim/zaman/limit, kaynak kimliği, tombstone, idempotency, hata ve conservative_overlap_v1 kuralları **[20_HEALTH_DATA_SYNC_CONTRACT.md](20_HEALTH_DATA_SYNC_CONTRACT.md)** içinde tek kaynaktır. Bağlantı durumu OS izni değildir; bu yollar uzman paylaşımı açmaz.
 
+## M8 — besin kataloğu API sözleşmesi
+
+FoodItem için 30.11.2026 M8 göreviyle kesinleştirilmiştir; FoodAnalysis/Recipe ve laboratuvar sözleşmeleri değişmez.
+
+| Method / route | Yetki ve yanıt |
+|---|---|
+| GET /api/v1/food-items | Doğrulanmış danışan JWT/client bağlamı, onaylı diyetisyen JWT/W2 veya güncel MFA Admin W2; 200 {items:FoodItemResponse[],totalCount} |
+| GET /api/v1/food-items/{foodItemId} | Aynı yetki; UUID katalog kimliğiyle 200 FoodItemResponse, bulunamazsa 404 |
+
+Katalog ortak kaynak verisidir; danışan/diyetisyen ilişkisi veya sağlık paylaşım izni gerektirmez. Onaysız uzman bağlamı 403; anonim/geçersiz kimlik 401. Çift profil kuralları korunur. Admin yalnız güncel MFA W2 ile erişir, X-Profile-Context göndermez. Bearer+auth cookie birlikte 400; W2 same-origin HTTPS/Origin ve no-store korumaları geçerlidir. HTTP yazma/aktarım endpointi yoktur.
+
+Listede `page`/`pageSize` zorunlu; page≥1, pageSize 1–100 ve int32 offset sınırı. İsteğe bağlı `q` (1–200 karakter; normalize edilince boş olamaz) ve `preparation=raw|cooked|unknown`. Ek/tekrarlı query, geçersiz filtre/sayfa ve GET gövdesi 400; detayda query kabul edilmez. Sıra normalizedName ASC/id ASC; yanıt {items,totalCount}.
+
+Arama Türkçe ad, alternatif ad, özgün ad ve hazırlama ifadesinde normalize terimlerin tamamını arar. İ/ı/i/I ve ç/ğ/ö/ş/ü aksanları eşleştirilir; kısmi metin araması vardır. Fuzzy/semantik eşleştirme, ek çözümleme veya otomatik besin seçimi yoktur. Belirsiz arama birden fazla aday döndürür; eşleşme yoksa 200 boş items/totalCount=0.
+
+FoodItemResponse: id, name, originalName, aliases:list<string>, preparation, preparationDescription, servingBasisGrams=100, nullable caloriesKcal/proteinGrams/carbsGrams/fatGrams, dataSource, sourceFoodId, sourceDataType, sourceVersion, sourceUrl, sourceArchiveSha256, license, licenseUrl, portions:list<FoodItemPortionResponse>, nutrientMapping. Null makrolar açık null'dır; kaynaklı sıfırlar korunur.
+
+FoodItemPortionResponse: sourcePortionId, label, sourceAmount, gramWeight. Kaynak miktar/gram ilişkisi korunur; porsiyondan kalori/öğün hesabı M8'de yapılmaz. nutrientMapping anahtarları kaynak paketindeki energyKcal/proteinGrams/carbsGrams/fatGrams'tır; her biri kaynak kimliği/birim/sourceAmount/quality/loq bilgisi veya null içerir. quality usable/negativeSourceValue/invalidSourceValue olabilir; özgün kaynak değer korunur.
+
+Aktarım yalnız açık komutla: backend içinde `dotnet run --project src/SmartNutrition.Api -- --import-usda-catalog`. ConnectionStrings:DefaultConnection güvenli ortam/yapılandırmadan okunur; argümana sır konmaz. Bekleyen migration varsa komut durur; otomatik migration veya başlangıç aktarımı yoktur. Sonuç foodsRead/created/unchanged/portionsCreated/nullNutrientValues sayılarıdır. Aynı sürümde kaynak değişikliği atomik başarısızlıktır. Gerçek uygulama DB'sine çalıştırma ayrıca görev/yedek yetkisine tabidir.
+
 ## Planlanan HTTP kapsamı — çalışan endpoint değil
 
 Aşağıdaki yollar önceki belgelerin taslaklarıdır; kaynak envanterinde yoktur. Ürün gereksinimi korunur; açık DTO/yetki/dosya/onay kararları kapanmadan uygulama/mock dayanağı değildir.
@@ -273,7 +296,6 @@ Aşağıdaki yollar önceki belgelerin taslaklarıdır; kaynak envanterinde yokt
 | Taslak method/route | Korunan gereksinim / açık parça |
 |---|---|
 | PATCH /api/v1/me | Profil güncelleme; alan/kayıt politikası açık; GET /me yerine mevcut auth/me kullanılır |
-| GET /api/v1/food-items | Hibrit katalog araması; kaynak/lisans/yanıt açık |
 | GET/POST /api/v1/recipes; GET/PATCH /api/v1/recipes/{recipeId} | Kendi tarifleri; bileşen/porsiyon/görünürlük/geçmiş açık, DELETE türetilmez |
 | POST /api/v1/food-analyses; GET /api/v1/food-analyses/{analysisId} | Taslak image multipart,202 id/status ve kontrollü öneri okuma; dosya/onay/üretim şeması açık |
 | GET /api/v1/dietitian/clients/{clientId}/activity-logs | Planlanan kategori/yetki; mevcut HealthData yollarını uzmana açmaz |

@@ -573,6 +573,209 @@ namespace SmartNutrition.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SmartNutrition.Api.Features.FoodItems.FoodItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.PrimitiveCollection<string[]>("Aliases")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("aliases");
+
+                    b.Property<decimal?>("CaloriesKcal")
+                        .HasColumnType("numeric")
+                        .HasColumnName("calories_kcal");
+
+                    b.Property<decimal?>("CarbsGrams")
+                        .HasColumnType("numeric")
+                        .HasColumnName("carbs_grams");
+
+                    b.Property<string>("DataSource")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("data_source");
+
+                    b.Property<decimal?>("FatGrams")
+                        .HasColumnType("numeric")
+                        .HasColumnName("fat_grams");
+
+                    b.Property<string>("License")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("license");
+
+                    b.Property<string>("LicenseUrl")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("license_url");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("normalized_name")
+                        .UseCollation("C");
+
+                    b.Property<string>("NutrientMappingJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("nutrient_mapping");
+
+                    b.Property<string>("OriginalName")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("original_name");
+
+                    b.Property<string>("Preparation")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("preparation");
+
+                    b.Property<string>("PreparationDescription")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("preparation_description");
+
+                    b.Property<decimal?>("ProteinGrams")
+                        .HasColumnType("numeric")
+                        .HasColumnName("protein_grams");
+
+                    b.Property<string>("SearchText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("search_text")
+                        .UseCollation("C");
+
+                    b.Property<decimal>("ServingBasisGrams")
+                        .HasColumnType("numeric")
+                        .HasColumnName("serving_basis_grams");
+
+                    b.Property<string>("SourceArchiveSha256")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_archive_sha256");
+
+                    b.Property<string>("SourceDataType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_data_type");
+
+                    b.Property<string>("SourceFoodId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_food_id");
+
+                    b.Property<string>("SourceRecordJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("source_record");
+
+                    b.Property<string>("SourceRecordSha256")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_record_sha256");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_url");
+
+                    b.Property<string>("SourceVersion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_food_items");
+
+                    b.HasIndex("NormalizedName", "Id")
+                        .HasDatabaseName("ix_food_items_name_id");
+
+                    b.HasIndex("DataSource", "SourceDataType", "SourceVersion", "SourceFoodId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_food_items_source_identity");
+
+                    b.ToTable("food_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_food_items_aliases", "cardinality(aliases) <= 100 AND array_position(aliases, NULL) IS NULL");
+
+                            t.HasCheckConstraint("ck_food_items_basis", "serving_basis_grams = 100");
+
+                            t.HasCheckConstraint("ck_food_items_calories_kcal", "calories_kcal IS NULL OR (calories_kcal >= 0 AND calories_kcal < 'Infinity'::numeric)");
+
+                            t.HasCheckConstraint("ck_food_items_carbs_grams", "carbs_grams IS NULL OR (carbs_grams >= 0 AND carbs_grams < 'Infinity'::numeric)");
+
+                            t.HasCheckConstraint("ck_food_items_fat_grams", "fat_grams IS NULL OR (fat_grams >= 0 AND fat_grams < 'Infinity'::numeric)");
+
+                            t.HasCheckConstraint("ck_food_items_hashes", "source_record_sha256 ~ '^[0-9a-f]{64}$' AND source_archive_sha256 ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("ck_food_items_names", "length(btrim(name)) > 0 AND length(btrim(original_name)) > 0 AND length(btrim(normalized_name)) > 0 AND length(btrim(search_text)) > 0");
+
+                            t.HasCheckConstraint("ck_food_items_preparation", "preparation IN ('raw','cooked','unknown')");
+
+                            t.HasCheckConstraint("ck_food_items_protein_grams", "protein_grams IS NULL OR (protein_grams >= 0 AND protein_grams < 'Infinity'::numeric)");
+
+                            t.HasCheckConstraint("ck_food_items_source", "data_source = 'usda' AND source_data_type IN ('Foundation','SR Legacy') AND length(btrim(source_food_id)) > 0 AND length(btrim(source_version)) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("SmartNutrition.Api.Features.FoodItems.FoodItemPortion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("FoodItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("food_item_id");
+
+                    b.Property<decimal>("GramWeight")
+                        .HasColumnType("numeric")
+                        .HasColumnName("gram_weight");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("label");
+
+                    b.Property<decimal>("SourceAmount")
+                        .HasColumnType("numeric")
+                        .HasColumnName("source_amount");
+
+                    b.Property<string>("SourcePortionId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_portion_id");
+
+                    b.Property<string>("SourcePortionJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("source_portion");
+
+                    b.HasKey("Id")
+                        .HasName("pk_food_item_portions");
+
+                    b.HasIndex("FoodItemId", "SourcePortionId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_food_item_portions_source_identity");
+
+                    b.ToTable("food_item_portions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_food_item_portions_amount", "source_amount > 0 AND source_amount < 'Infinity'::numeric AND gram_weight > 0 AND gram_weight < 'Infinity'::numeric");
+
+                            t.HasCheckConstraint("ck_food_item_portions_labels", "length(btrim(source_portion_id)) > 0 AND length(btrim(label)) > 0");
+                        });
+                });
+
             modelBuilder.Entity("SmartNutrition.Api.Features.HealthData.ActivityLog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1808,6 +2011,16 @@ namespace SmartNutrition.Api.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("SmartNutrition.Api.Features.FoodItems.FoodItemPortion", b =>
+                {
+                    b.HasOne("SmartNutrition.Api.Features.FoodItems.FoodItem", null)
+                        .WithMany("Portions")
+                        .HasForeignKey("FoodItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_food_item_portions_food_item_id");
+                });
+
             modelBuilder.Entity("SmartNutrition.Api.Features.HealthData.ActivityLog", b =>
                 {
                     b.HasOne("SmartNutrition.Api.Features.Auth.ClientProfile", null)
@@ -2096,6 +2309,11 @@ namespace SmartNutrition.Api.Data.Migrations
                     b.Navigation("ClientProfile");
 
                     b.Navigation("DietitianProfile");
+                });
+
+            modelBuilder.Entity("SmartNutrition.Api.Features.FoodItems.FoodItem", b =>
+                {
+                    b.Navigation("Portions");
                 });
 
             modelBuilder.Entity("SmartNutrition.Api.Features.LabReports.LabReport", b =>

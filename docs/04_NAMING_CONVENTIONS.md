@@ -19,12 +19,25 @@ Bu belge yalnız adlandırma kaynağıdır. Kalıcı alan/tip/ilişkiler [05](05
 | Aktarım bağlantısı / native kaynak başlığı | WearableConnection, WearableRecord |
 | Normalize sağlık örneği / aktivite / aktarım makbuzu | HealthMetricSample, ActivityLog, WearableSyncBatch |
 | Denetim olayı | AuditEvent |
+| Besin kataloğu / kaynaklı porsiyon | FoodItem / FoodItemPortion |
 
 NutritionPlanItem ayrı EF tablosu değildir; program/snapshot içindeki kalemdir. “Plan/program” aynı kavramdır. MealLog gerçek tüketim, NutritionPlanItem tavsiyedir. ClientTask C# asenkron Task tipi veya bildirimle eşanlamlı değildir.
 
+## M8 — besin kataloğu adları
+
+30.11.2026 M8 göreviyle FoodItem sözleşmesi kesinleştirilmiştir; Recipe ve FoodAnalysis bu paketin dışındadır.
+
+| Kavram | Kanonik ad |
+|---|---|
+| Kaynak/sürüme bağlı katalog besini ve kaynaklı porsiyon | FoodItem, FoodItemPortion |
+| Liste/detay ve porsiyon DTO'ları | FoodItemResponse, FoodItemPortionResponse |
+| Tekrarlanabilir USDA aktarımı ve sonucu | FoodCatalogImporter, FoodCatalogImportResult |
+
+`preparation` kodları `raw`, `cooked`, `unknown`; özgün Türkçe hazırlama ifadesi `preparationDescription` içinde korunur. Kurutma/konserve tek başına çiğ/pişmiş hükmü üretmez. `dataSource=usda`; kaynak türü `Foundation` veya `SR Legacy` olarak aynen tutulur. Türkçe ad/alternatifler editoryaldir. Alanlar [05](05_DATA_DICTIONARY.md), API/yetki [06](06_API_CONTRACT.md)'dadır.
+
 ## Korunan gelecek kapsamı
 
-FoodItem (hibrit besin kataloğu), Recipe (özel tarif) ve FoodAnalysis (görsel tahmin) adları korunur; alan adayları [05](05_DATA_DICTIONARY.md)'tedir. Laboratuvar adları aşağıdaki U7 sözleşmesinde kesinleşmiştir. Bu gelecek modellerin mevcut EF kaydı/servisi yoktur. Bildirim/PDF için kesinleşmemiş yeni entity, enum veya DTO adı türetilmez.
+Recipe (özel tarif) ve FoodAnalysis (görsel tahmin) adları korunur; alan adayları [05](05_DATA_DICTIONARY.md)'tedir. FoodItem kataloğu yukarıdaki M8 sözleşmesindedir. Laboratuvar adları aşağıdaki U7 sözleşmesinde kesinleşmiştir. Recipe ve FoodAnalysis için mevcut EF kaydı/servisi yoktur. Bildirim/PDF için kesinleşmemiş yeni entity, enum veya DTO adı türetilmez.
 
 ## U7 — onaylı laboratuvar adları, henüz uygulanmadı
 
