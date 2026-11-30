@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../../core/network/json_api.dart';
+import '../../core/network/image_upload.dart';
+import '../../core/network/api_config.dart';
 
 import 'login_api.dart';
 import 'refresh_token_store.dart';
@@ -74,6 +76,29 @@ class AuthSession extends ChangeNotifier {
     String? profileContext,
     String? method,
     int maxResponseBytes = 65536,
+  }) => _authorizedRequest(
+    path: path,
+    payload: payload,
+    profileContext: profileContext,
+    method: method,
+    maxResponseBytes: maxResponseBytes,
+  );
+
+  /// A POST is never automatically replayed, including after token recovery.
+  Future<JsonApiResponse> authorizedImageUpload(ApiImageUpload image) =>
+      _authorizedRequest(
+        path: '/api/v1/food-analyses',
+        method: 'POST',
+        image: image,
+      );
+
+  Future<JsonApiResponse> _authorizedRequest({
+    required String path,
+    Map<String, Object?>? payload,
+    String? profileContext,
+    String? method,
+    int maxResponseBytes = 65536,
+    ApiImageUpload? image,
   }) async {
     final verb = method ?? (payload == null ? 'GET' : 'POST');
     final generation = _generation;
@@ -96,17 +121,25 @@ class AuthSession extends ChangeNotifier {
         }
       }
 
-      final response = await requestJson(
-        method: verb,
-        path: path,
-        payload: payload,
-        accessToken: token,
-        profileContext: profileContext,
-        baseUri: _api.baseUri,
-        timeout: _api.timeout,
-        onUnauthorized: unauthorized,
-        maxResponseBytes: maxResponseBytes,
-      );
+      final response = image != null
+          ? await image.send(
+              path: path,
+              accessToken: token,
+              baseUri: _api.baseUri ?? ApiConfig.baseUri,
+              timeout: _api.timeout,
+              onUnauthorized: unauthorized,
+            )
+          : await requestJson(
+              method: verb,
+              path: path,
+              payload: payload,
+              accessToken: token,
+              profileContext: profileContext,
+              baseUri: _api.baseUri,
+              timeout: _api.timeout,
+              onUnauthorized: unauthorized,
+              maxResponseBytes: maxResponseBytes,
+            );
       if (!_current(generation)) {
         throw const LoginApiException(
           'Oturum değişti. Lütfen tekrar giriş yapın.',

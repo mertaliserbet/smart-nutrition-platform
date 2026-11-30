@@ -75,6 +75,7 @@ class _MainShellState extends State<MainShell> {
                 active: _selectedIndex == 0,
                 refreshRevision: _nutritionRevision,
                 onViewNutrition: () => _selectTab(2),
+                onMealsChanged: () => setState(() => ++_nutritionRevision),
                 onViewProfile: () => _selectTab(4),
               ),
               ProgressPage(
@@ -83,6 +84,7 @@ class _MainShellState extends State<MainShell> {
                 onViewProfile: () => _selectTab(4),
               ),
               NutritionPage(
+                onMealsChanged: () => setState(() => ++_nutritionRevision),
                 active: _selectedIndex == 2,
                 refreshRevision: _nutritionRevision,
                 onViewProfile: () => _selectTab(4),

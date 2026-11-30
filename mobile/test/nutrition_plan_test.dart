@@ -299,6 +299,8 @@ void main() {
       await see(tester, find.text('Öğün ekle'));
       await tester.tap(find.text('Öğün ekle'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Manuel öğün ekle'));
+      await tester.pumpAndSettle();
       expect(find.byType(ManualMealLogPage), findsOneWidget);
       api.value = null;
       await tester.pageBack();

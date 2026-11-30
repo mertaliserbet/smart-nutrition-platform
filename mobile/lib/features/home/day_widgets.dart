@@ -219,8 +219,14 @@ class DayHeader extends StatelessWidget {
 }
 
 class DayMealActions extends StatelessWidget {
-  const DayMealActions({required this.onAdd, super.key});
+  const DayMealActions({
+    required this.onAdd,
+    this.onManual,
+    this.onPhoto,
+    super.key,
+  });
   final VoidCallback onAdd;
+  final VoidCallback? onManual, onPhoto;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -274,7 +280,7 @@ class DayMealActions extends StatelessWidget {
             runSpacing: 9,
             children: [
               for (final item in [
-                (label: 'Fotoğraf', icon: 'image', available: false),
+                (label: 'Fotoğraf', icon: 'image', available: onPhoto != null),
                 (label: 'Barkod', icon: 'barcode', available: false),
                 (label: 'Manuel', icon: 'pencil', available: true),
               ])
@@ -282,7 +288,9 @@ class DayMealActions extends StatelessWidget {
                   width: width,
                   child: Tooltip(
                     message: item.available
-                        ? 'Öğünü elle kaydet'
+                        ? (item.label == 'Fotoğraf'
+                              ? 'Yemek fotoğrafını analiz et'
+                              : 'Öğünü elle kaydet')
                         : '${item.label} ile öğün ekleme henüz kullanıma açık değil',
                     child: TextButton(
                       style: TextButton.styleFrom(
@@ -298,7 +306,11 @@ class DayMealActions extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      onPressed: item.available ? onAdd : null,
+                      onPressed: item.available
+                          ? (item.label == 'Fotoğraf'
+                                ? onPhoto
+                                : onManual ?? onAdd)
+                          : null,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 
-import '../nutrition/manual_meal_log_page.dart';
+import '../nutrition/meal_entry.dart';
 import '../auth/auth_session.dart';
 import '../nutrition/meal_log_api.dart';
 import '../nutrition/nutrition_plan_api.dart';
@@ -20,6 +20,7 @@ class HomePage extends StatefulWidget {
   const HomePage({
     required this.onViewNutrition,
     this.onViewProfile,
+    this.onMealsChanged,
     this.active = true,
     this.waterApi,
     this.mealApi,
@@ -32,6 +33,7 @@ class HomePage extends StatefulWidget {
 
   final VoidCallback onViewNutrition;
   final VoidCallback? onViewProfile;
+  final VoidCallback? onMealsChanged;
   final bool active;
   final WaterLogApi? waterApi;
   final MealLogApi? mealApi;
@@ -283,13 +285,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     await Future.wait([_loadMeals(), _loadPlan(), _loadTargets()]);
   }
 
-  Future<void> _addMeal() async {
+  Future<void> _addMeal({bool? photo}) async {
     final owner = _owner;
-    final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(builder: (_) => ManualMealLogPage(api: _mealApi)),
-    );
+    if (!_canRead) return;
+    final saved = await openMealEntry(context, api: _mealApi, usePhoto: photo);
     if (!mounted || !_canRead || owner != _owner) return;
     if (saved == true) {
+      widget.onMealsChanged?.call();
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Öğün kaydedildi.')));
@@ -340,7 +342,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             name: _session?.user?.displayName,
                             onProfile: widget.onViewProfile,
                           ),
-                          DayMealActions(onAdd: _addMeal),
+                          DayMealActions(
+                            onAdd: _addMeal,
+                            onManual: () => _addMeal(photo: false),
+                            onPhoto: _canRead
+                                ? () => _addMeal(photo: true)
+                                : null,
+                          ),
                           const SizedBox(height: 16),
                           DayEnergyCard(
                             meals: _meals,

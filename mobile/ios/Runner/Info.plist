@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Yemek fotoğrafı çekip incelemeniz ve isterseniz analiz için göndermeniz için kamera kullanılır.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Analiz için göndereceğiniz yemek fotoğrafını seçebilmeniz için fotoğraf arşivi kullanılır.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Adım, mesafe, egzersiz, aktif kalori ve varsa nabız kayıtlarınız okuma izninizle cihazınızda gösterilir. Ayrıca açık aktarım onayınızla hesabınıza senkronize edilebilir; otomatik aktarım yapılmaz ve Apple Sağlık verilerinize yazılmaz.</string>
 	<key>UIApplicationSceneManifest</key>

@@ -3,7 +3,7 @@ import '../auth/auth_session.dart';
 import '../dietitians/dietitian_api.dart';
 import '../onboarding/onboarding_theme.dart';
 import '../water/water_log_api.dart';
-import 'manual_meal_log_page.dart';
+import 'meal_entry.dart';
 import 'meal_comparison_page.dart';
 import 'meal_log_api.dart';
 import 'meal_log_history_page.dart';
@@ -20,6 +20,7 @@ class NutritionPage extends StatefulWidget {
     this.dietitianApi,
     this.initialDate,
     this.onViewProfile,
+    this.onMealsChanged,
     super.key,
   });
   final bool active;
@@ -29,6 +30,7 @@ class NutritionPage extends StatefulWidget {
   final DietitianApi? dietitianApi;
   final DateTime? initialDate;
   final VoidCallback? onViewProfile;
+  final VoidCallback? onMealsChanged;
   @override
   State<NutritionPage> createState() => _NutritionPageState();
 }
@@ -260,9 +262,10 @@ class _NutritionPageState extends State<NutritionPage>
           if (!mounted || !_canRead || owner != _owner) return;
           switch (action) {
             case 'add':
-              await Navigator.of(context).push<bool>(
-                MaterialPageRoute(builder: (_) => const ManualMealLogPage()),
-              );
+              final saved = await openMealEntry(context, api: _meals);
+              if (mounted && _canRead && owner == _owner && saved == true) {
+                widget.onMealsChanged?.call();
+              }
             case 'history':
               await Navigator.of(context).push<void>(
                 MaterialPageRoute(builder: (_) => const MealLogHistoryPage()),
