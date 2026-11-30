@@ -6,13 +6,15 @@ using SmartNutrition.Api.Models;
 
 namespace SmartNutrition.Api.Features.LabReports;
 
-public sealed class LabReportAccess(AppDbContext database, RelationshipAccessService access, LabConsentPolicy policy)
+public sealed class LabReportAccess(AppDbContext database, RelationshipAccessService access, LabConsentPolicy policy, TimeProvider clock)
 {
     private long? _credentialsVersion;
+    private Guid? _sessionId;
     internal async Task<ProfileIdentity> Actor(HttpContext context, CancellationToken token, bool ownerOnly = false)
     {
         var actor = await access.RequireAsync(context.User, token, context.Request);
         if (long.TryParse(context.User.FindFirst("credentialsVersion")?.Value, out var version)) _credentialsVersion = version;
+        if (WebSessionService.TryIdentity(context.User, out _, out var sessionId, out _)) _sessionId = sessionId;
         if (ownerOnly && (actor.Role != UserRole.Client || actor.AccountRole != UserRole.Client || actor.ClientId is null ||
             context.User.Identity?.AuthenticationType == WebSessionAuthentication.Scheme)) throw new ResourceOperationException(403);
         return actor;
@@ -88,5 +90,23 @@ public sealed class LabReportAccess(AppDbContext database, RelationshipAccessSer
         var row = await database.LabReports.FromSqlInterpolated($"SELECT * FROM lab_reports WHERE id = {id} FOR UPDATE").SingleOrDefaultAsync(token);
         if (row is null || row.ClientId != actor.ClientId || row.DeletedAt != null) throw new ResourceOperationException(404);
         return row;
+    }
+
+    internal async Task<LabReport> LockExpertReport(ProfileIdentity actor, Guid id, CancellationToken token)
+    {
+        var candidate = await Report(actor, id, token);
+        if (actor.Role != UserRole.Dietitian || actor.DietitianId is null) throw new ResourceOperationException(403);
+        await access.LockActorAsync(actor, token);
+        await access.LockClientAsync(candidate.ClientId, token);
+        await database.DietitianProfiles.FromSqlInterpolated($"SELECT * FROM dietitian_profiles WHERE id = {actor.DietitianId.Value} FOR UPDATE").AsNoTracking().SingleAsync(token);
+        if (_sessionId is { } sessionId)
+        {
+            var session = await database.AuthSessions.FromSqlInterpolated($"SELECT * FROM auth_sessions WHERE id = {sessionId} FOR UPDATE").AsNoTracking().SingleOrDefaultAsync(token);
+            if (session is null || session.UserId != actor.UserId || session.RevokedAt != null || session.IdleExpiresAt <= clock.GetUtcNow() || session.AbsoluteExpiresAt <= clock.GetUtcNow())
+                throw new ResourceOperationException(401);
+        }
+        else if (_credentialsVersion is null || !await database.Users.AnyAsync(x => x.Id == actor.UserId && x.CredentialsVersion == _credentialsVersion, token)) throw new ResourceOperationException(401);
+        await Report(actor, id, token);
+        return await database.LabReports.FromSqlInterpolated($"SELECT * FROM lab_reports WHERE id = {id} FOR UPDATE").SingleAsync(token);
     }
 }
