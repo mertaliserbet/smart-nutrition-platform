@@ -4,7 +4,7 @@ import '../../core/theme/app_tokens.dart';
 import '../auth/auth_session.dart';
 import '../auth/login_page.dart';
 import 'dietitian_api.dart';
-import '../lab_reports/lab_reports_page.dart';
+import '../lab_reports/lab_report_history_page.dart';
 import '../lab_reports/lab_reports_api.dart';
 import '../lab_reports/lab_sharing_sheet.dart';
 
@@ -415,7 +415,7 @@ class _ClientConnectionsPageState extends State<ClientConnectionsPage>
                 ? null
                 : () => Navigator.of(context).push<void>(
                     MaterialPageRoute(
-                      builder: (_) => LabReportsPage(dietitianApi: _api),
+                      builder: (_) => LabReportHistoryPage(dietitianApi: _api),
                     ),
                   ),
             icon: const Icon(Icons.folder_outlined),

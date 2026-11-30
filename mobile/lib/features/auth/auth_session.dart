@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import '../../core/network/json_api.dart';
 import '../../core/network/image_upload.dart';
 import '../../core/network/document_upload.dart';
+import '../../core/network/document_download.dart';
 import '../../core/network/api_config.dart';
 
 import 'login_api.dart';
@@ -101,6 +102,14 @@ class AuthSession extends ChangeNotifier {
     document: document,
   );
 
+  Future<JsonApiResponse> authorizedDocumentDownload(
+    ApiDocumentDownload download,
+  ) => _authorizedRequest(
+    path: download.path,
+    method: 'GET',
+    download: download,
+  );
+
   Future<JsonApiResponse> _authorizedRequest({
     required String path,
     Map<String, Object?>? payload,
@@ -109,6 +118,7 @@ class AuthSession extends ChangeNotifier {
     int maxResponseBytes = 65536,
     ApiImageUpload? image,
     ApiDocumentUpload? document,
+    ApiDocumentDownload? download,
   }) async {
     final verb = method ?? (payload == null ? 'GET' : 'POST');
     final generation = _generation;
@@ -131,7 +141,14 @@ class AuthSession extends ChangeNotifier {
         }
       }
 
-      final response = document != null
+      final response = download != null
+          ? await download.send(
+              accessToken: token,
+              baseUri: _api.baseUri ?? ApiConfig.baseUri,
+              timeout: _api.timeout,
+              onUnauthorized: unauthorized,
+            )
+          : document != null
           ? await document.send(
               path: path,
               accessToken: token,

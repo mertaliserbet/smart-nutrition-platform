@@ -12,7 +12,7 @@ import 'web_panel_link.dart';
 import '../personal_nutrition_targets/personal_nutrition_target_page.dart';
 import '../health/device_health_page.dart';
 import '../client_tasks/client_task_page.dart';
-import '../lab_reports/lab_reports_page.dart';
+import '../lab_reports/lab_report_history_page.dart';
 import '../onboarding/onboarding_page.dart';
 
 /// Route arguments, build mode and unverified login responses grant no access.
@@ -41,7 +41,7 @@ class AuthGate extends StatelessWidget {
       ),
       '/dietitians' => const AuthGate(child: DietitianFinderPage()),
       '/client-connections' => const AuthGate(child: ClientConnectionsPage()),
-      '/lab-reports' => const AuthGate(child: LabReportsPage()),
+      '/lab-reports' => const AuthGate(child: LabReportHistoryPage()),
       '/dietitian-account' => const AuthGate(child: WebPanelPage()),
       '/device-health' => const AuthGate(child: DeviceHealthPage()),
       '/client-tasks' => const AuthGate(child: ClientTaskPage()),

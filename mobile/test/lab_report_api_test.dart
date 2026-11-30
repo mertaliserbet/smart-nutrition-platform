@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_nutrition_mobile/core/network/document_upload.dart';
+import 'package:smart_nutrition_mobile/core/network/document_download.dart';
 import 'package:smart_nutrition_mobile/features/auth/auth_session.dart';
 import 'package:smart_nutrition_mobile/features/auth/login_api.dart';
 import 'package:smart_nutrition_mobile/features/auth/refresh_token_store.dart';
@@ -91,6 +92,161 @@ void main() {
       );
       expect(() => api.consent(labRelationId), throwsA(isA<LabApiException>()));
       expect(resourceCalls, 0);
+    },
+  );
+  test(
+    'history uses canonical paginated metadata and strict summaries',
+    () async {
+      resource = (r) async {
+        expect(r.method, 'GET');
+        expect(r.uri.toString(), '/api/v1/lab-reports?page=2&pageSize=10');
+        expect(r.headers.value('X-Profile-Context'), 'client');
+        await reply(r, 200, {
+          'items': [labSummary()],
+          'totalCount': 11,
+        });
+      };
+      final result = await api.list(page: 2);
+      expect(result.totalCount, 11);
+      expect(result.items.single.id, labId);
+      for (final body in [
+        {
+          'items': [labSummary(), labSummary()],
+          'totalCount': 2,
+        },
+        {
+          'items': [labSummary()],
+          'totalCount': 0,
+        },
+        {
+          'items': [
+            {...labSummary(), 'results': []},
+          ],
+          'totalCount': 1,
+        },
+      ]) {
+        resource = (r) => reply(r, 200, body);
+        await expectLater(api.list(), throwsA(isA<LabApiException>()));
+      }
+    },
+  );
+  test('DELETE has no body and is never replayed after 401', () async {
+    resource = (r) async {
+      expect(r.method, 'DELETE');
+      expect(r.uri.path, '/api/v1/lab-reports/$labId');
+      expect(await r.fold<int>(0, (size, bytes) => size + bytes.length), 0);
+      await reply(r, 204, null);
+    };
+    await api.delete(labId);
+    resourceCalls = 0;
+    resource = (r) async {
+      await r.drain<void>();
+      await reply(r, 401, {});
+    };
+    await expectLater(api.delete(labId), throwsA(isA<LabApiException>()));
+    expect(resourceCalls, 1);
+    expect(refreshes, 1);
+  });
+  test(
+    'original bytes use authenticated GET, no Range, no cookies and no URL handoff',
+    () async {
+      resource = (r) async {
+        expect(r.method, 'GET');
+        expect(r.uri.path, '/api/v1/lab-reports/$labId/document');
+        expect(
+          r.headers.value('authorization'),
+          startsWith('Bearer synthetic.'),
+        );
+        expect(r.headers.value('X-Profile-Context'), 'client');
+        expect(r.headers.value('range'), isNull);
+        expect(r.headers.value('cookie'), isNull);
+        r.response.headers.contentType = ContentType('image', 'png');
+        r.response.headers.set('Cache-Control', 'no-store');
+        r.response.headers.set('X-Content-Type-Options', 'nosniff');
+        r.response.contentLength = labPng().length;
+        r.response.add(labPng());
+        await r.response.close();
+      };
+      final result = await api.download(
+        ApiDocumentDownload(labId, 'image/png', labPng().length),
+      );
+      expect(result.bytes, labPng());
+      expect(() => result.bytes[0] = 0, throwsUnsupportedError);
+      expect(resourceCalls, 1);
+    },
+  );
+  for (final invalid in [
+    'mime',
+    'size',
+    'cache',
+    'nosniff',
+    'redirect',
+    'partial',
+  ]) {
+    test('document download rejects $invalid', () async {
+      resource = (r) async {
+        r.response.statusCode = invalid == 'redirect'
+            ? 307
+            : invalid == 'partial'
+            ? 206
+            : 200;
+        r.response.headers.contentType = ContentType(
+          'image',
+          invalid == 'mime' ? 'jpeg' : 'png',
+        );
+        r.response.headers.set(
+          'Cache-Control',
+          invalid == 'cache' ? 'public' : 'no-store',
+        );
+        r.response.headers.set(
+          'X-Content-Type-Options',
+          invalid == 'nosniff' ? 'invalid' : 'nosniff',
+        );
+        r.response.headers.set('location', '/must-not-follow');
+        r.response.contentLength = labPng().length;
+        r.response.add(labPng());
+        await r.response.close();
+      };
+      await expectLater(
+        api.download(
+          ApiDocumentDownload(
+            labId,
+            'image/png',
+            labPng().length + (invalid == 'size' ? 1 : 0),
+          ),
+        ),
+        throwsA(isA<LabApiException>()),
+      );
+      expect(resourceCalls, 1);
+    });
+  }
+  test(
+    'document GET may recover auth once; cancelled transport never sends',
+    () async {
+      resource = (r) async {
+        if (resourceCalls == 1) {
+          await reply(r, 401, {});
+          return;
+        }
+        r.response.headers.contentType = ContentType('image', 'png');
+        r.response.headers.set('Cache-Control', 'no-store');
+        r.response.headers.set('X-Content-Type-Options', 'nosniff');
+        r.response.contentLength = labPng().length;
+        r.response.add(labPng());
+        await r.response.close();
+      };
+      await api.download(
+        ApiDocumentDownload(labId, 'image/png', labPng().length),
+      );
+      expect(resourceCalls, 2);
+      expect(refreshes, 1);
+      final cancelled = ApiDocumentDownload(labId, 'image/png', labPng().length)
+        ..cancel();
+      await expectLater(
+        api.download(cancelled),
+        throwsA(isA<LabApiException>()),
+      );
+      expect(resourceCalls, 2);
     },
   );
   test(

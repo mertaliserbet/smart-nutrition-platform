@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import '../../core/network/document_upload.dart';
+import '../../core/network/document_download.dart';
 import '../../core/network/json_api.dart';
 import '../auth/auth_session.dart';
 import '../auth/login_api.dart';
@@ -18,6 +19,60 @@ class LabReportsApi {
   LabReportsApi(this.session);
   final AuthSession session;
   static const root = '/api/v1/lab-reports';
+  static const pageSize = 10;
+
+  Future<({List<LabReportSummaryResponse> items, int totalCount})> list({
+    int page = 1,
+  }) {
+    if (page < 1 || (page - 1) * pageSize > 2147483647) LabJson.invalid();
+    return _call(
+      () => session.authorizedRequest(
+        path: '$root?page=$page&pageSize=$pageSize',
+        profileContext: 'client',
+        maxResponseBytes: 256 * 1024,
+      ),
+      (v) {
+        final j = LabJson.object(v, ['items', 'totalCount']);
+        final rows = LabJson.list(
+          j['items'],
+          LabReportSummaryResponse.new,
+          max: pageSize,
+        );
+        final total = j['totalCount'];
+        if (total is! int ||
+            total < 0 ||
+            total > 2147483647 ||
+            rows.map((r) => r.id).toSet().length != rows.length ||
+            rows.isNotEmpty && (page - 1) * pageSize + rows.length > total) {
+          LabJson.invalid();
+        }
+        return (items: rows, totalCount: total);
+      },
+    );
+  }
+
+  Future<DownloadedDocument> download(ApiDocumentDownload request) =>
+      _call(() => session.authorizedDocumentDownload(request), (v) {
+        if (v is! DownloadedDocument) LabJson.invalid();
+        return v;
+      });
+
+  Future<void> delete(String id) {
+    LabJson.id(id);
+    return _call(
+      () => session.authorizedRequest(
+        path: '$root/$id',
+        method: 'DELETE',
+        profileContext: 'client',
+      ),
+      (v) {
+        if (v != null) LabJson.invalid();
+      },
+      expected: 204,
+      mutation: true,
+    );
+  }
+
   Future<T> _call<T>(
     Future<JsonApiResponse> Function() send,
     T Function(Object?) parse, {

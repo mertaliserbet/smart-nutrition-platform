@@ -436,7 +436,17 @@ class _LabReportsPageState extends State<LabReportsPage>
                           ),
                         if (c.message != null)
                           Semantics(liveRegion: true, child: Text(c.message!)),
+                        if (c.uncertain)
+                          OutlinedButton(
+                            onPressed: () =>
+                                Navigator.pop(context, 'review_history'),
+                            child: const Text('Belge geçmişini kontrol et'),
+                          ),
                         if (c.uploaded != null) ...[
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, 'uploaded'),
+                            child: const Text('Belge geçmişine dön'),
+                          ),
                           const SizedBox(height: 16),
                           Text(switch (c.uploaded!.document?.status) {
                             'clean' =>

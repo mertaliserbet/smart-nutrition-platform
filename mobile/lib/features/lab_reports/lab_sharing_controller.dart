@@ -46,14 +46,29 @@ class LabSharingController extends ChangeNotifier {
     final linked = consents
         .where((c) => c.id == permission?.consentRecordId && c.active)
         .firstOrNull;
-    return linked ??
-        consents
-            .where(
-              (c) =>
-                  c.active &&
-                  c.policyVersion == LabConsentPolicy.syntheticVersion,
-            )
-            .firstOrNull;
+    return linked ?? consents.where((c) => c.active).firstOrNull;
+  }
+
+  String get accessLabel {
+    if (!ready) return 'Erişim durumu doğrulanmadı.';
+    if (!activeRelationship) {
+      return 'Diyetisyen erişimi kapalı: ilişki aktif değil.';
+    }
+    if (permission?.isGranted != true) {
+      return 'Diyetisyen erişimi kapalı: tahlil kategorisi izni yok.';
+    }
+    if (!consents.any((c) => c.active && c.id == permission?.consentRecordId)) {
+      return 'Diyetisyen erişimi kapalı: kategoriye bağlı açık onay yok veya geri çekilmiş.';
+    }
+    if (reportId != null && share?.granted != true) {
+      return 'Bu belgenin paylaşım seçimi kapalı.';
+    }
+    if (reportId != null &&
+        report?.document != null &&
+        report!.document!.status != 'clean') {
+      return 'Diyetisyen erişimi kapalı: belge güvenlik kontrolünden geçmedi.';
+    }
+    return 'Paylaşım koşulları kayıtlarda mevcut. Güncel erişim sunucuda doğrulanır.';
   }
 
   bool get canCreateConsent =>
@@ -73,6 +88,7 @@ class LabSharingController extends ChangeNotifier {
       LabConsentPolicy.syntheticTestsEnabled &&
       activeRelationship &&
       permission?.isGranted == true &&
+      consent?.policyVersion == LabConsentPolicy.syntheticVersion &&
       consent?.id == permission?.consentRecordId &&
       report?.document?.status == 'clean' &&
       documentReviewed;
@@ -293,9 +309,11 @@ class LabSharingController extends ChangeNotifier {
     );
   }
 
-  Future<void> withdrawConsent() async {
-    if (!available || consent == null) return;
-    final selected = consent!;
+  Future<void> withdrawConsent({String? consentId}) async {
+    final selected = consentId == null
+        ? consent
+        : consents.where((c) => c.id == consentId && c.active).firstOrNull;
+    if (!available || selected == null) return;
     await _mutate(
       'withdraw',
       (r) async {

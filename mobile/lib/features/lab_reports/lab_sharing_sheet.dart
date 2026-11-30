@@ -141,6 +141,7 @@ class _LabSharingSheetState extends State<LabSharingSheet>
                   label: const Text('Paylaşım durumunu yenile'),
                 ),
                 if (c.ready) ...[
+                  Text(c.accessLabel),
                   const Divider(),
                   Text(
                     '1. Tahlile özel açık onay',
@@ -183,6 +184,41 @@ class _LabSharingSheetState extends State<LabSharingSheet>
                   ] else
                     const Text(
                       'Yayımlanmış açık onay metni henüz sunulmuyor. Yeni onay verilemiyor.',
+                    ),
+                  if (c.consents.isNotEmpty)
+                    ExpansionTile(
+                      title: const Text('Açık onay kayıtları'),
+                      children: [
+                        for (final record in c.consents)
+                          ListTile(
+                            title: Text(
+                              '${record.policyVersion} · ${record.recordedAt.toLocal().day}.${record.recordedAt.toLocal().month}.${record.recordedAt.toLocal().year}',
+                            ),
+                            subtitle: Text(
+                              record.active
+                                  ? 'Geri çekilmemiş onay'
+                                  : record.withdrawnAt != null
+                                  ? 'Geri çekilmiş onay'
+                                  : 'Onay verilmemiş',
+                            ),
+                            trailing:
+                                record.active && record.id != c.consent?.id
+                                ? IconButton(
+                                    tooltip: 'Bu onayı geri çek',
+                                    icon: const Icon(Icons.undo),
+                                    onPressed: c.available
+                                        ? () => _confirm(
+                                            'Açık onayı geri çek',
+                                            'Seçili onay ve ona bağlı erişim geri çekilecek.',
+                                            () => c.withdrawConsent(
+                                              consentId: record.id,
+                                            ),
+                                          )
+                                        : null,
+                                  )
+                                : null,
+                          ),
+                      ],
                     ),
                   const SizedBox(height: 16),
                   Text(
