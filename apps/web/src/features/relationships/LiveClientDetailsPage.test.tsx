@@ -39,6 +39,7 @@ describe('navigable live client details', () => {
   it.each([
     ['program', 'Beslenme programları', 'nutrition-plans'], ['gorevler', 'Danışan görevleri', 'client-tasks'],
     ['ogunler', 'Öğün günlüğü', 'meal-logs'], ['olcum-su', 'Su takibi', 'water-logs'],
+    ['tahliller', 'Tahliller', 'lab-reports'],
   ])('opens %s directly and restores it on reload without loading unrelated panels', async (section, name, endpoint) => {
     const view = setup(`${path}?bolum=${section}`)
     expect(await screen.findByRole('heading', { level: 1, name: 'Sentetik Ada' })).toBeVisible()

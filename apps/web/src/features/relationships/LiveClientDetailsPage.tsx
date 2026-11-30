@@ -7,10 +7,11 @@ import { ClientTaskPanel } from '../clientTasks/ClientTaskPanel'
 import { MealLogPanel } from '../clients/MealLogPanel'
 import { BodyMeasurementPanel } from '../clients/BodyMeasurementPanel'
 import { WaterLogPanel } from '../clients/WaterLogPanel'
+import { LabReportPanel } from '../labReports/LabReportPanel'
 import { getClientDashboard } from './relationshipApi'
 import type { ClientDashboardResponse } from './relationshipApi'
 
-const sections = { ozet: 'Özet', program: 'Program', ogunler: 'Öğünler', gorevler: 'Görevler', 'olcum-su': 'Ölçüm ve Su' } as const
+const sections = { ozet: 'Özet', program: 'Program', ogunler: 'Öğünler', gorevler: 'Görevler', 'olcum-su': 'Ölçüm ve Su', tahliller: 'Tahliller' } as const
 type Section = keyof typeof sections
 
 export function LiveClientDetailsPage() {
@@ -74,10 +75,12 @@ function ClientSections({ client }: { client: ClientDashboardResponse }) {
       ['ogunler', 'meal', 'Öğün incelemeleri', 'Paylaşılan tüketim kayıtlarını açın ve geri bildirim bırakın.'],
       ['gorevler', 'check', 'Danışan görevleri', 'Görev atayın, son tarihleri ve tamamlanma durumunu takip edin.'],
       ['olcum-su', 'chart', 'Ölçüm ve su', 'İzinli ölçümleri, grafikleri ve su kayıtlarını inceleyin.'],
+      ['tahliller', 'lab', 'Tahliller', 'Paylaşılan belgeleri, sonuç taslaklarını ve sürüm geçmişini inceleyin.'],
     ] as const).map(([value, icon, title, description]) => <Link className="card client-overview-link" key={value} to={target(value)}><span className="strip-icon"><Icon name={icon} /></span><h3>{title}</h3><p>{description}</p><span className="text-link">Bölümü aç<Icon name="arrow" /></span></Link>)}</div>}
     {(opened.program || section === 'program') && <div hidden={section !== 'program'} inert={section !== 'program'}><NutritionPlanPanel clientId={client.clientId} clientName={client.displayName} active={section === 'program'} onReturnToEditor={() => { if (section !== 'program') navigate(target('program')) }} /></div>}
     {(opened.gorevler || section === 'gorevler') && <div hidden={section !== 'gorevler'} inert={section !== 'gorevler'}><ClientTaskPanel clientId={client.clientId} /></div>}
     {section === 'ogunler' && <MealLogPanel clientId={client.clientId} />}
     {section === 'olcum-su' && <><BodyMeasurementPanel clientId={client.clientId} /><WaterLogPanel clientId={client.clientId} /></>}
+    {section === 'tahliller' && <LabReportPanel clientId={client.clientId} />}
   </>
 }

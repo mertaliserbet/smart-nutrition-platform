@@ -53,7 +53,8 @@ describe('authenticated dietitian workspace', () => {
     setup(`/calisma-alani/danisanlar/${client}`)
     expect(await screen.findByRole('heading', { level: 1, name: 'Sentetik Danışan' })).toBeVisible()
     expect(request.mock.calls[3]?.[0]).toBe(`/api/v1/dietitian/clients/${client}/dashboard`)
-    expect(screen.queryByText('Tahliller')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Tahliller' })).toHaveAttribute('href', `/calisma-alani/danisanlar/${client}?bolum=tahliller`)
+    expect(request.mock.calls.some(([path]) => String(path).includes('/lab-reports'))).toBe(false)
   })
 
   it('clears an earlier client list immediately during refresh and redirects on a new 401', async () => {
