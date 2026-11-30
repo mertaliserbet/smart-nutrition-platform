@@ -75,12 +75,43 @@ public sealed class FoodCatalogTests
         Assert.Null(row.CaloriesKcal); Assert.Null(row.ProteinGrams); Assert.Null(row.CarbsGrams);
     }
 
-    [Fact]
-    public void InvalidOrUnverifiedPortionIsNotExposedAsAKnownWeight()
+    [Theory]
+    [InlineData("sourceAmount", null)]
+    [InlineData("sourceAmount", "null")]
+    [InlineData("sourceAmount", "-5")]
+    [InlineData("sourceAmount", "0")]
+    [InlineData("sourceAmount", "\"invalid\"")]
+    [InlineData("sourceAmount", "true")]
+    [InlineData("sourceAmount", "[]")]
+    [InlineData("sourceAmount", "1e100")]
+    [InlineData("gramWeight", null)]
+    [InlineData("gramWeight", "null")]
+    [InlineData("gramWeight", "-5")]
+    [InlineData("gramWeight", "0")]
+    [InlineData("gramWeight", "\"invalid\"")]
+    [InlineData("gramWeight", "true")]
+    [InlineData("gramWeight", "{}")]
+    [InlineData("gramWeight", "1e100")]
+    [InlineData("source", "null")]
+    [InlineData("source/foodPortion", "[]")]
+    [InlineData("source/foodPortion/amount", null)]
+    [InlineData("source/foodPortion/gramWeight", null)]
+    [InlineData("source/fdcId", "\"invalid\"")]
+    [InlineData("source/provider", null)]
+    [InlineData("id", null)]
+    [InlineData("labelTr", null)]
+    public void InvalidOrUnverifiedPortionIsSkippedWithoutLosingItsOriginalSource(string path, string? invalid)
     {
         var node = Source(); var food = node["foods"]!.AsArray().First(x => x!["portions"]!.AsArray().Count > 0)!;
-        food["portions"]![0]!["gramWeight"] = -5;
-        Assert.Equal(280, UsdaCatalogSource.Read(JsonSerializer.SerializeToElement(node)).Sum(x => x.Portions.Count));
+        var sourceFoodId = food["fdcId"]!.ToString(); var portion = food["portions"]![0]!;
+        var parts = path.Split('/'); var parent = portion;
+        foreach (var part in parts[..^1]) parent = parent[part]!;
+        if (invalid is null) parent.AsObject().Remove(parts[^1]);
+        else parent[parts[^1]] = JsonNode.Parse(invalid);
+        var rows = UsdaCatalogSource.Read(JsonSerializer.SerializeToElement(node));
+        Assert.Equal(397, rows.Count); Assert.Equal(280, rows.Sum(x => x.Portions.Count));
+        var imported = rows.Single(x => x.SourceFoodId == sourceFoodId);
+        Assert.True(JsonNode.DeepEquals(food, JsonNode.Parse(imported.SourceRecordJson)));
     }
 
     [Fact]
@@ -117,7 +148,9 @@ public sealed class FoodCatalogTests
         var migration = new AddFoodCatalog();
         Assert.Equal(new[] { "food_item_portions", "food_items" }, migration.UpOperations.OfType<CreateTableOperation>().Select(x => x.Name).Order().ToArray());
         Assert.All(migration.UpOperations, x => Assert.True(x is CreateTableOperation or CreateIndexOperation));
-        Assert.Contains("IF EXISTS", Assert.IsType<SqlOperation>(migration.DownOperations[0]).Sql);
+        var rollback = Assert.IsType<SqlOperation>(migration.DownOperations[0]).Sql;
+        Assert.Contains("LOCK TABLE food_items, food_item_portions IN ACCESS EXCLUSIVE MODE;", rollback);
+        Assert.True(rollback.IndexOf("LOCK TABLE", StringComparison.Ordinal) < rollback.IndexOf("IF EXISTS", StringComparison.Ordinal));
     }
 
     private static JsonNode Source()

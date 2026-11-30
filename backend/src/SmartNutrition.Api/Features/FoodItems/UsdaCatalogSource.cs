@@ -104,17 +104,21 @@ internal static class UsdaCatalogSource
         };
         foreach (var portion in food.GetProperty("portions").EnumerateArray())
         {
-            var amount = Number(portion.GetProperty("sourceAmount")); var grams = Number(portion.GetProperty("gramWeight"));
-            var proof = portion.GetProperty("source"); var originalPortion = proof.GetProperty("foodPortion");
-            if (amount is not > 0 || grams is not > 0 || Number(originalPortion.GetProperty("amount")) != amount ||
-                Number(originalPortion.GetProperty("gramWeight")) != grams || proof.GetProperty("fdcId").GetInt64() != id ||
-                Text(proof, "provider") != "USDA FoodData Central" || Text(proof, "releaseDate") != release.Version)
+            var amount = NumberProperty(portion, "sourceAmount"); var grams = NumberProperty(portion, "gramWeight");
+            if (amount is not > 0 || grams is not > 0 || !portion.TryGetProperty("source", out var proof) ||
+                proof.ValueKind != JsonValueKind.Object || !proof.TryGetProperty("foodPortion", out var originalPortion) ||
+                NumberProperty(originalPortion, "amount") != amount || NumberProperty(originalPortion, "gramWeight") != grams ||
+                !proof.TryGetProperty("fdcId", out var sourceId) || sourceId.ValueKind != JsonValueKind.Number ||
+                !sourceId.TryGetInt64(out var sourceFoodId) || sourceFoodId != id ||
+                TextProperty(proof, "provider") != "USDA FoodData Central" || TextProperty(proof, "releaseDate") != release.Version)
                 continue; // Unverified measures remain only in the original source record, never as usable portions.
-            var portionId = Text(portion, "id");
-            if (originalPortion.GetProperty("id").ToString() != portionId || row.Portions.Any(x => x.SourcePortionId == portionId))
+            var portionId = TextProperty(portion, "id"); var label = TextProperty(portion, "labelTr");
+            if (portionId is null || label is null || !originalPortion.TryGetProperty("id", out var originalId) || originalId.ToString() != portionId)
+                continue;
+            if (row.Portions.Any(x => x.SourcePortionId == portionId))
                 throw new FoodCatalogImportException();
             row.Portions.Add(new FoodItemPortion { FoodItemId = row.Id, SourcePortionId = portionId,
-                Label = Text(portion, "labelTr"), SourceAmount = amount.Value, GramWeight = grams.Value,
+                Label = label, SourceAmount = amount.Value, GramWeight = grams.Value,
                 SourcePortionJson = proof.GetRawText() });
         }
         return row;
@@ -122,6 +126,12 @@ internal static class UsdaCatalogSource
 
     private static decimal? Number(JsonElement value) => value.ValueKind == JsonValueKind.Number && value.TryGetDecimal(out var number) ? number : null;
     private static decimal? NumberProperty(JsonElement value, string key) => value.ValueKind == JsonValueKind.Object && value.TryGetProperty(key, out var number) ? Number(number) : null;
+    private static string? TextProperty(JsonElement value, string key)
+    {
+        if (value.ValueKind != JsonValueKind.Object || !value.TryGetProperty(key, out var field) || field.ValueKind != JsonValueKind.String) return null;
+        var text = field.GetString();
+        return !string.IsNullOrWhiteSpace(text) && text.Length <= 2000 && !text.Contains('\0') ? text : null;
+    }
     private static string Text(JsonElement element, string key) => ValidText(element.GetProperty(key).GetString());
     private static string ValidText(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= 2000 && !value.Contains('\0')
         ? value : throw new FoodCatalogImportException();

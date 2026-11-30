@@ -102,6 +102,10 @@ namespace SmartNutrition.Api.Data.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.Sql("""
+                -- Match the importer's access order: parent before child. Lock before
+                -- testing emptiness so a checked import cannot commit between the test
+                -- and DROP, or deadlock against a child-first DROP lock.
+                LOCK TABLE food_items, food_item_portions IN ACCESS EXCLUSIVE MODE;
                 DO $$ BEGIN
                     IF EXISTS (SELECT 1 FROM food_items) OR EXISTS (SELECT 1 FROM food_item_portions) THEN
                         RAISE EXCEPTION 'Cannot remove the food catalogue while records exist.' USING ERRCODE = '23514';

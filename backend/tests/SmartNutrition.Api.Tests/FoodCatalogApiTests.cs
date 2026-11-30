@@ -37,6 +37,54 @@ public sealed class FoodCatalogApiTests
     }
 
     [PostgresFact]
+    public async Task EveryPersistedNutrientAndPortionMatchesTheBundledSourceIncludingNulls()
+    {
+        await using var factory = await RegistrationApiFactory.CreateAsync(); await Import(factory);
+        // Decode the source independently of UsdaCatalogSource.Read so the expected values
+        // cannot share an accidental field assignment with the importer under test.
+        using var stream = typeof(FoodItem).Assembly.GetManifestResourceStream(UsdaCatalogSource.ResourceName)!;
+        using var source = await JsonDocument.ParseAsync(stream);
+        var foods = source.RootElement.GetProperty("foods").EnumerateArray().ToArray();
+        await using var db = factory.Database();
+        var saved = await db.FoodItems.AsNoTracking().Include(x => x.Portions).ToListAsync();
+        var bySource = saved.ToDictionary(x => (x.SourceDataType, x.SourceVersion, x.SourceFoodId));
+        Assert.Equal(397, foods.Length); Assert.Equal(397, saved.Count);
+        var compared = 0; var nulls = 0; var portions = 0; var negatives = 0;
+        foreach (var food in foods)
+        {
+            var provenance = food.GetProperty("source");
+            var key = (provenance.GetProperty("dataType").GetString()!, provenance.GetProperty("releaseDate").GetString()!, food.GetProperty("fdcId").ToString());
+            Assert.True(bySource.TryGetValue(key, out var row)); Assert.Equal(100m, row.ServingBasisGrams);
+            var expected = food.GetProperty("per100g");
+            foreach (var pair in new (string Key, decimal? Actual)[] { ("energyKcal", row.CaloriesKcal), ("proteinGrams", row.ProteinGrams), ("carbsGrams", row.CarbsGrams), ("fatGrams", row.FatGrams) })
+            {
+                var value = expected.GetProperty(pair.Key);
+                decimal? number = value.ValueKind == JsonValueKind.Null ? null : value.GetDecimal();
+                Assert.Equal(number, pair.Actual); compared++; if (number is null) nulls++;
+            }
+            var sourcePortions = food.GetProperty("portions").EnumerateArray().ToDictionary(x => x.GetProperty("id").GetString()!);
+            Assert.Equal(sourcePortions.Count, row.Portions.Count);
+            foreach (var portion in row.Portions)
+            {
+                Assert.True(sourcePortions.TryGetValue(portion.SourcePortionId, out var original));
+                var proof = original.GetProperty("source").GetProperty("foodPortion");
+                Assert.Equal(original.GetProperty("sourceAmount").GetDecimal(), portion.SourceAmount);
+                Assert.Equal(original.GetProperty("gramWeight").GetDecimal(), portion.GramWeight);
+                Assert.Equal(proof.GetProperty("amount").GetDecimal(), portion.SourceAmount);
+                Assert.Equal(proof.GetProperty("gramWeight").GetDecimal(), portion.GramWeight); portions++;
+            }
+            using var mapping = JsonDocument.Parse(row.NutrientMappingJson);
+            var sourceCarbs = food.GetProperty("nutrientMapping").GetProperty("carbsGrams");
+            if (sourceCarbs.ValueKind == JsonValueKind.Object && sourceCarbs.GetProperty("sourceAmount").GetDecimal() < 0)
+            {
+                Assert.Null(row.CarbsGrams); negatives++;
+                Assert.Equal(sourceCarbs.GetProperty("sourceAmount").GetDecimal(), mapping.RootElement.GetProperty("carbsGrams").GetProperty("sourceAmount").GetDecimal());
+            }
+        }
+        Assert.Equal(1588, compared); Assert.Equal(101, nulls); Assert.Equal(281, portions); Assert.Equal(6, negatives);
+    }
+
+    [PostgresFact]
     public async Task SourceConflictRollsBackEveryEarlierPendingInsert()
     {
         await using var factory = await RegistrationApiFactory.CreateAsync(); await using var db = factory.Database();
