@@ -154,6 +154,47 @@ public sealed class FoodAnalysisTests
     }
 
     [Fact]
+    public async Task RequestSchemaAvoidsCountedArrayExpansionWithoutChangingLocalLimits()
+    {
+        var handler = new FakeGemini(async (request, cancellationToken) =>
+        {
+            using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync());
+            var schema = body.RootElement.GetProperty("generationConfig").GetProperty("responseJsonSchema");
+            void CheckSchema(JsonElement node)
+            {
+                if (node.ValueKind != JsonValueKind.Object) return;
+                Assert.False(node.TryGetProperty("minItems", out _));
+                Assert.False(node.TryGetProperty("maxItems", out _));
+                if (node.TryGetProperty("properties", out var properties))
+                    foreach (var property in properties.EnumerateObject()) CheckSchema(property.Value);
+                if (node.TryGetProperty("items", out var items)) CheckSchema(items);
+            }
+            CheckSchema(schema);
+            Assert.False(schema.GetProperty("additionalProperties").GetBoolean());
+            Assert.Contains(schema.GetProperty("required").EnumerateArray(), x => x.GetString() == "suggestions");
+            return Reply(Food());
+        });
+        using var http = new HttpClient(handler);
+        await new GeminiFoodAnalysisClient(http, Options.Create(new FoodAnalysisOptions { ApiKey = "synthetic" }))
+            .AnalyzeAsync([1], "gemini-3.5-flash-lite", default);
+        Assert.Equal(1, handler.Calls);
+    }
+
+    [Theory]
+    [InlineData("suggestions", 13)][InlineData("alternatives", 4)]
+    [InlineData("uncertainties", 9)][InlineData("visibleComponents", 13)]
+    [InlineData("limitations", 0)][InlineData("limitations", 9)]
+    public void ProviderSchemaSimplificationPreservesEveryLocalArrayBound(string field, int count)
+    {
+        var root = Food();
+        var array = field is "suggestions" or "limitations" ? root[field]!.AsArray() : root["suggestions"]![0]![field]!.AsArray();
+        var sample = array[0]!.DeepClone();
+        array.Clear();
+        for (var i = 0; i < count; i++) array.Add(sample.DeepClone());
+        Assert.Equal("food_analysis_invalid_output", Assert.Throws<FoodAnalysisFailure>(() => FoodAnalysisOutput.Parse(root.ToJsonString())).Code);
+    }
+
+    [Fact]
     public async Task RequestUsesPinnedGoogleHostHeaderAndSchemaWithoutIdentityOrTools()
     {
         var handler = new FakeGemini(async (request, cancellationToken) =>

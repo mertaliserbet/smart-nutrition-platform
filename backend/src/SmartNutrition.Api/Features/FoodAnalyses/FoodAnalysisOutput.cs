@@ -126,7 +126,9 @@ internal static class FoodAnalysisOutput
             {
                 if (obj["type"]?.ToJsonString() == "\"null\"") obj["type"] = new JsonArray("number", "null");
                 if (obj["type"]?.ToJsonString() == "\"boolean\"") obj.Remove("enum");
-                foreach (var key in new[] { "minLength", "maxLength", "minimum", "maximum" }) obj.Remove(key);
+                // Counted arrays expand the provider's decoding grammar, especially when
+                // nested. Keep all bounds in the unchanged local schema, as in the M7 prototype.
+                foreach (var key in new[] { "minLength", "maxLength", "minItems", "maxItems", "minimum", "maximum" }) obj.Remove(key);
                 foreach (var child in obj.ToArray()) if (child.Value is not null) Convert(child.Value);
             }
             else if (current is JsonArray array) foreach (var child in array) if (child is not null) Convert(child);
