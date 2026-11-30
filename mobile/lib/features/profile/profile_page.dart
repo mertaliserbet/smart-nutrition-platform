@@ -247,6 +247,8 @@ class _ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
       await _route('/client-connections');
     } else if (result == ProfileSharingResult.findExpert) {
       await _route('/dietitians');
+    } else if (result == ProfileSharingResult.labReports) {
+      await _route('/lab-reports');
     } else if (result == ProfileSharingResult.saved) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Paylaşım tercihlerin kaydedildi.')),

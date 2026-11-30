@@ -441,6 +441,10 @@ class ProfileOverview extends StatelessWidget {
                   onPressed: onConnections,
                   child: const Text('Bağlantılarımı gör'),
                 ),
+                TextButton(
+                  onPressed: authorized ? () => onRoute('/lab-reports') : null,
+                  child: const Text('Tahlillerim'),
+                ),
               ],
             ),
           ],
@@ -518,6 +522,11 @@ class ProfileOverview extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           const Divider(height: 1, color: Color(0xFFDCE8CE)),
+          TextButton.icon(
+            onPressed: authorized ? () => onRoute('/lab-reports') : null,
+            icon: const Icon(Icons.folder_outlined),
+            label: const Text('Tahlillerim'),
+          ),
           TextButton(
             onPressed: onSharing,
             style: TextButton.styleFrom(

@@ -4,7 +4,7 @@ import '../dietitians/dietitian_api.dart';
 import '../onboarding/onboarding_theme.dart';
 import 'profile_widgets.dart';
 
-enum ProfileSharingResult { saved, connections, findExpert }
+enum ProfileSharingResult { saved, connections, findExpert, labReports }
 
 const _sharingCopy = {
   'nutrition_plans': ('Beslenme programları', 'Planın ve program bilgilerin.'),
@@ -127,7 +127,8 @@ class _ProfileSharingSheetState extends State<ProfileSharingSheet>
     if (permissions.any(
           (p) =>
               p.relationshipId != widget.relationshipId ||
-              !_sharingCopy.containsKey(p.category),
+              (p.category != 'lab_reports' &&
+                  !_sharingCopy.containsKey(p.category)),
         ) ||
         permissions.map((p) => p.category).toSet().length !=
             permissions.length ||
@@ -304,6 +305,17 @@ class _ProfileSharingSheetState extends State<ProfileSharingSheet>
                     style: OnboardingTheme.hint,
                   ),
                   const SizedBox(height: 19),
+                  Text(
+                    _permissions['lab_reports']?.isGranted == true
+                        ? 'Tahlil kategorisi iznin açık. Belge seçimi ve açık onay ayrıca yönetilir.'
+                        : 'Tahlil kategorisi iznin kapalı.',
+                  ),
+                  TextButton(
+                    onPressed: _saving
+                        ? null
+                        : () => _finish(ProfileSharingResult.labReports),
+                    child: const Text('Tahlillerim ve tahlil paylaşım onayı'),
+                  ),
                   ProfileSurface(
                     color: OnboardingTheme.soft,
                     radius: 16,

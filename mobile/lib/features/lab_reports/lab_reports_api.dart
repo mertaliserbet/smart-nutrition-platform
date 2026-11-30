@@ -1,0 +1,316 @@
+import 'dart:async';
+import 'dart:io';
+import '../../core/network/document_upload.dart';
+import '../../core/network/json_api.dart';
+import '../auth/auth_session.dart';
+import '../auth/login_api.dart';
+import '../dietitians/dietitian_api.dart';
+import 'lab_report_models.dart';
+
+class LabApiException implements Exception {
+  const LabApiException(this.message, {this.status, this.uncertain = false});
+  final String message;
+  final int? status;
+  final bool uncertain;
+}
+
+class LabReportsApi {
+  LabReportsApi(this.session);
+  final AuthSession session;
+  static const root = '/api/v1/lab-reports';
+  Future<T> _call<T>(
+    Future<JsonApiResponse> Function() send,
+    T Function(Object?) parse, {
+    int expected = 200,
+    bool mutation = false,
+  }) async {
+    final owner = session.user?.id;
+    try {
+      final r = await send();
+      if (owner == null ||
+          !session.isAuthenticated ||
+          session.user?.id != owner) {
+        throw LabApiException(
+          'Oturum değişti. Yeniden giriş yapın.',
+          status: 401,
+          uncertain: mutation,
+        );
+      }
+      if (r.statusCode != expected) {
+        throw LabApiException(
+          switch (r.statusCode) {
+            400 =>
+              'Belge veya paylaşım isteği kabul edilmedi. Bilgileri kontrol edin.',
+            401 => 'Oturumunuz doğrulanamadı. Yeniden giriş yapın.',
+            403 =>
+              'Bu işlem için aktif diyetisyen bağlantısı, izin ve açık onay koşulları sağlanmıyor.',
+            404 => 'Belge veya diyetisyen bağlantısı bulunamadı.',
+            409 =>
+              'Belge henüz paylaşıma uygun değil veya bağlantı durumu değişti. Durumu yenileyin.',
+            413 => 'Belge en fazla 20 MiB olabilir.',
+            415 => 'Yalnız PDF, JPEG veya PNG belgeleri kullanılabilir.',
+            422 =>
+              'Belge ya da paylaşım koşulları doğrulanamadı. PDF sayfa sınırını, dosyayı ve onay hizmetinin kullanılabilirliğini kontrol edin.',
+            429 => 'Yükleme kapasitesi dolu. Bir süre sonra yeniden deneyin.',
+            _ => 'Belge işlemi tamamlanamadı. Durumu kontrol edin.',
+          },
+          status: r.statusCode,
+          uncertain: mutation && r.statusCode >= 500,
+        );
+      }
+      if (expected == 204 && r.hasBody) LabJson.invalid();
+      return parse(r.body);
+    } on LabApiException {
+      rethrow;
+    } on LoginApiException {
+      throw LabApiException(
+        'Oturumunuz doğrulanamadı. Yeniden giriş yapın.',
+        status: 401,
+        uncertain: mutation,
+      );
+    } on HandshakeException {
+      throw LabApiException(
+        'Güvenli bağlantı kurulamadı.',
+        uncertain: mutation,
+      );
+    } on TimeoutException {
+      throw LabApiException('İşlem zaman aşımına uğradı.', uncertain: mutation);
+    } on IOException {
+      throw LabApiException(
+        'Bağlantı kurulamadı veya kesildi.',
+        uncertain: mutation,
+      );
+    } on FormatException {
+      throw LabApiException(
+        'Sunucu yanıtı doğrulanamadı.',
+        uncertain: mutation,
+      );
+    } on DietitianApiException {
+      throw LabApiException(
+        'Paylaşım yanıtı doğrulanamadı.',
+        uncertain: mutation,
+      );
+    }
+  }
+
+  Future<LabReportSummaryResponse> upload(ApiDocumentUpload upload) async {
+    if (!LabConsentPolicy.syntheticTestsEnabled) {
+      throw const LabApiException(
+        'Belge yükleme hizmeti henüz gerçek kullanıma açılmadı.',
+      );
+    }
+    return _call(
+      () => session.authorizedDocumentUpload(upload),
+      (v) {
+        final r = LabReportSummaryResponse(v);
+        if (r.source != 'document' ||
+            r.document!.mediaType != upload.mimeType ||
+            r.document!.size != upload.bytes.length) {
+          LabJson.invalid();
+        }
+        return r;
+      },
+      expected: 201,
+      mutation: true,
+    );
+  }
+
+  Future<LabReportSummaryResponse> get(String id) {
+    LabJson.id(id);
+    return _call(
+      () => session.authorizedRequest(
+        path: '$root/$id',
+        profileContext: 'client',
+      ),
+      (v) {
+        final r = LabReportSummaryResponse(v);
+        if (r.id != id) LabJson.invalid();
+        return r;
+      },
+    );
+  }
+
+  Future<LabReportShareResponse> sharing(String report, String relationship) {
+    LabJson.id(report);
+    LabJson.id(relationship);
+    return _call(
+      () => session.authorizedRequest(
+        path: '$root/$report/sharing?relationshipId=$relationship',
+        profileContext: 'client',
+      ),
+      (v) {
+        final r = LabReportShareResponse(v);
+        if (r.reportId != report || r.relationshipId != relationship) {
+          LabJson.invalid();
+        }
+        return r;
+      },
+    );
+  }
+
+  Future<LabReportShareResponse> setSharing(
+    String report,
+    String relationship,
+    bool granted,
+  ) {
+    LabJson.id(report);
+    LabJson.id(relationship);
+    return _call(
+      () => session.authorizedRequest(
+        path: '$root/$report/sharing',
+        method: 'PATCH',
+        profileContext: 'client',
+        payload: {'relationshipId': relationship, 'isGranted': granted},
+      ),
+      (v) {
+        final r = LabReportShareResponse(v);
+        if (r.reportId != report ||
+            r.relationshipId != relationship ||
+            r.granted != granted) {
+          LabJson.invalid();
+        }
+        return r;
+      },
+      mutation: true,
+    );
+  }
+
+  Future<List<ConsentRecordResponse>> consents(String relationship) async {
+    LabJson.id(relationship);
+    final rows = <ConsentRecordResponse>[];
+    final ids = <String>{};
+    int? total;
+    for (var page = 1; ; page++) {
+      final result = await _call(
+        () => session.authorizedRequest(
+          path:
+              '/api/v1/consent-records?relationshipId=$relationship&page=$page&pageSize=100',
+          profileContext: 'client',
+          maxResponseBytes: 256 * 1024,
+        ),
+        (v) {
+          final j = LabJson.object(v, ['items', 'totalCount']);
+          if (j['totalCount'] is! int || j['totalCount'] < 0) LabJson.invalid();
+          return (
+            items: LabJson.list(j['items'], ConsentRecordResponse.new),
+            total: j['totalCount'] as int,
+          );
+        },
+      );
+      total ??= result.total;
+      if (total != result.total ||
+          result.items.isEmpty && rows.length < total) {
+        throw const LabApiException('Onay durumu değişti. Yeniden yükleyin.');
+      }
+      for (final r in result.items) {
+        if (r.relationshipId != relationship || !ids.add(r.id)) {
+          throw const LabApiException('Onay yanıtı doğrulanamadı.');
+        }
+        rows.add(r);
+      }
+      if (rows.length > total) {
+        throw const LabApiException('Onay yanıtı doğrulanamadı.');
+      }
+      if (rows.length == total) return List.unmodifiable(rows);
+    }
+  }
+
+  Future<ConsentRecordResponse> consent(String relationship) {
+    LabJson.id(relationship);
+    if (!LabConsentPolicy.syntheticTestsEnabled) {
+      throw const LabApiException(
+        'Yayımlanmış onay metni henüz sunulmuyor. Yeni paylaşım onayı verilemiyor.',
+      );
+    }
+    return _call(
+      () => session.authorizedRequest(
+        path: '/api/v1/consent-records',
+        method: 'POST',
+        profileContext: 'client',
+        payload: {
+          'relationshipId': relationship,
+          'consentType': 'lab_report_sharing',
+          'scope': 'relationship',
+          'granted': true,
+          'policyVersion': LabConsentPolicy.syntheticVersion,
+        },
+      ),
+      (v) {
+        final r = ConsentRecordResponse(v);
+        if (r.relationshipId != relationship ||
+            !r.active ||
+            r.policyVersion != LabConsentPolicy.syntheticVersion) {
+          LabJson.invalid();
+        }
+        return r;
+      },
+      expected: 201,
+      mutation: true,
+    );
+  }
+
+  Future<void> withdraw(String id) {
+    LabJson.id(id);
+    return _call(
+      () => session.authorizedRequest(
+        path: '/api/v1/consent-records/$id/withdraw',
+        method: 'POST',
+        profileContext: 'client',
+      ),
+      (v) {
+        if (v != null) LabJson.invalid();
+      },
+      expected: 204,
+      mutation: true,
+    );
+  }
+
+  Future<DataSharingPermission> setPermission(
+    String relationship,
+    bool granted, {
+    DataSharingPermission? current,
+    String? consentId,
+  }) {
+    LabJson.id(relationship);
+    if (consentId != null) LabJson.id(consentId);
+    if (granted && consentId == null ||
+        current != null &&
+            (current.category != 'lab_reports' ||
+                current.relationshipId != relationship)) {
+      LabJson.invalid();
+    }
+    if (!granted && current == null) {
+      throw const LabApiException('Geri çekilecek bir tahlil izni bulunmuyor.');
+    }
+    return _call(
+      () => session.authorizedRequest(
+        path: current == null
+            ? '/api/v1/data-sharing-permissions'
+            : '/api/v1/data-sharing-permissions/${current.id}',
+        method: current == null ? 'POST' : 'PATCH',
+        profileContext: 'client',
+        payload: {
+          if (current == null) ...{
+            'relationshipId': relationship,
+            'category': 'lab_reports',
+          },
+          'isGranted': granted,
+          'consentRecordId': consentId,
+        },
+      ),
+      (v) {
+        final r = DietitianApi.parsePermission(v);
+        if (r.relationshipId != relationship ||
+            r.category != 'lab_reports' ||
+            r.isGranted != granted ||
+            r.consentRecordId != consentId ||
+            current != null && r.id != current.id) {
+          LabJson.invalid();
+        }
+        return r;
+      },
+      expected: current == null ? 201 : 200,
+      mutation: true,
+    );
+  }
+}

@@ -4,6 +4,9 @@ import '../../core/theme/app_tokens.dart';
 import '../auth/auth_session.dart';
 import '../auth/login_page.dart';
 import 'dietitian_api.dart';
+import '../lab_reports/lab_reports_page.dart';
+import '../lab_reports/lab_reports_api.dart';
+import '../lab_reports/lab_sharing_sheet.dart';
 
 class ClientConnectionsPage extends StatefulWidget {
   const ClientConnectionsPage({this.api, this.names = const {}, super.key});
@@ -302,6 +305,28 @@ class _ClientConnectionsPageState extends State<ClientConnectionsPage>
               'rejected' => 'Diyetisyen bağlantı isteğinizi reddetti.',
               _ => 'Bu bağlantı sona erdi. Yeni veri erişimi kapalıdır.',
             }),
+            if (row.status == 'active' || row.status == 'ended')
+              OutlinedButton.icon(
+                onPressed: _available
+                    ? () async {
+                        await openLabSharing(
+                          context,
+                          api: LabReportsApi(_session!),
+                          dietitians: _api!,
+                          relationship: row,
+                        );
+                        if (mounted && _authorized) await _load(page: _page);
+                      }
+                    : null,
+                icon: const Icon(Icons.verified_user_outlined),
+                label: const Text('Tahlil paylaşım onayı'),
+              ),
+            if (row.status == 'active')
+              Text(
+                _permissions['lab_reports']?.isGranted == true
+                    ? 'Tahlil kategorisi izni açık. Her belge ayrıca seçilir.'
+                    : 'Tahlil kategorisi izni kapalı.',
+              ),
             if (row.status == 'pending')
               OutlinedButton(
                 onPressed: _available ? () => _end(row) : null,
@@ -381,7 +406,22 @@ class _ClientConnectionsPageState extends State<ClientConnectionsPage>
       return const LoginPage();
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Bağlantılarım ve paylaşım')),
+      appBar: AppBar(
+        title: const Text('Bağlantılarım ve paylaşım'),
+        actions: [
+          IconButton(
+            tooltip: 'Tahlillerim',
+            onPressed: _busy || _loading
+                ? null
+                : () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => LabReportsPage(dietitianApi: _api),
+                    ),
+                  ),
+            icon: const Icon(Icons.folder_outlined),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,

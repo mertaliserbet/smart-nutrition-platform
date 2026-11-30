@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../core/network/json_api.dart';
 import '../../core/network/image_upload.dart';
+import '../../core/network/document_upload.dart';
 import '../../core/network/api_config.dart';
 
 import 'login_api.dart';
@@ -92,6 +93,14 @@ class AuthSession extends ChangeNotifier {
         image: image,
       );
 
+  Future<JsonApiResponse> authorizedDocumentUpload(
+    ApiDocumentUpload document,
+  ) => _authorizedRequest(
+    path: '/api/v1/lab-reports',
+    method: 'POST',
+    document: document,
+  );
+
   Future<JsonApiResponse> _authorizedRequest({
     required String path,
     Map<String, Object?>? payload,
@@ -99,6 +108,7 @@ class AuthSession extends ChangeNotifier {
     String? method,
     int maxResponseBytes = 65536,
     ApiImageUpload? image,
+    ApiDocumentUpload? document,
   }) async {
     final verb = method ?? (payload == null ? 'GET' : 'POST');
     final generation = _generation;
@@ -121,7 +131,15 @@ class AuthSession extends ChangeNotifier {
         }
       }
 
-      final response = image != null
+      final response = document != null
+          ? await document.send(
+              path: path,
+              accessToken: token,
+              baseUri: _api.baseUri ?? ApiConfig.baseUri,
+              timeout: _api.timeout,
+              onUnauthorized: unauthorized,
+            )
+          : image != null
           ? await image.send(
               path: path,
               accessToken: token,

@@ -27,9 +27,11 @@ class DataSharingPermission {
     required this.relationshipId,
     required this.isGranted,
     this.category = 'nutrition_plans',
+    this.consentRecordId,
   });
   final String id, relationshipId, category;
   final bool isGranted;
+  final String? consentRecordId;
 }
 
 typedef DietitianPage<T> = ({List<T> items, int totalCount});
@@ -50,6 +52,10 @@ class DietitianApi {
     'body_measurements',
     'client_tasks',
     'water_logs',
+  ];
+  static const readableSharingCategories = [
+    ...sharingCategories,
+    'lab_reports',
   ];
 
   Future<DietitianStatusResponse?> profile() => _safe(() async {
@@ -312,7 +318,7 @@ class DietitianApi {
           expected ??= result.totalCount;
           rows.addAll(result.items);
           if (result.totalCount != expected ||
-              expected > sharingCategories.length ||
+              expected > readableSharingCategories.length ||
               (result.items.isEmpty && rows.length < expected) ||
               rows.length > expected ||
               rows.map((row) => row.category).toSet().length != rows.length ||
@@ -378,6 +384,9 @@ class DietitianApi {
     return result;
   });
 
+  static DataSharingPermission parsePermission(Object? value) =>
+      _permission(value);
+
   static DataSharingPermission _permission(Object? value) {
     final row = _object(value, const [
       'id',
@@ -395,9 +404,13 @@ class DietitianApi {
     final created = time(row['createdAt']), updated = time(row['updatedAt']);
     if (!_uuid(row['id']) ||
         !_uuid(row['relationshipId']) ||
-        !sharingCategories.contains(row['category']) ||
+        !readableSharingCategories.contains(row['category']) ||
         row['isGranted'] is! bool ||
-        row['consentRecordId'] != null ||
+        (row['category'] == 'lab_reports'
+            ? (row['consentRecordId'] != null &&
+                      !_uuid(row['consentRecordId'])) ||
+                  (row['isGranted'] == true && row['consentRecordId'] == null)
+            : row['consentRecordId'] != null) ||
         created == null ||
         updated == null ||
         updated.isBefore(created)) {
@@ -408,6 +421,7 @@ class DietitianApi {
       relationshipId: row['relationshipId'] as String,
       isGranted: row['isGranted'] as bool,
       category: row['category'] as String,
+      consentRecordId: row['consentRecordId'] as String?,
     );
   }
 
