@@ -41,7 +41,7 @@ Bu kayıt, yalnız besin kataloğu için belgedeki eski uygulama/kaynak/test dur
 |---|---|---|
 | M8 — `dea4ddd` | FoodItem/FoodItemPortion, kaynaklı porsiyonlar, liste/Türkçe arama/detay API'leri, atomik ve mükerrersiz USDA aktarımı; API ve model sözleşmesi 04/05/06'da | Önceki M8 koşusu: 557 geçti, 3 Mailpit testi atlandı. Bu sayı M8.2 koşusu değildir |
 | M8.1 — `857e89c` | Down işleminde parent→child tablo kilidi, eksik/geçersiz porsiyonun atlanıp özgün kaynağın korunması, 397 besin/281 porsiyon için kaynak–DB karşılaştırması ve iki yarış testi | Önceki M8.1 koşusu: 583 geçti, 3 Mailpit testi atlandı. Bu sayı M8.2 koşusu değildir |
-| M8.2 — mevcut çalışma | Backend içinde sabit katalog kopyası, JSON okunmadan önce bağımsız SHA-256 doğrulaması, eski kayıt özetlerinin korunması ve değiştirilmiş içerik regresyonları | Bu çalışmada: derleme 0 uyarı/hata; 57 katalog birim testi ve 10 katalog entegrasyon/rollback testi geçti. Tam backend: 587 geçti, 3 Mailpit testi atlandı; toplam 590, başarısız yok |
+| M8.2 — önceki çalışma | Backend içinde sabit katalog kopyası, JSON okunmadan önce bağımsız SHA-256 doğrulaması, eski kayıt özetlerinin korunması ve değiştirilmiş içerik regresyonları | Önceki M8.2 koşusu: derleme 0 uyarı/hata; 57 katalog birim testi ve 10 katalog entegrasyon/rollback testi geçti. Tam backend: 587 geçti, 3 Mailpit testi atlandı; toplam 590, başarısız yok |
 
 Başlangıç kaynağı mevcut 397 USDA kaydıdır: Foundation 2026-10-29 (277) ve SR Legacy 2018-04 (120), lisans CC0 1.0 Universal. 281 kaynaklı porsiyon, 100 gram temeli, 95 eksik + 6 negatif değerin null kalması, kaynak kimlikleri/sürümleri ve 397 kayıt özeti korunmuştur.
 
@@ -51,7 +51,23 @@ Yalnız satır sonları LF olarak sabitlenmiştir; JSON veri içeriği değişme
 
 İzole PostgreSQL 17 kullanıldı. İlk tam koşu PostgreSQL bağlantı sınırı (`53300`) nedeniyle başarısız oldu; uygulama/test kaynakları değiştirilmeden `dotnet test SmartNutrition.Backend.slnx --no-build --no-restore -- xUnit.MaxParallelThreads=4` ile tam paket yeniden çalıştırılıp yukarıdaki başarılı sonuç alındı. Atlanan üç test Mailpit ortamı gerektirir. `git diff --check` temizdir.
 
-Uygulama DB'sine bağlanılmadı; uygulama DB'sine migration veya katalog aktarımı uygulanmadı. Bu kayıt dağıtımın veya gerçek kullanıcıya açılışın tamamlandığı anlamına gelmez. API sözleşmesi, veri modeli, mevcut migration'lar ve Uğur'un çalışmaları M8.2'de değişmedi. Sonraki katalog/AI adımı M9 Gemini/FoodAnalysis backend entegrasyonudur; otomatik eşleştirme/makro hesabı M10, istemci/MealLog entegrasyonu ilgili sonraki görevlerdedir.
+Uygulama DB'sine bağlanılmadı; uygulama DB'sine migration veya katalog aktarımı uygulanmadı. Bu kayıt dağıtımın veya gerçek kullanıcıya açılışın tamamlandığı anlamına gelmez. API sözleşmesi, veri modeli, mevcut migration'lar ve Uğur'un çalışmaları M8.2'de değişmedi. Bu paragraf M8.2 doğrulamasını kaydeder; sonraki M9/M10/M10.1 yemek/katalog durumu aşağıda ayrıca güncellenmiştir.
+
+### M9 / M10 / M10.1 — FoodAnalysis ve katalog entegrasyonu (30.11.2026)
+
+Bu bölüm yalnız yemek/katalog için önceki uygulanmamış/model seçilmemiş durum ifadelerinin yerini alır. Genel matrisin ve tahlil/OCR teslim notlarının diğer tarihsel değerlendirmeleri bu görevde güncellenmez.
+
+| Çalışma | Kod ve sözleşme durumu | Doğrulama |
+|---|---|---|
+| M9 — 8ff5690 | ASP.NET Core Gemini servis katmanı; varsayılan yapılandırılabilir gemini-3.5-flash-lite, katı JSON ve görsel normalizasyonu, kullanıcı sahipliği/kota, FoodAnalysis yaşam döngüsü. Özellik varsayılan kapalı; anahtar User Secrets/ortam değişkeninde | Önceki M9 raporu: 657 backend testi geçti, 3 Mailpit testi atlandı. Bu sayı M10.1 koşusu değildir |
+| M10 — mevcut çalışma ağacı | Katalog aday eşleştirme, doğrulanmış gram/kaynak porsiyon hesabı, kısmi toplamlar, ayrı açık onayla atomik MealLog/MealLogItem snapshot'ı, sahiplik FK'leri ve tek analiz/tek öğün koruması. 04/05/06 sözleşmeleri güncellendi | Önceki M10 raporu: 36 hedef test ve tam backend 693 başarılı/3 Mailpit atlanan. Uygulama DB'sine uygulanmış değildir |
+| M10.1 — mevcut düzeltme | Genel MealLogResponse eski dokuz anahtara döndürüldü; DB onay kanıtı korundu. suggestionIndex kaynak ilişkisi birden çok ayrıştırılmış kalemde kullanılabilir; seçili bütün yemek/bileşen çift sayımı hâlâ reddedilir. Sahip kapsamlı tekrarlar kapalı özellik/dolu normal yükleme koşullarında hash kontrolüyle mevcut kaydı döndürür. İçerik engeli ve kesilmiş Gemini yanıtı ayrıldı | Bu görevde: derleme 0 uyarı/hata; FoodAnalysis/FoodCatalog/MealLog hedef koşusu 278 başarılı. Tam backend 715 başarılı, 3 Mailpit atlanan, toplam 718; hata yok. Flutter 779 başarılı. React 442 başarılı, 3 opt-in canlı HTTPS testi atlandı; kaynak/ayrıştırıcılar değiştirilmedi |
+
+Komutlar: backend `dotnet build SmartNutrition.Backend.slnx --no-restore --disable-build-servers -m:1 -v:minimal`; `dotnet test SmartNutrition.Backend.slnx --no-build --no-restore --filter 'FullyQualifiedName~FoodAnalysis|FullyQualifiedName~FoodCatalog|FullyQualifiedName~MealLog' -- xUnit.MaxParallelThreads=4`; tam paket aynı komutun filtresiz biçimi. Mobil `flutter test --no-pub --reporter expanded`; web `npm test -- --reporter=dot`. Backend koşuları yalnız yeni, izole PostgreSQL 17 test DB'sindedir. `git diff --check` temizdir.
+
+Gerçek HTTP testleri manuel/AI POST, detay/liste ve diyetisyen liste anahtarlarını denetler. foodAnalysisConfirmedAt DB'de kalır ve HTTP'ye çıkmaz; mevcut Flutter/React MealLog ayrıştırıcıları korunur. Yeni ortak alan/endpoint veya React değişikliği gerektiren bir sözleşme genişlemesi yapılmadı. Ayrı ve tek istekle sınırlı tekrar doğrulama yolu, normal kapasiteden bağımsızdır; kendi kapasitesi de dolarsa 429 döner. İçerik/hash ve kullanıcı kapsamı kontrolleri korunur.
+
+M10.1 yeni migration üretmedi; bekleyen M10 migration/snapshot dosyaları korunmuştur. Uygulama DB'sine bağlanılmadı, migration/katalog aktarımı uygulanmadı. Canlı Gemini çağrısı yapılmadı. M7'nin gerçek fotoğraf prototip değerlendirmesi tarihsel araştırma kanıtıdır; M9 backend'in güvenli yapılandırma ve izinli görsellerle canlı doğrulaması sonraki görevdir. Atlanan React testleri ölçüm/görev/yorum için opt-in HTTPS koşularıdır; cihaz/tarayıcı veya mağaza yayını bu yerel testlerden çıkarılamaz. M11 mobil aday/miktar/önizleme/onay ekranları ve gerçek veri/yayın kapıları hâlâ ayrı kapsamdır.
 
 ### U7 ortak onay kaydı ve U8–U14 bağımlılıkları
 
@@ -93,7 +109,7 @@ Bu belge paketinde yalnız docs/04/05/06/07/08/10/11/12 değişir; AGENTS/README
 | Görev | Backend, React atama/takip, Flutter liste/durum/geçmiş ve kategori | Snapshot/sürüm/yetki testleri, U6 web/API raporu ve mobil live probe var; hatırlatma gönderimi yok |
 | Sağlık platformu ve API | Native okuma, açık ön plan upsert, bağlantı/receipt/özet ve manuel aktivite API'si | Sentetik reader/sync/API testleri ve probe dosyaları var. Fiziksel Android/HealthKit, gerçek sensör/native ID ve OS kapsamı bu incelemede doğrulanmadı |
 | Manuel aktivite mobil formu | Ana sayfa hızlı işlem hâlâ önizleme | API varlığı UI teslimi değildir; gerçek manuel form/gelişmiş aktivite geçmişi eksik |
-| Besin kataloğu/tarif/AI yemek | M8/M8.1 FoodItem modeli, kaynaklı porsiyonlar, aktarım ve okuma API'leri mevcut; M8.2 kaynağı backend içinde SHA-256 ile sabitlenmiş 397 USDA kaydıdır | Yukarıdaki M8/M8.1/M8.2 test kaydı geçerlidir; uygulama DB aktarımı yapılmadı. Gemini/FoodAnalysis, Recipe ve otomatik eşleştirme henüz entegre değil |
+| Besin kataloğu/tarif/AI yemek | 397 USDA/281 porsiyon sabit kaynak, FoodItem API, M9 FoodAnalysis ve M10 aday/hesap/açık onay backend kodu mevcut; M10.1 uyumluluk düzeltmesi uygulandı | Yukarıdaki M10.1 yerel test kaydı günceldir; uygulama DB aktarımı, canlı Gemini backend doğrulaması ve M11 ekranları tamamlanmadı. Recipe ve otomatik kesin seçim yok |
 | Tahlil belgesi/manuel giriş/OCR/LabInsight | Gerçek belge/DB/API akışı yok; React sentetik laboratuvar görünümü teslim değil | U7 şema/HTTP/güvenlik ortak onayı kaydedildi; U8–U14 uygulaması ve M12/M13 entegrasyonu yapılmadı. Yerel sentetik PDF prototipi gerçek OCR/e-Nabız testi değildir; klinik ML önerilmiyor |
 | Bildirim/PDF/geniş Admin/Audit | Onaylı kapsam; yalnız uzman onayı audit'i ve uzman Admin ekranı mevcut | Teslim/dosya/moderasyon/operasyon şemaları ve uygulama açık |
 | Tasarım | İki tema ve başlangıç tokenları kaynakta var | Nihai marka, tam erişilebilirlik ve bütün platform/görsel doğrulama ayrıca gerekli |
@@ -153,16 +169,16 @@ Sonraki ortak onaylı paketlerin güncel sonucu 04/05/06'da yer alır: kayıt/do
 
 | Konu | Açık karar |
 |---|---|
-| Gemini modeli ve kullanım sınırları | Model sürümü, kota ve maliyet sınırları |
+| Gemini modeli ve kullanım sınırları | Varsayılan gemini-3.5-flash-lite ve yapılandırılabilir uygulama kotaları M9 ile seçildi; gerçek Google proje kotası/maliyet ve sağlayıcı koşulları canlı doğrulamada kontrol edilecek |
 | Gemini ve yemek görüntülerinin mahremiyeti | Veri işleme koşulları ve yemek görüntülerinin mahremiyeti; gerçek tahlillerin Gemini veya başka harici AI'ya gönderilmeyeceği kesindir |
-| Besin kataloğu | Başlangıç kaynağı USDA Foundation + SR Legacy: 397 besin/281 kaynaklı porsiyon, 100 gram ve CC0 1.0 Universal kesinleşti; backend kopyası M8.2'de sabitlendi. Ek sağlayıcılar ve otomatik eşleştirme kapsamı açık |
-| Yemek/katalog şemaları ve HTTP | FoodItem sözleşmesi M8 ile 04/05/06'da kesinleşti ve uygulandı. FoodAnalysis ve Recipe açık parçaları kendi sonraki görevlerinde kararlaştırılacak |
+| Besin kataloğu | Başlangıç kaynağı USDA Foundation + SR Legacy: 397 besin/281 kaynaklı porsiyon, 100 gram ve CC0 1.0 Universal kesinleşti; backend kopyası M8.2'de sabitlendi. M10 aday eşleştirmesi mevcut, otomatik kesin seçim yapılmaz; ek sağlayıcı önceliği açık |
+| Yemek/katalog şemaları ve HTTP | FoodItem sözleşmesi M8 ile 04/05/06'da kesinleşti ve uygulandı. FoodAnalysis M9/M10/M10.1 sözleşmesi 04/05/06'da; Recipe kapsamı açık |
 | Belge saklama ve gerçek veri | Storage sağlayıcısı/yer, aktif rapor/not/onay/audit/yedek süreleri ve hukuki dayanak. U7 teknik temizlik hedefleri yasal süre değildir; 30 günlük yedek adayı kesinleşmedi |
 | PDF/OCR sürümü ve ölçümü | pdfplumber + yerel PaddleOCR yaklaşımı onaylı; kesin paket/model hash'leri, CPU limitleri ve izinli e-Nabız format doğrulaması U9/U10'da |
 | Analit/birim ve not aktarımı | Doğrulanmış eşleştirme/dönüşüm kaynağı; eski uzman notlarının yeni ilişkiye açık aktarım kapsamı. Kaynak seçilmeden otomatik dönüşüm veya not devri yok |
 | Migration uygulaması | U8 → M8 → U11 planı; mevcut yürüyen iş, gerçek DB sürümü, görev bazlı tek sorumlu ve uygulama/yedek yetkisi ayrıca doğrulanır |
 
-**Kod–onaylı sözleşme farkı:** U7 bölümleri 04/05/06'da ortak onaylı hedefi, mevcut envanterler çalışan kodu anlatır. Mevcut paylaşım hâlâ beş kategori ve null consentRecordId kabul eder; ConsentRecord/LabReport EF/API yoktur ve React görünümü sentetiktir. Mevcut öğün yazması da AI/katalog referanslarını reddetmeyi sürdürür. Mert'in a1319ac commit'i AGENTS/README'de danışanın belge paylaşım onayı ile diyetisyenin OCR doğrulamasını ayırmıştır; eski ifade sorunu kapanmıştır. U8/U11 uygulaması yeni sözleşmeye göre ayrıca yapılır; belge onayı çalışan özellik veya gerçek veri açılımı değildir.
+**Kod–onaylı sözleşme farkı:** U7 bölümleri 04/05/06'da ortak onaylı hedefi, mevcut envanterler çalışan kodu anlatır. Mevcut paylaşım hâlâ beş kategori ve null consentRecordId kabul eder; ConsentRecord/LabReport EF/API yoktur ve React görünümü sentetiktir. Manuel öğün dalı null AI/katalog referansı kuralını korur; M10 ayrı açık onaylı ai_assisted dalında doğrulanmış referansları kullanır. Mert'in a1319ac commit'i AGENTS/README'de danışanın belge paylaşım onayı ile diyetisyenin OCR doğrulamasını ayırmıştır; eski ifade sorunu kapanmıştır. U8/U11 uygulaması yeni sözleşmeye göre ayrıca yapılır; belge onayı çalışan özellik veya gerçek veri açılımı değildir.
 
 ### Diğer açık kararlar ve uygulama farkları
 
@@ -175,7 +191,7 @@ Sonraki ortak onaylı paketlerin güncel sonucu 04/05/06'da yer alır: kayıt/do
 | Gün ve uyum | Su/karşılaştırma/sağlık için somut gün sınırı var; tüm uygulamanın kayıtlı danışan saat dilimi, geçmiş aktivasyon çizelgesi ve genel uyum formülü yok |
 | Cihaz kapsamı | Gerçek Android/iOS izin/sensör/cihaz/OS testi, kararlı native ID ve destek listesi gerekli. Otomatik arka plan sync ve native silme delta entegrasyonu uygulanmış değil; eksik pencere silme sayılmaz |
 | Uzman yaşam döngüsü/profil | Mesleki açıklama ve onay mevcut; belge yükleme, doğrulama ölçütleri, ret/yeniden başvuru/geri alma, genel profil düzenleme ve mobil MFA açık |
-| Tarif/katalog/AI | M8 FoodItem kataloğu ve M8.2 sabit kaynak tamamlandı; ek kaynak önceliği, otomatik eşleştirme, tarif bileşen/porsiyon/görünürlük/geçmiş, model validasyonu ve yemek için kullanıcı onayı kanıtı açık; 10 |
+| Tarif/katalog/AI | FoodItem/sabit USDA, FoodAnalysis, aday eşleştirme/hesap ve DB onay kanıtı mevcut. Canlı backend/model doğruluğu, M11, ek kaynak önceliği ve tarif bileşen/porsiyon/görünürlük/geçmiş kapsamları açık; 10 |
 | Laboratuvar/OCR | Şema, HTTP, rapor seçimi, uzman başlatması, sürüm/doğrulama ve LabInsight biçimi U7'de kapandı. Analit/birim kaynağı, gerçek OCR başarımı, saklama/yayın kararları ve uygulama/entegrasyon testleri kaldı; mobilde sonuç analizi gösterilmez |
 | İletişim ve PDF | Yorum düzenleme/silme/moderasyon, bildirim/hatırlatma kanalı/teslimi, rapor DTO/dosya yetkisi ve PDF endpointi açık |
 | Güvenlik ve yayın | Retention/silme/yedekten silme/veri hakları/ConsentRecord kanıtı, üretim SMTP/kalıcı teslim, ortak limit/proxy/anahtar/audit/izleme ve dağıtım açık; mevcut parola politikasının güçlendirilmesi/sızmış parola listesi kaynağı ayrı değerlendirme önerisi, mevcut kuralı değiştirmez; 11 |

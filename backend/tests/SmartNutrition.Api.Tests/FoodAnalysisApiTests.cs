@@ -224,6 +224,63 @@ public sealed class FoodAnalysisApiTests
         await using var db = factory.Database(); Assert.Equal(0, await db.FoodAnalyses.CountAsync());
     }
 
+    [PostgresFact]
+    public async Task ExistingReceiptReplaysWhenDisabledOrNewUploadSlotsAreFullWithoutAnotherProviderCall()
+    {
+        var fake = Good(); await using var factory = await Factory(fake); var owner = await Seed(factory);
+        using var client = await Bearer(factory, owner); using var other = await Bearer(factory, await Seed(factory));
+        var key = Guid.NewGuid(); using var first = await Post(client, key);
+        var accepted = (await first.Content.ReadFromJsonAsync<FoodAnalysisAcceptedResponse>())!; await Poll(client, accepted.Id);
+        var capacity = factory.Services.GetRequiredService<FoodAnalysisUploadCapacity>();
+        using var one = await capacity.Acquire(default); using var two = await capacity.Acquire(default);
+        using var replayAtCapacity = await Post(client, key); Assert.Equal(HttpStatusCode.Accepted, replayAtCapacity.StatusCode);
+        Assert.Equal(accepted.Id,(await replayAtCapacity.Content.ReadFromJsonAsync<FoodAnalysisAcceptedResponse>())!.Id);
+        using var newAtCapacity = await Post(client); Assert.Equal(HttpStatusCode.TooManyRequests,newAtCapacity.StatusCode);
+        var settings = factory.Services.GetRequiredService<IOptions<FoodAnalysisOptions>>().Value; settings.Enabled = false;
+        using var replayDisabled = await Post(client, key); Assert.Equal(HttpStatusCode.Accepted,replayDisabled.StatusCode);
+        Assert.Equal("completed",(await replayDisabled.Content.ReadFromJsonAsync<FoodAnalysisAcceptedResponse>())!.Status);
+        using var changed = await Post(client,key,FoodAnalysisTests.Image(alternate:true)); Assert.Equal(HttpStatusCode.Conflict,changed.StatusCode);
+        using var newDisabled = await Post(client); Assert.Equal(HttpStatusCode.ServiceUnavailable,newDisabled.StatusCode);
+        using var foreignKey = await Post(other,key); Assert.Equal(HttpStatusCode.ServiceUnavailable,foreignKey.StatusCode);
+        Assert.Equal(1,fake.Calls); await using var db = factory.Database(); Assert.Equal(1,await db.FoodAnalyses.CountAsync());
+    }
+
+    [PostgresFact]
+    public async Task CapacityFailureReceiptCanBeReplayedAfter503WhileProcessingRemainsDisabled()
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var fake = new FakeGemini(async (_,token) => { entered.TrySetResult(); await release.Task.WaitAsync(token); return FoodAnalysisTests.Reply(FoodAnalysisTests.Food()); });
+        await using var factory = await Factory(fake); var clients = new List<HttpClient>();
+        try
+        {
+            for(var i=0;i<4;i++) clients.Add(await Bearer(factory,await Seed(factory)));
+            using var first = await Post(clients[0]); Assert.Equal(HttpStatusCode.Accepted,first.StatusCode); await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            using var queued1 = await Post(clients[1]); using var queued2 = await Post(clients[2]); Assert.Equal(HttpStatusCode.Accepted,queued1.StatusCode); Assert.Equal(HttpStatusCode.Accepted,queued2.StatusCode);
+            var key = Guid.NewGuid(); using var rejected = await Post(clients[3],key); Assert.Equal(HttpStatusCode.ServiceUnavailable,rejected.StatusCode);
+            factory.Services.GetRequiredService<IOptions<FoodAnalysisOptions>>().Value.Enabled=false;
+            using var replay = await Post(clients[3],key); Assert.Equal(HttpStatusCode.Accepted,replay.StatusCode);
+            var receipt = (await replay.Content.ReadFromJsonAsync<FoodAnalysisAcceptedResponse>())!; Assert.Equal("failed",receipt.Status);
+            var detail = await clients[3].GetFromJsonAsync<FoodAnalysisResponse>(Root+"/"+receipt.Id); Assert.Equal("food_analysis_capacity_exceeded",detail!.ErrorCode);
+            Assert.Equal(1,fake.Calls); await using var db=factory.Database(); Assert.Equal(4,await db.FoodAnalyses.CountAsync());
+        }
+        finally { release.TrySetResult(); foreach(var client in clients)client.Dispose(); }
+    }
+
+    [PostgresFact]
+    public async Task CandidateSafetyAndTokenLimitPersistDifferentSafeFailureCodes()
+    {
+        var reason="SAFETY";
+        var fake=new FakeGemini((_,_)=>Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) {Content=JsonContent.Create(new {candidates=new[] {new {finishReason=reason,content=new {parts=new[] {new {text="synthetic private candidate text"}}}}}})}));
+        await using var factory=await Factory(fake); using var client=await Bearer(factory,await Seed(factory));
+        foreach(var pair in new[] {("SAFETY","gemini_content_blocked"),("MAX_TOKENS","gemini_incomplete_output")})
+        {
+            reason=pair.Item1; using var post=await Post(client); var receipt=(await post.Content.ReadFromJsonAsync<FoodAnalysisAcceptedResponse>())!;
+            var result=await Poll(client,receipt.Id); Assert.Equal("failed",result.Status); Assert.Equal(pair.Item2,result.ErrorCode); Assert.Empty(result.Suggestions);
+        }
+        Assert.DoesNotContain("synthetic private candidate text",factory.Logs);
+    }
+
     private static FakeGemini Good() => new((_, _) => Task.FromResult(FoodAnalysisTests.Reply(FoodAnalysisTests.Food())));
     private static Task<RegistrationApiFactory> Factory(FakeGemini fake, Action<FoodAnalysisOptions>? configure = null) => RegistrationApiFactory.CreateAsync(labServices: services =>
     {

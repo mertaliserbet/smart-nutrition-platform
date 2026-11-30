@@ -647,6 +647,9 @@ namespace SmartNutrition.Api.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_food_analyses");
 
+                    b.HasAlternateKey("Id", "ClientId")
+                        .HasName("ak_food_analyses_id_client_id");
+
                     b.HasIndex("ClientId")
                         .IsUnique()
                         .HasDatabaseName("ux_food_analyses_active_client")
@@ -1544,6 +1547,10 @@ namespace SmartNutrition.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
 
+                    b.Property<DateTimeOffset?>("FoodAnalysisConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("food_analysis_confirmed_at");
+
                     b.Property<Guid?>("FoodAnalysisId")
                         .HasColumnType("uuid")
                         .HasColumnName("food_analysis_id");
@@ -1565,6 +1572,14 @@ namespace SmartNutrition.Api.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_meal_logs");
 
+                    b.HasIndex("FoodAnalysisId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_meal_logs_food_analysis_id")
+                        .HasFilter("food_analysis_id IS NOT NULL");
+
+                    b.HasIndex("FoodAnalysisId", "ClientId")
+                        .HasDatabaseName("ix_meal_logs_food_analysis_client_id");
+
                     b.HasIndex("ClientId", "ConsumedAt", "Id")
                         .IsDescending(false, true, false)
                         .HasDatabaseName("ix_meal_logs_client_consumed_id")
@@ -1573,6 +1588,8 @@ namespace SmartNutrition.Api.Data.Migrations
                     b.ToTable("meal_logs", null, t =>
                         {
                             t.HasCheckConstraint("ck_meal_logs_analysis", "food_analysis_id IS NULL OR food_analysis_id <> '00000000-0000-0000-0000-000000000000'::uuid");
+
+                            t.HasCheckConstraint("ck_meal_logs_analysis_confirmation", "(source = 'ai_assisted' AND food_analysis_id IS NOT NULL AND food_analysis_confirmed_at IS NOT NULL AND food_analysis_confirmed_at >= created_at) OR (source <> 'ai_assisted' AND food_analysis_id IS NULL AND food_analysis_confirmed_at IS NULL)");
 
                             t.HasCheckConstraint("ck_meal_logs_note", "note IS NULL OR char_length(note) <= 2000");
 
@@ -1685,6 +1702,9 @@ namespace SmartNutrition.Api.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_meal_log_items");
+
+                    b.HasIndex("FoodItemId")
+                        .HasDatabaseName("ix_meal_log_items_food_item_id");
 
                     b.HasIndex("MealLogId")
                         .HasDatabaseName("ix_meal_log_items_meal_log_id");
@@ -2295,6 +2315,13 @@ namespace SmartNutrition.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_meal_logs_client_id");
+
+                    b.HasOne("SmartNutrition.Api.Features.FoodAnalyses.FoodAnalysis", null)
+                        .WithMany()
+                        .HasForeignKey("FoodAnalysisId", "ClientId")
+                        .HasPrincipalKey("Id", "ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_meal_logs_owned_food_analysis");
                 });
 
             modelBuilder.Entity("SmartNutrition.Api.Features.MealLogs.MealLogComment", b =>
@@ -2323,6 +2350,12 @@ namespace SmartNutrition.Api.Data.Migrations
 
             modelBuilder.Entity("SmartNutrition.Api.Features.MealLogs.MealLogItem", b =>
                 {
+                    b.HasOne("SmartNutrition.Api.Features.FoodItems.FoodItem", null)
+                        .WithMany()
+                        .HasForeignKey("FoodItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_meal_log_items_food_item_id");
+
                     b.HasOne("SmartNutrition.Api.Features.MealLogs.MealLog", null)
                         .WithMany("Items")
                         .HasForeignKey("MealLogId")

@@ -292,6 +292,9 @@ public sealed class MealLogApiTests
         await Create(client); Assert.Single(await db.MealLogs.AsNoTracking().ToListAsync());
         var rollback = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync("20261107104433_AddMealLogSharingCategory"));
         Assert.Equal(PostgresErrorCodes.RaiseException, rollback.SqlState);
+        // Earlier successful Down steps may have removed later additive columns.
+        // Restore the current schema before using the current EF model again.
+        await migrator.MigrateAsync();
         Assert.Single(await db.MealLogs.AsNoTracking().ToListAsync()); Assert.Equal(before, await ExistingRows(db));
         // Existing default-off G1 behavior remains intact after applying the new migration.
         using var mealPermission = await client.PostAsJsonAsync("/api/v1/data-sharing-permissions", new { relationshipId, category = "meal_logs", isGranted = true });

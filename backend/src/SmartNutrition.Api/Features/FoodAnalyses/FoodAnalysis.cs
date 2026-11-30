@@ -33,6 +33,7 @@ public sealed class FoodAnalysis
             table.HasCheckConstraint("ck_food_analyses_provider_status", "provider_status_code IS NULL OR (status = 'failed' AND provider_status_code BETWEEN 400 AND 599)");
         });
         rows.HasKey(x => x.Id).HasName("pk_food_analyses");
+        rows.HasAlternateKey(x => new { x.Id, x.ClientId }).HasName("ak_food_analyses_id_client_id");
         rows.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
         rows.Property(x => x.ClientId).HasColumnName("client_id");
         rows.Property(x => x.RequestId).HasColumnName("request_id");

@@ -25,6 +25,8 @@ internal static class ApiErrors
             (code, message) = (codeOverride, "The client already has an active dietitian relationship.");
         if (codeOverride is not null && SmartNutrition.Api.Features.HealthData.HealthDataErrors.Messages.TryGetValue(codeOverride, out var healthMessage))
             (code, message) = (codeOverride, healthMessage);
+        if (codeOverride is not null && SmartNutrition.Api.Features.FoodAnalyses.FoodAnalysisMealErrors.Messages.TryGetValue(codeOverride, out var foodMessage))
+            (code, message) = (codeOverride, foodMessage);
         return new { error = new { code, message }, requestId = context.TraceIdentifier };
     }
 

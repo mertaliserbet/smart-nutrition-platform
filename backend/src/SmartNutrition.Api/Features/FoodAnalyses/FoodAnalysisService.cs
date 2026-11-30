@@ -18,11 +18,13 @@ public sealed class FoodAnalysisQueue
 public sealed class FoodAnalysisService(AppDbContext database, RelationshipAccessService access,
     FoodAnalysisQueue queue, GeminiFoodAnalysisClient gemini, IOptions<FoodAnalysisOptions> options, TimeProvider clock)
 {
+    internal Task<bool> HasExistingAsync(Guid clientId, Guid requestId, CancellationToken token) =>
+        database.FoodAnalyses.AsNoTracking().AnyAsync(x => x.ClientId == clientId && x.RequestId == requestId, token);
+
     internal async Task<FoodAnalysisAcceptedResponse> CreateAsync(ProfileIdentity actor, Guid requestId,
         NormalizedFoodImage image, CancellationToken token)
     {
         var settings = options.Value;
-        if (!settings.Enabled) throw new ResourceOperationException(503);
         var now = RecordTime.Normalize(clock.GetUtcNow());
         var hash = Convert.ToHexStringLower(SHA256.HashData(image.Bytes));
         await using var transaction = await database.Database.BeginTransactionAsync(token);
@@ -37,6 +39,7 @@ public sealed class FoodAnalysisService(AppDbContext database, RelationshipAcces
             if (existing.ImageSha256 != hash) throw new ResourceOperationException(409);
             await transaction.CommitAsync(token); return new(existing.Id, existing.Status);
         }
+        if (!settings.Enabled) throw new ResourceOperationException(503);
         var minute = now.AddMinutes(-1); var day = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
         var recent = database.FoodAnalyses.Where(x => x.CreatedAt >= day || x.CreatedAt > minute);
         if (await recent.CountAsync(x => x.CreatedAt > minute, token) >= settings.ProjectRequestsPerMinute ||

@@ -129,7 +129,8 @@ public sealed class InfrastructureTests
             migration => Assert.EndsWith("_AddWaterLogSharingCategory", migration),
             migration => Assert.EndsWith("_AddLabDocumentSecurity", migration),
             migration => Assert.EndsWith("_AddFoodCatalog", migration),
-            migration => Assert.EndsWith("_AddFoodAnalyses", migration));
+            migration => Assert.EndsWith("_AddFoodAnalyses", migration),
+            migration => Assert.EndsWith("_AddFoodAnalysisMealConfirmation", migration));
         Assert.IsType<PasswordHasher<User>>(scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>());
         Assert.IsType<UpperInvariantLookupNormalizer>(scope.ServiceProvider.GetRequiredService<ILookupNormalizer>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<UserRegistrationService>());
@@ -175,6 +176,7 @@ public sealed class InfrastructureTests
             "/api/v1/auth/register", "/api/v1/auth/resend-verification", "/api/v1/auth/reset-password", "/api/v1/auth/verify-email", "/api/v1/auth/web-session",
             "/api/v1/dietitians", "/api/v1/dietitians/apply", "/api/v1/dietitians/me", "/api/v1/dietitians/me/application", "/api/v1/dietitians/me/invitation-code",
             "/api/v1/food-analyses", "/api/v1/food-analyses/{analysisId}",
+            "/api/v1/food-analyses/{analysisId}/matches", "/api/v1/food-analyses/{analysisId}/meal-preview",
             "/api/v1/food-items", "/api/v1/food-items/{foodItemId}",
             "/api/v1/dietitian-relationships", "/api/v1/dietitian-relationships/{relationshipId}/accept", "/api/v1/dietitian-relationships/{relationshipId}/reject", "/api/v1/dietitian-relationships/{relationshipId}/end",
             "/api/v1/data-sharing-permissions", "/api/v1/data-sharing-permissions/{dataSharingPermissionId}", "/api/v1/dietitian/clients", "/api/v1/dietitian/clients/{clientId}/dashboard",

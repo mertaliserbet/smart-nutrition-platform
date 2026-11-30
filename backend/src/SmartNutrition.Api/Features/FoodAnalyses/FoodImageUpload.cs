@@ -25,10 +25,14 @@ internal sealed class FoodAnalysisDisableFormBindingAttribute : Attribute, IReso
 public sealed class FoodAnalysisUploadCapacity
 {
     private readonly SemaphoreSlim _slots = new(2);
-    internal async Task<IDisposable> Acquire(CancellationToken token)
+    private readonly SemaphoreSlim _replaySlots = new(1);
+    internal async Task<IDisposable> Acquire(CancellationToken token, bool replay = false)
     {
-        if (!await _slots.WaitAsync(0, token)) throw new ResourceOperationException(429);
-        return new Lease(_slots);
+        // A separately bounded lane keeps existing receipts readable when new uploads
+        // fill their slots, without allowing unbounded replay bodies or native decoders.
+        var slots = replay ? _replaySlots : _slots;
+        if (!await slots.WaitAsync(0, token)) throw new ResourceOperationException(429);
+        return new Lease(slots);
     }
     private sealed class Lease(SemaphoreSlim slots) : IDisposable
     {
@@ -115,9 +119,11 @@ internal static class FoodImageUpload
 public sealed class FoodImageNormalizer
 {
     private readonly SemaphoreSlim _capacity = new(2);
-    internal async Task<NormalizedFoodImage> NormalizeAsync(byte[] bytes, CancellationToken token)
+    private readonly SemaphoreSlim _replayCapacity = new(1);
+    internal async Task<NormalizedFoodImage> NormalizeAsync(byte[] bytes, CancellationToken token, bool replay = false)
     {
-        if (!await _capacity.WaitAsync(0, token)) throw new ResourceOperationException(429);
+        var slots = replay ? _replayCapacity : _capacity;
+        if (!await slots.WaitAsync(0, token)) throw new ResourceOperationException(429);
         try
         {
             var dotnet = Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", "..", OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet"));
@@ -153,7 +159,7 @@ public sealed class FoodImageNormalizer
             catch (JsonException) { throw new ResourceOperationException(503); }
             finally { if (started && !process.HasExited) { process.Kill(entireProcessTree: true); await process.WaitForExitAsync(CancellationToken.None); } }
         }
-        finally { _capacity.Release(); }
+        finally { slots.Release(); }
     }
 
     internal static FoodImageNormalization Decode(byte[] bytes)

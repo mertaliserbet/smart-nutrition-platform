@@ -162,7 +162,7 @@ public sealed class BodyMeasurementSharingIntegrationTests
         {
             foreach (var table in new[] { "users", "client_profiles", "dietitian_profiles", "dietitian_client_relationships", "data_sharing_permissions", "body_measurements", "meal_logs", "meal_log_items", "water_logs", "personal_nutrition_targets", "nutrition_plans", "nutrition_plan_versions", "auth_sessions", "refresh_tokens", "audit_events" })
             {
-                await using var command = connection.CreateCommand(); command.CommandText = $"SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text), '[]'::jsonb)::text FROM {table} t";
+                await using var command = connection.CreateCommand(); command.CommandText = $"SELECT coalesce(jsonb_agg({MealLogMigrationSnapshot.RowJson(table)} ORDER BY {MealLogMigrationSnapshot.RowJson(table)}::text), '[]'::jsonb)::text FROM {table} t";
                 values.Add((string)(await command.ExecuteScalarAsync())!);
             }
         }

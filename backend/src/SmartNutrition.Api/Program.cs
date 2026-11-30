@@ -80,6 +80,8 @@ builder.Services.AddScoped<ActivityLogService>();
 builder.Services.AddScoped<ActivitySummaryService>();
 builder.Services.AddScoped<FoodCatalogImporter>();
 builder.Services.AddFoodAnalyses(builder.Configuration);
+builder.Services.AddScoped<FoodAnalysisMatchingService>();
+builder.Services.AddScoped<FoodAnalysisMealService>();
 builder.Services.AddOptions<LabReportOptions>().Bind(builder.Configuration.GetSection("LabReports"));
 builder.Services.AddSingleton<LabConsentPolicy>();
 builder.Services.AddScoped<LabReportAccess>();

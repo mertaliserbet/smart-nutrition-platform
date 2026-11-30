@@ -223,12 +223,14 @@ public sealed class MealLogCommentApiTests
             var before = await Fingerprint(db);
             await migrator.MigrateAsync(Migration);
             Assert.Equal(before, await Fingerprint(db));
+            await migrator.MigrateAsync(); // Current HTTP/EF code requires the current schema.
         }
         var root = await Create(expert, meal, Text);
         await using (var db = factory.Database())
         {
             await Assert.ThrowsAsync<PostgresException>(() => db.GetService<IMigrator>().MigrateAsync("20261118122704_AddBodyMeasurementSharingCategory"));
             Assert.Equal(root.Id, (await db.MealLogComments.SingleAsync()).Id);
+            await db.GetService<IMigrator>().MigrateAsync();
         }
         var otherMeal = await Meal(owner);
         await using (var db = factory.Database())

@@ -42,6 +42,12 @@ NutritionPlanItem ayrı EF tablosu değildir; program/snapshot içindeki kalemdi
 
 Durum kodları pending → processing → completed/failed; kesinti veya süresi dolma pending/processing → failed olabilir. Görsel değerlendirmesi food/non_food/uncertain, kalite usable/poor/uncertain, hazırlama raw/cooked/mixed/unknown olur. portionBasis visible_reference/not_estimable sağlayıcı şemasında bulunur; M9 bağımsız ölçek doğrulamadığından istemciye yalnız not_estimable ve null miktar/aralık sunar. confidence nullable öznel model bildirimidir; doğruluk yüzdesi değildir. FoodAnalysisStatus laboratuvar işlerinde kullanılmaz.
 
+## M10 — eşleştirme, hesap önizlemesi ve öğün onayı
+
+30.11.2026 M10 görevi ve ortak dosya yazma sırası teyidiyle kesinleşmiştir. Yeni adlar FoodAnalysisMatchesResponse, FoodAnalysisMatchResponse, FoodAnalysisCandidateResponse, FoodAnalysisMealPreviewRequest, FoodAnalysisMealPreviewResponse, FoodAnalysisMealItemPreviewResponse; servisler FoodAnalysisMatchingService ve FoodAnalysisMealService olur. Mevcut MealLog/MealLogItem, CreateMealLogRequest, PatchMealLogRequest ve RecordSource adları korunur; ikinci tüketim entity'si veya confirm endpoint'i oluşturulmaz.
+
+Eşleşme status kodları exact/ambiguous/unmatched; matchKind name/alias/alternative/terms'tür. Bunlar sözcüksel aday sınıflarıdır, doğrulanmış besin eşdeğerliği/olasılık veya otomatik seçim değildir. `suggestionIndex` FoodAnalysis.suggestions dizisinde sıfır tabanlı kaynak konumudur; yeni manuel eklenen kalemde null olabilir. M10.1 ile tek bileşik öneri ayrı besinlere çevrilirken aynı kaynak konumu birden fazla kalemde bulunabilir; kaynak konumu bütün yemek seçildiği anlamına gelmez. `sourcePortionId` katalogdaki FoodItemPortion.sourcePortionId kimliğidir; `portionAmount` kullanıcının seçtiği kaynak ölçü miktarıdır.
+
 ## Korunan gelecek kapsamı
 
 Recipe (özel tarif) adı ve açık alan adayları [05](05_DATA_DICTIONARY.md)'te korunur. FoodAnalysis M9 sözleşmesindedir; FoodItem kataloğu yukarıdaki M8 sözleşmesindedir. Laboratuvar adları aşağıdaki U7 sözleşmesinde kesinleşmiştir. Recipe için mevcut EF kaydı/servisi yoktur. Bildirim/PDF için kesinleşmemiş yeni entity, enum veya DTO adı türetilmez.

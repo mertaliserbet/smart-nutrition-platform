@@ -65,6 +65,7 @@ public sealed class MealLog
     public RecordSource Source { get; private set; }
     public Guid? FoodAnalysisId { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset? FoodAnalysisConfirmedAt { get; private set; }
     public IReadOnlyList<MealLogItem> Items => _items.AsReadOnly();
     internal DateTimeOffset? DeletedAt { get; private set; }
 
@@ -80,4 +81,10 @@ public sealed class MealLog
     }
 
     internal void Delete(DateTimeOffset now) => DeletedAt = now.ToUniversalTime();
+
+    internal void ConfirmFoodAnalysis(DateTimeOffset now)
+    {
+        if (Source != RecordSource.AiAssisted || FoodAnalysisId is null || now < CreatedAt) throw new InvalidOperationException("Analysis confirmation is invalid.");
+        FoodAnalysisConfirmedAt = now.ToUniversalTime();
+    }
 }

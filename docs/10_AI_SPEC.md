@@ -1,6 +1,6 @@
 # 10 — AI, besin kataloğu ve laboratuvar/OCR gereksinimleri
 
-**Durum: 3 Aralık 2026 çalışmaları için ürün kararları kesinleşti; uygulama ve doğrulama gerekli.** Kaynakta FoodAnalysis/FoodItem/Recipe/LabReport/LabResult/LabInsight için EF, controller veya çalışan model servisi bulunmuyor. Bağımsız katalog önizlemesi ve React'teki sentetik tahlil görünümü gerçek uygulama entegrasyonu değildir.
+**Yemek/katalog durumu — 30.11.2026:** FoodItem/FoodItemPortion, sabit USDA kaynağı, FoodAnalysis Gemini servis katmanı ve M10 aday/önizleme/açık MealLog onayı backend'de mevcuttur. M10.1 uyumluluk ve hata yönetimi düzeltmeleri yerel/sahte sağlayıcı testleriyle doğrulanır; güncel sonuçlar 12'dedir. Bu kod durumu canlı Gemini doğrulaması, uygulama DB aktarımı veya gerçek kullanıcı yayını anlamına gelmez. Diğer modüllerin tarihsel durum notları kendi bölümlerinde korunur.
 
 İsimler [04](04_NAMING_CONVENTIONS.md), modeller [05](05_DATA_DICTIONARY.md), HTTP [06](06_API_CONTRACT.md)'dadır. 29.11.2026 ortak onay teyidiyle U7 laboratuvar şeması/HTTP/durumları bu kaynaklarda onaylı fakat henüz uygulanmamış sözleşme olarak ayrılmıştır. Yemek/katalog için açık alanlar U7 ile kesinleşmez. Bu belge işleme yaklaşımını ve araştırma sınırını kaydeder.
 
@@ -8,9 +8,9 @@
 
 Flutter kamera veya galeriden yemek görüntüsü alır. **Google Gemini API**, tek görüntüde tekli ve çoklu yemek tanıma, tahmini porsiyon/gramaj ve yapılandırılmış sonuç üretme amacıyla kullanılacaktır. Sürekli video analizi sonraki sürüm/araştırmadır.
 
-Gemini çağrıları ASP.NET Core backend üzerinden yapılır; API anahtarı mobil veya web istemcisine verilmez. Gemini entegrasyonu için ayrı Python servisi zorunlu değildir. Model sürümü, kota/maliyet sınırları ve veri işleme koşulları henüz seçilmemiştir.
+Gemini çağrıları ASP.NET Core backend üzerinden yapılır; API anahtarı mobil veya web istemcisine verilmez. Gemini entegrasyonu için ayrı Python servisi zorunlu değildir. Varsayılan model gemini-3.5-flash-lite yapılandırılabilir; anahtar User Secrets/ortam değişkenindedir, özellik varsayılan kapalıdır. M9 yapılandırılabilir kullanıcı/uygulama kotaları ve timeout uygular; gerçek proje kotası ve yemek görüntülerinin veri işleme/yayın koşulları ayrıca doğrulanmalıdır.
 
-Akış: kontrollü yükleme → Gemini'den yemek ve porsiyon önerileri → doğrulanmış besin kataloğuyla eşleştirme → katalog ve miktar üzerinden enerji/makro hesabı → kullanıcı kontrolü/düzenlemesi ve açık onay → ayrı MealLog kaydı.
+Mevcut backend akışı: kontrollü yükleme → Gemini yemek/alternatif/belirsizlik çıktısı → katalog adayları → kullanıcının seçtiği katalog ve doğruladığı gram/kaynak porsiyonu üzerinden hesap önizlemesi → açık onayla ayrı MealLog kaydı. M9 bağımsız ölçek doğrulamadığından model miktarı/aralığı kullanılmaz; bilinmeyen miktar ve besin değerleri null kalır. M10.1 bileşik yemeğin ayrı besinlere dönüştürülmesini destekler; bütün yemekle bileşeni birlikte seçilirse reddeder. Onay DB'de saklanır; genel MealLog yanıtı eski istemci anahtar kümesini korur.
 
 Kalori, protein, karbonhidrat ve yağ değerleri doğrulanmış katalogdan hesaplanır. Gemini'nin besin değeri tahminleri kesin veri kabul edilmez. Kullanıcı tanınan yemekleri, eşleştirilen besinleri ve porsiyonları düzenleyebilir, yemek ekleyip çıkarabilir; doğru öneriyi değiştirmeye zorlanmaz.
 
@@ -20,7 +20,7 @@ Tek fotoğraftan güvenilir 3D hacim veya kesin kalori sözü verilmez. Analizi 
 
 FoodItem değerleri tek servingBasisGrams temeline dayanır; enerji kcal, makrolar gramdır. Veri kaynağı, kaynak/lisans, sürüm ve belirsizlik izlenir. Birden çok sağlayıcıda eşleştirme/öncelik/birleştirme kuralları ayrıca belirlenir.
 
-`previews/usda-tr-catalog/` altındaki 397 kayıtlık USDA Türkçe önizlemesi uygulamaya bağlı değildir ve Türk yemeklerini kapsamaz. Önizlemenin varlığı üretim besin kaynağını, lisans seçimini veya eşleştirme yöntemini kesinleştirmez.
+Başlangıç kaynağı mevcut 397 USDA kaydı ve 281 kaynaklı porsiyondur; 100 gram temel ve CC0 1.0 Universal korunur. Backend, Data/FoodCatalog/usda-catalog-2026-11-28.json gömülü kopyasını SHA-256 ile doğrular; değiştirilebilir previews/usda-tr-catalog dosyası derleme girdisi değildir. Önizleme/ikon üretimi sabit kaynağı değiştirmez. Türk yemekleri kapsamı sınırlıdır; belirsiz/eşleşmeyen yemek zorla seçilmez, kullanıcı katalog araması veya manuel giriş yapabilir.
 
 Recipe kullanıcının özel tarifidir; bileşen, miktar, porsiyon, toplam/besin hesabı, görünürlük ve geçmiş düzeni açık kararlardır. Katalog/tarif değişikliği eski MealLogItem veya program snapshot'ını yeniden hesaplayıp değiştirmemelidir. Mevcut manuel API'nin dolu katalog/tarif/analiz UUID'lerini reddetmesi, gelecekteki kapsamın kaldırılması değildir.
 

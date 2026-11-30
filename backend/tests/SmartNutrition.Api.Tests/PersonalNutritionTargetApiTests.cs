@@ -312,7 +312,7 @@ public sealed class PersonalNutritionTargetApiTests
             foreach (var table in new[] { "users", "client_profiles", "dietitian_profiles", "dietitian_client_relationships", "data_sharing_permissions", "nutrition_plans", "nutrition_plan_versions", "meal_logs", "meal_log_items", "water_logs", "auth_sessions", "refresh_tokens", "audit_events" })
             {
                 await using var command = connection.CreateCommand();
-                command.CommandText = $"SELECT count(*)::text || ':' || md5(coalesce(jsonb_agg(to_jsonb(t) ORDER BY id)::text, '[]')) FROM {table} t";
+                command.CommandText = $"SELECT count(*)::text || ':' || md5(coalesce(jsonb_agg({MealLogMigrationSnapshot.RowJson(table)} ORDER BY id)::text, '[]')) FROM {table} t";
                 result.Add((string)(await command.ExecuteScalarAsync())!);
             }
         }

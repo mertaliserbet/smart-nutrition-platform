@@ -198,6 +198,48 @@ public sealed class FoodAnalysisTests
         Assert.Equal(SKEncodedImageFormat.Jpeg, codec.EncodedFormat); Assert.Equal(SKEncodedOrigin.TopLeft, codec.EncodedOrigin);
     }
 
+    [Theory]
+    [InlineData("SAFETY")][InlineData("PROHIBITED_CONTENT")][InlineData("BLOCKLIST")][InlineData("SPII")][InlineData("RECITATION")]
+    [InlineData("IMAGE_SAFETY")][InlineData("IMAGE_PROHIBITED_CONTENT")][InlineData("IMAGE_RECITATION")][InlineData("ESCALATION")][InlineData("PUP_LIMITED_DISABLED")]
+    public async Task CandidateContentBlocksHaveTheirOwnFailureCategory(string reason)
+    {
+        using var response=Reply(Food()); var envelope=JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
+        envelope["candidates"]![0]!["finishReason"]=reason;
+        using var http=new HttpClient(new FakeGemini((_,_)=>Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) {Content=new StringContent(envelope.ToJsonString())})));
+        var error=await Assert.ThrowsAsync<FoodAnalysisFailure>(()=>new GeminiFoodAnalysisClient(http,Options.Create(new FoodAnalysisOptions())).AnalyzeAsync([1],"gemini-3.5-flash-lite",default));
+        Assert.Equal("gemini_content_blocked",error.Code);
+    }
+
+    [Theory][InlineData("MAX_TOKENS")][InlineData("CONTINUATION")][InlineData("OTHER")][InlineData("MALFORMED_RESPONSE")]
+    public async Task IncompleteAndOtherFinishesAreNotMisreportedAsContentBlocks(string reason)
+    {
+        using var response=Reply(Food()); var envelope=JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
+        envelope["candidates"]![0]!["finishReason"]=reason;
+        using var http=new HttpClient(new FakeGemini((_,_)=>Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) {Content=new StringContent(envelope.ToJsonString())})));
+        var error=await Assert.ThrowsAsync<FoodAnalysisFailure>(()=>new GeminiFoodAnalysisClient(http,Options.Create(new FoodAnalysisOptions())).AnalyzeAsync([1],"gemini-3.5-flash-lite",default));
+        Assert.Equal("gemini_incomplete_output",error.Code);
+    }
+
+    [Theory][InlineData(true)][InlineData(false)]
+    public async Task ExplicitSafetyRatingsBlockPromptOrCandidateEvenIfTextIsPresent(bool prompt)
+    {
+        using var response=Reply(Food()); var envelope=JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
+        if(prompt) envelope["promptFeedback"]=new JsonObject();
+        var target=prompt?envelope["promptFeedback"]!:envelope["candidates"]![0]!;
+        target["safetyRatings"]=new JsonArray(new JsonObject { ["blocked"]=true });
+        using var http=new HttpClient(new FakeGemini((_,_)=>Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) {Content=new StringContent(envelope.ToJsonString())})));
+        Assert.Equal("gemini_content_blocked",(await Assert.ThrowsAsync<FoodAnalysisFailure>(()=>new GeminiFoodAnalysisClient(http,Options.Create(new FoodAnalysisOptions())).AnalyzeAsync([1],"gemini-3.5-flash-lite",default))).Code);
+    }
+
+    [Fact]
+    public async Task UnspecifiedPromptBlockReasonDoesNotRejectACompleteValidResult()
+    {
+        using var response=Reply(Food()); var envelope=JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
+        envelope["promptFeedback"]=new JsonObject { ["blockReason"]="BLOCK_REASON_UNSPECIFIED" };
+        using var http=new HttpClient(new FakeGemini((_,_)=>Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) {Content=new StringContent(envelope.ToJsonString())})));
+        Assert.Single((await new GeminiFoodAnalysisClient(http,Options.Create(new FoodAnalysisOptions())).AnalyzeAsync([1],"gemini-3.5-flash-lite",default)).Result.Suggestions);
+    }
+
     [Fact]
     public void DecoderRejectsBrokenUnsupportedAndExcessPixelContent()
     {

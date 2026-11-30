@@ -20,6 +20,9 @@ public sealed class MealLogItemRequest
     public decimal? ProteinGrams { get; init; }
     public decimal? CarbsGrams { get; init; }
     public decimal? FatGrams { get; init; }
+    public int? SuggestionIndex { get; init; }
+    public string? SourcePortionId { get; init; }
+    public decimal? PortionAmount { get; init; }
 }
 
 public sealed class CreateMealLogRequest
@@ -30,6 +33,7 @@ public sealed class CreateMealLogRequest
     [JsonRequired] public IReadOnlyList<MealLogItemRequest>? Items { get; init; }
     public string? Note { get; init; }
     public Guid? FoodAnalysisId { get; init; }
+    public bool? IsConfirmed { get; init; }
 }
 
 public sealed class PatchMealLogRequest
@@ -39,6 +43,7 @@ public sealed class PatchMealLogRequest
     public JsonElement Items { get; init; }
     public JsonElement Note { get; init; }
     public JsonElement FoodAnalysisId { get; init; }
+    public JsonElement IsConfirmed { get; init; }
 }
 
 public sealed record MealLogItemResponse(Guid Id, Guid MealLogId, Guid? FoodItemId, Guid? RecipeId,
@@ -80,15 +85,15 @@ internal static class MealLogValidation
 
     internal static MealLog Create(Guid id, Guid clientId, DateTimeOffset createdAt, CreateMealLogRequest request)
     {
-        // Catalog/recipe/AI resources do not exist yet. An unverified UUID must not
-        // create a dangling reference or imply an approved analysis/sync flow.
+        // The manual branch remains independent of catalogue/analysis ingestion.
         if (!Enum.IsDefined(request.MealType) || request.ConsumedAt == default || request.Source != RecordSource.Manual ||
-            request.FoodAnalysisId is not null || request.Items is null || request.Items.Count is < 1 or > 100 ||
+            request.FoodAnalysisId is not null || request.IsConfirmed is not null || request.Items is null || request.Items.Count is < 1 or > 100 ||
             request.Note is not null && !ValidText(request.Note, allowEmpty: true))
             throw new ResourceOperationException(422);
         var items = request.Items.Select(item =>
         {
             if (item is null || !ValidText(item.DisplayName) || item.FoodItemId is not null || item.RecipeId is not null ||
+                item.SuggestionIndex is not null || item.SourcePortionId is not null || item.PortionAmount is not null ||
                 item.QuantityGrams <= 0 || item.CaloriesKcal < 0 || item.ProteinGrams < 0 || item.CarbsGrams < 0 || item.FatGrams < 0)
                 throw new ResourceOperationException(422);
             return new MealLogItem(Guid.NewGuid(), id, item.DisplayName!.Trim(), item.IsEstimated, item.QuantityGrams,
@@ -100,6 +105,7 @@ internal static class MealLogValidation
 
     internal static MealLog Patch(MealLog current, PatchMealLogRequest request)
     {
+        if (request.IsConfirmed.ValueKind != JsonValueKind.Undefined) throw new ResourceOperationException(422);
         var fields = new[] { request.MealType, request.ConsumedAt, request.Items, request.Note, request.FoodAnalysisId };
         if (fields.All(x => x.ValueKind == JsonValueKind.Undefined)) throw new ResourceOperationException(400);
         if (request.MealType.ValueKind == JsonValueKind.Null || request.ConsumedAt.ValueKind == JsonValueKind.Null || request.Items.ValueKind == JsonValueKind.Null)
@@ -123,6 +129,16 @@ internal static class MealLogValidation
         catch (JsonException) { throw new ResourceOperationException(400); }
     }
 
-    private static bool ValidText(string? text, bool allowEmpty = false) => text is not null &&
+    internal static T ReadPatch<T>(JsonElement field, T fallback)
+    {
+        try { return field.ValueKind == JsonValueKind.Undefined ? fallback : field.Deserialize<T>(Json)!; }
+        catch (JsonException) { throw new ResourceOperationException(400); }
+    }
+    internal static void ValidateMetadata(MealType mealType, DateTimeOffset consumedAt, string? note)
+    {
+        if (!Enum.IsDefined(mealType) || consumedAt == default || note is not null && !ValidText(note, allowEmpty: true))
+            throw new ResourceOperationException(422);
+    }
+    internal static bool ValidText(string? text, bool allowEmpty = false) => text is not null &&
         (allowEmpty || !string.IsNullOrWhiteSpace(text)) && !text.Contains('\0') && text.EnumerateRunes().Count() <= 2000;
 }

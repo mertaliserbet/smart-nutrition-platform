@@ -35,11 +35,18 @@ public sealed class GeminiFoodAnalysisClient(HttpClient http, IOptions<FoodAnaly
             var bytes = await FoodImageUpload.ReadBoundedAsync(stream, 131072, timeout.Token, provider: true);
             using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 24 });
             var root = document.RootElement;
-            if (root.TryGetProperty("promptFeedback", out var feedback) && feedback.TryGetProperty("blockReason", out _))
-                throw new FoodAnalysisFailure("gemini_content_blocked");
+            if (root.TryGetProperty("promptFeedback", out var feedback))
+            {
+                if (feedback.TryGetProperty("blockReason", out var block) && block.GetString() is { Length: > 0 } blockReason && blockReason != "BLOCK_REASON_UNSPECIFIED" || HasBlockedRating(feedback))
+                    throw new FoodAnalysisFailure("gemini_content_blocked");
+            }
             if (!root.TryGetProperty("candidates", out var candidates) || candidates.GetArrayLength() != 1)
                 throw new FoodAnalysisFailure("food_analysis_invalid_output");
             var candidate = candidates[0];
+            if (HasBlockedRating(candidate) || candidate.TryGetProperty("finishReason", out var finish) &&
+                finish.GetString() is "SAFETY" or "PROHIBITED_CONTENT" or "BLOCKLIST" or "SPII" or "RECITATION" or
+                    "IMAGE_SAFETY" or "IMAGE_PROHIBITED_CONTENT" or "IMAGE_RECITATION" or "ESCALATION" or "PUP_LIMITED_DISABLED")
+                throw new FoodAnalysisFailure("gemini_content_blocked");
             if (!candidate.TryGetProperty("finishReason", out var reason) || reason.GetString() != "STOP")
                 throw new FoodAnalysisFailure("gemini_incomplete_output");
             var parts = candidate.GetProperty("content").GetProperty("parts");
@@ -55,4 +62,7 @@ public sealed class GeminiFoodAnalysisClient(HttpClient http, IOptions<FoodAnaly
         catch (Exception error) when (error is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
         { throw new FoodAnalysisFailure("food_analysis_invalid_output"); }
     }
+
+    private static bool HasBlockedRating(JsonElement value) => value.TryGetProperty("safetyRatings", out var ratings) &&
+        ratings.EnumerateArray().Any(x => x.TryGetProperty("blocked", out var blocked) && blocked.GetBoolean());
 }

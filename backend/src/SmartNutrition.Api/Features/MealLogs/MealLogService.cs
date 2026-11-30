@@ -4,19 +4,22 @@ using Microsoft.EntityFrameworkCore;
 using SmartNutrition.Api.Data;
 using SmartNutrition.Api.Features.Dietitians;
 using SmartNutrition.Api.Features.Relationships;
+using SmartNutrition.Api.Features.FoodAnalyses;
+using SmartNutrition.Api.Models;
 
 namespace SmartNutrition.Api.Features.MealLogs;
 
-public sealed class MealLogService(AppDbContext database, TimeProvider clock)
+public sealed class MealLogService(AppDbContext database, TimeProvider clock, FoodAnalysisMealService analysisMeals)
 {
     private IQueryable<MealLog> WithItems(IQueryable<MealLog> query) =>
         query.Include(x => x.Items.OrderBy(item => EF.Property<int>(item, "Position")));
 
     public async Task<MealLogResponse> CreateAsync(Guid clientId, CreateMealLogRequest request, CancellationToken token)
     {
+        if (request.Source == RecordSource.AiAssisted) return await analysisMeals.CreateAsync(clientId, request, token);
         var log = MealLogValidation.Create(Guid.NewGuid(), clientId, RecordTime.Normalize(clock.GetUtcNow()), request);
         database.MealLogs.Add(log);
-        SetPositions(log);
+        SetPositions(database, log);
         await database.SaveChangesAsync(token);
         return MealLogResponse.From(log);
     }
@@ -42,13 +45,18 @@ public sealed class MealLogService(AppDbContext database, TimeProvider clock)
 
     public async Task<MealLogResponse> PatchAsync(Guid clientId, Guid id, PatchMealLogRequest request, CancellationToken token)
     {
+        // Read outside the write transaction so an AI patch can acquire analysis before meal.
+        // The association is immutable in both manual and AI PATCH paths.
+        var analysisId = await database.MealLogs.AsNoTracking().Where(x => x.Id == id && x.ClientId == clientId)
+            .Select(x => x.FoodAnalysisId).SingleOrDefaultAsync(token);
+        if (analysisId is { } source) return await analysisMeals.PatchAsync(clientId, id, source, request, token);
         await using var transaction = await database.Database.BeginTransactionAsync(token);
         var log = await LockedAsync(clientId, id, token);
         var validated = MealLogValidation.Patch(log, request);
         var replaceItems = request.Items.ValueKind != JsonValueKind.Undefined;
         if (replaceItems) database.MealLogItems.RemoveRange(log.Items);
         log.Revise(validated, replaceItems);
-        if (replaceItems) SetPositions(log);
+        if (replaceItems) SetPositions(database, log);
         await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
         return MealLogResponse.From(log);
@@ -69,7 +77,7 @@ public sealed class MealLogService(AppDbContext database, TimeProvider clock)
             $"SELECT * FROM meal_logs WHERE id = {id} AND client_id = {clientId} AND deleted_at IS NULL FOR UPDATE"))
             .SingleOrDefaultAsync(token) ?? throw new ResourceOperationException(404);
 
-    private void SetPositions(MealLog log)
+    internal static void SetPositions(AppDbContext database, MealLog log)
     {
         for (var index = 0; index < log.Items.Count; index++)
             database.Entry(log.Items[index]).Property<int>("Position").CurrentValue = index;
