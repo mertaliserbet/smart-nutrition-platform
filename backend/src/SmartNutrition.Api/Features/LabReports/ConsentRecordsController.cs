@@ -50,6 +50,7 @@ public sealed class ConsentRecordsController(AppDbContext database, LabReportAcc
         // The old acceptance and its FK remain evidence; withdrawal never rewrites granted.
         await database.DataSharingPermissions.Where(x => x.Category == "lab_reports" && x.ConsentRecordId == row.Id)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.IsGranted, false).SetProperty(x => x.UpdatedAt, now), token);
+        await LabAnalysisService.CancelAsync(database.LabProcessingJobs.Where(x => x.ConsentRecordId == row.Id), now, token);
         await database.SaveChangesAsync(token); await transaction.CommitAsync(token); return NoContent();
     }
 }

@@ -108,6 +108,8 @@ public sealed class DataSharingPermissionsController(AppDbContext database, Rela
         if (row.Category == "lab_reports")
         {
             await ValidateLabConsent(actor, row.RelationshipId, request.IsGranted, request.ConsentRecordId, token);
+            if (!request.IsGranted || row.ConsentRecordId != request.ConsentRecordId)
+                await LabAnalysisService.CancelAsync(database.LabProcessingJobs.Where(x => x.RelationshipId == row.RelationshipId), clock.GetUtcNow(), token);
             row.SetLabConsent(request.ConsentRecordId);
         }
         row.SetGranted(request.IsGranted, clock.GetUtcNow()); await database.SaveChangesAsync(token); await transaction.CommitAsync(token);

@@ -22,8 +22,6 @@ public sealed class LabDocumentMaintenance(AppDbContext database, ILabDocumentSt
 {
     public async Task RunAsync(CancellationToken token)
     {
-        // No U11 jobs/results/insights exist yet. Their cancellation and purge must join
-        // this same ClientProfile -> report lock boundary when those tables are delivered.
         var deletes = await database.LabReportDocuments.AsNoTracking().Where(x => x.Status == "pending_deletion")
             .OrderBy(x => x.DeletedAt).Select(x => x.Id).ToArrayAsync(token);
         foreach (var id in deletes)
@@ -34,6 +32,17 @@ public sealed class LabDocumentMaintenance(AppDbContext database, ILabDocumentSt
                 database.ChangeTracker.Clear();
                 logger.LogError("Lab document cleanup requires retry for resource {ResourceId}.", id);
             }
+        }
+        // A manual report has no document row to carry the cleanup queue. Its report
+        // tombstone is durable too, so health-data cleanup still retries after restart.
+        var manualDeletes = await database.LabReports.AsNoTracking().Where(x => x.DeletedAt != null &&
+            !database.LabReportDocuments.Any(d => d.LabReportId == x.Id) &&
+            (database.LabReportVersions.Any(v => v.LabReportId == x.Id) || database.LabResults.Any(r => r.LabReportId == x.Id) || x.LabName != null || x.CollectedAt != null || x.CollectedDate != null))
+            .Select(x => x.Id).Take(100).ToArrayAsync(token);
+        foreach (var id in manualDeletes)
+        {
+            try { await PurgeManualAsync(id, token); }
+            catch (Exception) when (!token.IsCancellationRequested) { database.ChangeTracker.Clear(); logger.LogError("Lab report cleanup requires retry for resource {ResourceId}.", id); }
         }
         // Includes upload failures and process crashes before the report transaction commits.
         await storage.SweepTemporaryAsync(clock.GetUtcNow(), token);
@@ -99,10 +108,33 @@ public sealed class LabDocumentMaintenance(AppDbContext database, ILabDocumentSt
         // Idempotent physical deletion. On failure the transaction rolls back and the durable
         // pending row is picked up again on the next pass, including after a restart.
         await storage.DeleteAsync(doc.StorageKey, token);
-        await database.LabReportVersions.Where(x => x.LabReportId == report.Id).ExecuteDeleteAsync(token);
+        await PurgeHealthAsync(report.Id, token);
         report.LabName = null; report.CollectedAt = null; report.CollectedDate = null;
         doc.OriginalFileName = ""; doc.Sha256 = ""; doc.Status = "deleted"; doc.PurgedAt = RecordTime.Normalize(clock.GetUtcNow());
         await database.SaveChangesAsync(token); await transaction.CommitAsync(token);
+    }
+
+    private async Task PurgeHealthAsync(Guid reportId, CancellationToken token)
+    {
+        var versions = database.LabReportVersions.Where(x => x.LabReportId == reportId).Select(x => x.Id);
+        await database.LabInsights.Where(x => versions.Contains(x.LabReportVersionId)).ExecuteDeleteAsync(token);
+        await database.LabReportVerifications.Where(x => versions.Contains(x.LabReportVersionId)).ExecuteDeleteAsync(token);
+        await database.LabProcessingJobs.Where(x => x.LabReportId == reportId).ExecuteDeleteAsync(token);
+        await database.LabResults.Where(x => x.LabReportId == reportId).ExecuteDeleteAsync(token);
+        await database.LabReportVersions.Where(x => x.LabReportId == reportId).ExecuteDeleteAsync(token);
+    }
+
+    private async Task PurgeManualAsync(Guid id, CancellationToken token)
+    {
+        database.ChangeTracker.Clear();
+        var client = await database.LabReports.Where(x => x.Id == id).Select(x => x.ClientId).SingleAsync(token);
+        await using var tx = await database.Database.BeginTransactionAsync(token);
+        await database.ClientProfiles.FromSqlInterpolated($"SELECT * FROM client_profiles WHERE id = {client} FOR UPDATE").AsNoTracking().SingleAsync(token);
+        var report = await database.LabReports.FromSqlInterpolated($"SELECT * FROM lab_reports WHERE id = {id} FOR UPDATE").SingleAsync(token);
+        if (report.DeletedAt == null || await database.LabReportDocuments.AnyAsync(x => x.LabReportId == id, token)) return;
+        await PurgeHealthAsync(id, token);
+        report.LabName = null; report.CollectedAt = null; report.CollectedDate = null;
+        await database.SaveChangesAsync(token); await tx.CommitAsync(token);
     }
 }
 
