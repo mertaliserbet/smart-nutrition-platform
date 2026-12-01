@@ -7,6 +7,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pdfx/pdfx.dart';
+import '../../core/files/picker_cache.dart';
 
 enum LabDocumentSource { camera, gallery, pdf }
 
@@ -93,12 +94,18 @@ class LabDocumentPicker {
     ImagePicker? images,
     Future<XFile?> Function()? pdfPicker,
     LabPdfReader? pdf,
+    PickerCache? cache,
+    bool? supportsLostData,
   }) : _images = images ?? ImagePicker(),
        _pdfPicker = pdfPicker ?? _pickPdf,
-       pdf = pdf ?? LabPdfReader();
+       pdf = pdf ?? LabPdfReader(),
+       _cache = cache ?? PickerCache.shared,
+       _supportsLostData = supportsLostData ?? Platform.isAndroid;
   final ImagePicker _images;
   final Future<XFile?> Function() _pdfPicker;
   final LabPdfReader pdf;
+  final PickerCache _cache;
+  final bool _supportsLostData;
   bool _busy = false;
   static Future<XFile?> _pickPdf() => openFile(
     acceptedTypeGroups: [
@@ -114,7 +121,14 @@ class LabDocumentPicker {
     if (_busy) throw const LabDocumentException('Belge seçimi zaten açık.');
     _busy = true;
     XFile? file;
+    PickerCacheLease? lease;
     try {
+      lease = await _cache.begin(images: source != LabDocumentSource.pdf);
+      if (lease == null) {
+        throw const LabDocumentException(
+          'Belge veya fotoğraf seçimi zaten açık.',
+        );
+      }
       file = source == LabDocumentSource.pdf
           ? await _pdfPicker()
           : await _images.pickImage(
@@ -124,6 +138,7 @@ class LabDocumentPicker {
               requestFullMetadata: false,
             );
       if (file == null) return null;
+      await lease.claim(file.path);
       if (await file.length() > 20 * 1024 * 1024) {
         throw const LabDocumentException('Belge en fazla 20 MiB olabilir.');
       }
@@ -159,7 +174,7 @@ class LabDocumentPicker {
       );
     } finally {
       _busy = false;
-      if (file != null) await _discardCacheCopy(file);
+      await lease?.finish();
     }
   }
 
@@ -258,27 +273,18 @@ class LabDocumentPicker {
   }
 
   Future<void> discardLostSelection() async {
-    if (!Platform.isAndroid) return;
+    if (!_supportsLostData) return;
+    final lease = await _cache.begin(images: true, recoveringLostImages: true);
+    if (lease == null) return;
     try {
       final lost = await _images.retrieveLostData();
       for (final file in lost.files ?? <XFile>[]) {
-        await _discardCacheCopy(file);
+        await lease.claim(file.path);
       }
     } on PlatformException {
       /* No restoration without an account binding. */
-    }
-  }
-
-  static Future<void> _discardCacheCopy(XFile file) async {
-    try {
-      final root = await Directory.systemTemp.resolveSymbolicLinks();
-      final copy = File(file.path);
-      final path = await copy.resolveSymbolicLinks();
-      if (path.startsWith('$root${Platform.pathSeparator}')) {
-        await copy.delete();
-      }
-    } on IOException {
-      /* Never delete a gallery/device original or log its path. */
+    } finally {
+      await lease.finish();
     }
   }
 }

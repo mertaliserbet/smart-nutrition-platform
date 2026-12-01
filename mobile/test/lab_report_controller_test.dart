@@ -307,8 +307,9 @@ void main() {
         if (LabConsentPolicy.syntheticTestsEnabled) {
           expect(c.uncertain, isTrue);
           await c.load();
-          c.reviewPolicy(true);
-          await c.createConsent();
+          expect(c.uncertain, isFalse);
+          expect(c.available, isTrue);
+          expect(c.message, contains('önceki işlem doğrulanmadı'));
           expect(api.consentCreates, 1);
           api.records = [ConsentRecordResponse(labConsent())];
           await c.load();
@@ -316,6 +317,66 @@ void main() {
         } else {
           expect(api.consentCreates, 0);
         }
+      },
+    );
+    test(
+      'mismatched fresh permission releases uncertainty and allows explicit revocation',
+      () async {
+        existing();
+        await c.load();
+        api.failure = const LabApiException('Lost', uncertain: true);
+        await c.revokePermission();
+        expect(c.uncertain, isTrue);
+        expect(api.grants, 1);
+        await c.load();
+        expect(c.available, isTrue);
+        expect(c.uncertain, isFalse);
+        expect(c.permission!.isGranted, isTrue);
+        expect(c.message, contains('önceki işlem doğrulanmadı'));
+        expect(api.grants, 1);
+        api.failure = null;
+        await c.revokePermission();
+        expect(api.grants, 2);
+        expect(c.permission!.isGranted, isFalse);
+      },
+    );
+    test(
+      'failed refresh retains lock; full fresh read unblocks consent withdrawal without replay',
+      () async {
+        existing();
+        await c.load();
+        api.failure = const LabApiException('Lost', uncertain: true);
+        await c.withdrawConsent();
+        expect(c.uncertain, isTrue);
+        api.consentReadFails = true;
+        await c.load();
+        expect(c.uncertain, isTrue);
+        expect(c.available, isFalse);
+        api.consentReadFails = false;
+        await c.load();
+        expect(c.uncertain, isFalse);
+        expect(c.available, isTrue);
+        expect(c.consent!.active, isTrue);
+        expect(api.withdrawals, 1);
+        api.failure = null;
+        await c.withdrawConsent();
+        expect(api.withdrawals, 2);
+      },
+    );
+    test(
+      'fresh opposite share selection is not reported as successful or automatically replayed',
+      () async {
+        existing();
+        api.sharingState = LabReportShareResponse(labShare(granted: true));
+        await c.load();
+        api.failure = const LabApiException('Lost', uncertain: true);
+        await c.setDocumentSharing(false);
+        await c.load();
+        expect(c.share!.granted, isTrue);
+        expect(c.uncertain, isFalse);
+        expect(c.available, isTrue);
+        expect(api.shareWrites, 1);
+        expect(c.message, contains('önceki işlem doğrulanmadı'));
       },
     );
     test('owner change and background clear policy review', () async {

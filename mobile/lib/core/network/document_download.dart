@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'api_config.dart';
 import 'json_api.dart';
+import 'document_transfer_policy.dart';
 
 class DownloadedDocument {
   DownloadedDocument(Uint8List bytes, this.mediaType)
@@ -15,7 +16,13 @@ class DownloadedDocument {
 /// Authenticated, bounded memory download. No URL is returned to another app,
 /// no credentials follow redirects, and no original is saved to shared storage.
 class ApiDocumentDownload {
-  ApiDocumentDownload(this.reportId, this.mediaType, this.expectedSize);
+  ApiDocumentDownload(
+    this.reportId,
+    this.mediaType,
+    this.expectedSize, {
+    this.transferPolicy = const DocumentTransferPolicy(),
+  });
+  final DocumentTransferPolicy transferPolicy;
   final String reportId, mediaType;
   final int expectedSize;
   String get path => '/api/v1/lab-reports/$reportId/document';
@@ -46,7 +53,7 @@ class ApiDocumentDownload {
       ..connectionTimeout = timeout;
     _client = client;
     try {
-      return await (() async {
+      return await transferPolicy.run((progress) async {
         final request = await client.getUrl(origin.resolve(path));
         request.followRedirects = false;
         request.headers.set(
@@ -56,6 +63,7 @@ class ApiDocumentDownload {
         request.headers.set('X-Profile-Context', 'client');
         request.headers.set(HttpHeaders.acceptHeader, mediaType);
         final response = await request.close();
+        progress();
         if (response.statusCode == 401) {
           onUnauthorized();
           return (
@@ -86,6 +94,7 @@ class ApiDocumentDownload {
             throw const FormatException('Invalid document length.');
           }
           data.add(chunk);
+          if (chunk.isNotEmpty) progress();
         }
         final bytes = data.takeBytes();
         Object? body;
@@ -108,7 +117,7 @@ class ApiDocumentDownload {
           hasBody: bytes.isNotEmpty,
           retryAfter: null,
         );
-      })().timeout(timeout);
+      }, () => client.close(force: true));
     } finally {
       _client = null;
       client.close(force: true);

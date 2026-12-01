@@ -27,9 +27,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Yemek fotoğrafı çekip incelemeniz ve isterseniz analiz için göndermeniz için kamera kullanılır.</string>
+	<string>Yemek fotoğrafı veya tahlil belgesi fotoğrafı çekip önizlemeniz için kamera kullanılır. Seçtiğiniz yemek fotoğrafını analize gönderebilir, tahlil belgesini yükleyebilirsiniz; tahlil paylaşımı ayrıca onayınızı gerektirir.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Analiz için göndereceğiniz yemek fotoğrafını seçebilmeniz için fotoğraf arşivi kullanılır.</string>
+	<string>Yemek fotoğrafı veya tahlil belgesi görüntüsü seçip önizlemeniz için fotoğraf arşivi kullanılır. Yemek analizi, tahlil yükleme ve tahlil paylaşım onayı ayrı seçimlerdir.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Adım, mesafe, egzersiz, aktif kalori ve varsa nabız kayıtlarınız okuma izninizle cihazınızda gösterilir. Ayrıca açık aktarım onayınızla hesabınıza senkronize edilebilir; otomatik aktarım yapılmaz ve Apple Sağlık verilerinize yazılmaz.</string>
 	<key>UIApplicationSceneManifest</key>

@@ -121,6 +121,25 @@ void main() {
     testWidgets(
       'upload page preview/remove/replace without upload; dark=$dark',
       (tester) async {
+        final oldHitTestPolicy = WidgetController.hitTestWarningShouldBeFatal;
+        WidgetController.hitTestWarningShouldBeFatal = true;
+        addTearDown(
+          () => WidgetController.hitTestWarningShouldBeFatal = oldHitTestPolicy,
+        );
+        Future<void> reveal(Finder target, double delta) async {
+          // Sliver child construction/cache presence is not evidence that the
+          // actual control can receive a tap, especially at large text scales.
+          for (
+            var i = 0;
+            i < 30 && target.hitTestable().evaluate().isEmpty;
+            i++
+          ) {
+            await tester.drag(find.byType(Scrollable).first, Offset(0, -delta));
+            await tester.pumpAndSettle();
+          }
+          expect(target.hitTestable(), findsOneWidget);
+        }
+
         tester.view.physicalSize = const Size(340, 850);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
@@ -143,36 +162,20 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(
-          find.text('PDF seç'),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
+        await reveal(find.text('PDF seç'), 200);
         await tester.tap(find.text('PDF seç'));
         await tester.pumpAndSettle();
         expect(api.uploads, 0);
         expect(picker.sources, [LabDocumentSource.pdf]);
-        await tester.scrollUntilVisible(
-          find.text('Seçilen belgeyi kaldır'),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
+        await reveal(find.text('Seçilen belgeyi kaldır'), 200);
         expect(find.byType(Image), findsOneWidget);
         expect(tester.takeException(), isNull);
 
         picker.next = selectedLab(mime: 'image/png');
-        await tester.scrollUntilVisible(
-          find.text('Galeriden seç'),
-          -200,
-          scrollable: find.byType(Scrollable).first,
-        );
+        await reveal(find.text('Galeriden seç'), -200);
         await tester.tap(find.text('Galeriden seç'));
         await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(
-          find.text('Seçilen belgeyi kaldır'),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
+        await reveal(find.text('Seçilen belgeyi kaldır'), 200);
         expect(find.byTooltip('Önceki PDF sayfası'), findsNothing);
         expect(picker.sources, [
           LabDocumentSource.pdf,

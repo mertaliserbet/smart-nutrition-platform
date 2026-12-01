@@ -15,7 +15,8 @@ class LabHistoryController extends ChangeNotifier {
   int _revision = 0;
   bool loading = false, ready = false, sharingReady = false;
   bool reviewUpload = false;
-  int page = 1, total = 0;
+  int _sourcePage = 0, _sourceTotal = 0;
+  bool hasMore = false;
   String? error, sharingError, message, deleting, pendingDelete;
   List<LabReportSummaryResponse> rows = [];
   RelationshipResponse? relationship;
@@ -44,7 +45,9 @@ class LabHistoryController extends ChangeNotifier {
     permission = null;
     ready = false;
     sharingReady = false;
-    total = 0;
+    _sourcePage = 0;
+    _sourceTotal = 0;
+    hasMore = false;
   }
 
   void _ownerChanged() {
@@ -70,25 +73,52 @@ class LabHistoryController extends ChangeNotifier {
     _emit();
   }
 
-  Future<void> load({int? requestedPage}) async {
+  Future<void> load() => _load(append: false);
+  Future<void> loadMore() => _load(append: true);
+  Future<void> _load({required bool append}) async {
     if (!available) return;
-    final target = requestedPage ?? page;
+    if (append && (!ready || !hasMore)) return;
+    var target = append ? _sourcePage + 1 : 1;
+    final previous = append ? rows : <LabReportSummaryResponse>[];
+    final previousShares = append
+        ? {...shares}
+        : <String, LabReportShareResponse>{};
+    int? sourceTotal = append ? _sourceTotal : null;
     final revision = ++_revision;
     loading = true;
-    _clear();
+    if (!append) _clear();
+    ready = false;
+    sharingReady = false;
     error = null;
     sharingError = null;
     _emit();
     try {
-      final result = await api.list(page: target);
-      if (!_current(revision)) return;
-      page = target;
-      total = result.totalCount;
-      // The API also returns web-created manual reports. They have no original
-      // document and are not mobile clinical records or document history entries.
-      rows = result.items
-          .where((r) => r.document != null)
-          .toList(growable: false);
+      final found = <LabReportSummaryResponse>[];
+      // Bound each user action. Manual-only source pages are scanned without
+      // presenting their total as a document total or declaring an empty history.
+      for (var scanned = 0; scanned < 3; scanned++, target++) {
+        final result = await api.list(page: target);
+        if (!_current(revision)) return;
+        sourceTotal ??= result.totalCount;
+        if (sourceTotal != result.totalCount) {
+          throw const LabApiException(
+            'Liste değişti. Belge listesini yenileyin.',
+          );
+        }
+        found.addAll(result.items.where((r) => r.document != null));
+        _sourcePage = target;
+        _sourceTotal = sourceTotal;
+        hasMore = target * LabReportsApi.pageSize < sourceTotal;
+        if (found.isNotEmpty || !hasMore) break;
+      }
+      final combined = [...previous, ...found];
+      if (combined.map((r) => r.id).toSet().length != combined.length) {
+        throw const LabApiException(
+          'Liste değişti. Belge listesini yenileyin.',
+        );
+      }
+      rows = List.unmodifiable(combined);
+      shares = previousShares;
       ready = true;
       try {
         final active = await dietitians.relationships(status: 'active');
@@ -103,7 +133,7 @@ class LabHistoryController extends ChangeNotifier {
           final records = await api.consents(relationship!.id);
           if (!_current(revision)) return;
           consents = records;
-          for (final row in rows) {
+          for (final row in found) {
             try {
               final share = await api.sharing(row.id, relationship!.id);
               if (!_current(revision)) return;
@@ -121,6 +151,7 @@ class LabHistoryController extends ChangeNotifier {
       }
     } catch (e) {
       if (_current(revision)) {
+        _clear();
         error = e is LabApiException
             ? e.message
             : 'Belge geçmişi yüklenemedi. Yeniden deneyin.';
@@ -182,7 +213,7 @@ class LabHistoryController extends ChangeNotifier {
       }
     }
     if (authorized && pendingDelete == null && error == null) {
-      await load(requestedPage: 1);
+      await load();
     }
   }
 
@@ -214,7 +245,7 @@ class LabHistoryController extends ChangeNotifier {
         _emit();
       }
     }
-    if (authorized && pendingDelete == null) await load(requestedPage: 1);
+    if (authorized && pendingDelete == null) await load();
   }
 
   @override

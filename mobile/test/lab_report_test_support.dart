@@ -128,6 +128,7 @@ class LabTestApi extends LabReportsApi {
   List<ConsentRecordResponse> records = [];
   LabReportShareResponse sharingState = LabReportShareResponse(labShare());
   LabApiException? failure;
+  bool consentReadFails = false;
   Future<LabReportSummaryResponse>? pendingUpload;
   @override
   Future<LabReportSummaryResponse> upload(ApiDocumentUpload upload) async {
@@ -155,6 +156,7 @@ class LabTestApi extends LabReportsApi {
   @override
   Future<List<ConsentRecordResponse>> consents(String relationship) async {
     consentReads++;
+    if (consentReadFails) throw const LabApiException('Onay durumu okunamadı.');
     return records;
   }
 

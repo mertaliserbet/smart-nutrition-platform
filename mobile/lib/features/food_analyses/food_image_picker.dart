@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../core/files/picker_cache.dart';
 
 enum FoodImageSource { camera, gallery }
 
@@ -19,10 +20,25 @@ class FoodImage {
 }
 
 class FoodImagePicker {
-  FoodImagePicker({ImagePicker? picker}) : _picker = picker ?? ImagePicker();
+  FoodImagePicker({
+    ImagePicker? picker,
+    PickerCache? cache,
+    bool? supportsLostData,
+  }) : _picker = picker ?? ImagePicker(),
+       _cache = cache ?? PickerCache.shared,
+       _supportsLostData = supportsLostData ?? Platform.isAndroid;
   final ImagePicker _picker;
+  final PickerCache _cache;
+  final bool _supportsLostData;
   Future<FoodImage?> pick(FoodImageSource source) async {
+    PickerCacheLease? lease;
     try {
+      lease = await _cache.begin(images: true);
+      if (lease == null) {
+        throw const FoodImageException(
+          'Belge veya fotoğraf seçimi zaten açık.',
+        );
+      }
       final file = await _picker.pickImage(
         source: source == FoodImageSource.camera
             ? ImageSource.camera
@@ -32,7 +48,9 @@ class FoodImagePicker {
         imageQuality: 85,
         requestFullMetadata: false,
       );
-      return file == null ? null : await _read(file);
+      if (file == null) return null;
+      await lease.claim(file.path);
+      return await _read(file);
     } on PlatformException catch (e) {
       throw FoodImageException(switch (e.code) {
         'camera_access_denied' || 'camera_access_restricted' =>
@@ -50,15 +68,22 @@ class FoodImagePicker {
       throw const FoodImageException(
         'Fotoğraf okunamadı. Başka bir fotoğraf seçin.',
       );
+    } finally {
+      await lease?.finish();
     }
   }
 
   /// A lost selection has no surviving account binding. Discard it rather than
   /// exposing a previous account's photo after Android process recreation.
   Future<FoodImage?> recover() async {
-    if (!Platform.isAndroid) return null;
+    if (!_supportsLostData) return null;
+    final lease = await _cache.begin(images: true, recoveringLostImages: true);
+    if (lease == null) return null;
     try {
       final lost = await _picker.retrieveLostData();
+      for (final file in lost.files ?? <XFile>[]) {
+        await lease.claim(file.path);
+      }
       if (lost.exception != null) {
         throw const FoodImageException(
           'Önceki fotoğraf seçimi tamamlanamadı. Yeniden seçin.',
@@ -66,9 +91,6 @@ class FoodImagePicker {
       }
       final files = lost.files ?? [];
       if (files.isEmpty) return null;
-      for (final file in files) {
-        await _discardCacheCopy(file);
-      }
       throw const FoodImageException(
         'Uygulama kapandığı için önceki fotoğraf seçimi iptal edildi. Yeniden seçin.',
       );
@@ -76,27 +98,25 @@ class FoodImagePicker {
       throw const FoodImageException(
         'Önceki fotoğraf geri alınamadı. Yeniden seçin.',
       );
+    } finally {
+      await lease.finish();
     }
   }
 
   Future<FoodImage> _read(XFile file) async {
-    try {
-      if (await file.length() > 4 * 1024 * 1024) {
-        throw const FoodImageException(
-          'Görsel en fazla 4 MiB olabilir. Daha küçük bir fotoğraf seçin.',
-        );
-      }
-      final bytes = BytesBuilder(copy: false);
-      await for (final chunk in file.openRead()) {
-        if (bytes.length + chunk.length > 4 * 1024 * 1024) {
-          throw const FoodImageException('Görsel en fazla 4 MiB olabilir.');
-        }
-        bytes.add(chunk);
-      }
-      return await validate(bytes.takeBytes());
-    } finally {
-      await _discardCacheCopy(file);
+    if (await file.length() > 4 * 1024 * 1024) {
+      throw const FoodImageException(
+        'Görsel en fazla 4 MiB olabilir. Daha küçük bir fotoğraf seçin.',
+      );
     }
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in file.openRead()) {
+      if (bytes.length + chunk.length > 4 * 1024 * 1024) {
+        throw const FoodImageException('Görsel en fazla 4 MiB olabilir.');
+      }
+      bytes.add(chunk);
+    }
+    return await validate(bytes.takeBytes());
   }
 
   static Future<FoodImage> validate(Uint8List bytes) async {
@@ -158,20 +178,6 @@ class FoodImagePicker {
       codec?.dispose();
       descriptor?.dispose();
       buffer?.dispose();
-    }
-  }
-
-  static Future<void> _discardCacheCopy(XFile file) async {
-    // Never delete a gallery original or an arbitrary provider path.
-    try {
-      final root = await Directory.systemTemp.resolveSymbolicLinks();
-      final copy = File(file.path);
-      final path = await copy.resolveSymbolicLinks();
-      if (path.startsWith('$root${Platform.pathSeparator}')) {
-        await copy.delete();
-      }
-    } on IOException {
-      /* OS-managed cache is temporary; never log the path. */
     }
   }
 }

@@ -5,6 +5,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'api_config.dart';
 import 'json_api.dart';
+import 'document_transfer_policy.dart';
 
 /// A single explicit lab document POST. There is no server idempotency contract:
 /// cancellation, timeout or a lost response must never trigger an automatic retry.
@@ -15,11 +16,13 @@ class ApiDocumentUpload {
     this.labName,
     this.collectedDate,
     this.onProgress,
+    this.transferPolicy = const DocumentTransferPolicy(),
   }) : bytes = Uint8List.fromList(bytes).asUnmodifiableView();
   final Uint8List bytes;
   final String mimeType;
   final String? labName, collectedDate;
   final void Function(double value)? onProgress;
+  final DocumentTransferPolicy transferPolicy;
   HttpClient? _client;
   bool _cancelled = false;
   void cancel() {
@@ -77,7 +80,7 @@ class ApiDocumentUpload {
       ..connectionTimeout = timeout;
     _client = client;
     try {
-      return await (() async {
+      return await transferPolicy.run((progress) async {
         final r = await client.postUrl(origin.resolve(path));
         r.followRedirects = false;
         r.headers.set(HttpHeaders.authorizationHeader, 'Bearer $accessToken');
@@ -101,10 +104,12 @@ class ApiDocumentUpload {
             ),
           );
           await r.flush();
+          progress();
           onProgress?.call(min(1, (offset + 16384) / bytes.length));
         }
         r.add(suffix);
         final response = await r.close();
+        progress();
         if (response.statusCode == 401) {
           onUnauthorized();
           return (
@@ -120,6 +125,7 @@ class ApiDocumentUpload {
             throw const FormatException('Invalid upload response.');
           }
           data.addAll(chunk);
+          if (chunk.isNotEmpty) progress();
         }
         Object? body;
         try {
@@ -140,7 +146,7 @@ class ApiDocumentUpload {
               ? Duration(seconds: retry)
               : null,
         );
-      })().timeout(timeout);
+      }, () => client.close(force: true));
     } finally {
       _client = null;
       client.close(force: true);

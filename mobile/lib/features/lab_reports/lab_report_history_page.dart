@@ -221,36 +221,18 @@ class _LabReportHistoryPageState extends State<LabReportHistoryPage>
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 24),
                         child: Text(
-                          c.total == 0
-                              ? 'Henüz yüklenmiş belge yok.'
-                              : 'Bu kayıt sayfasında yüklenmiş belge yok. Diğer sayfaları kontrol edebilirsiniz.',
+                          c.hasMore
+                              ? 'Taranan kayıtlarda henüz belge bulunmadı. Daha fazla belge arayabilirsiniz.'
+                              : 'Henüz yüklenmiş belge yok.',
                         ),
                       ),
                     for (final row in c.rows) _card(row),
-                    if (c.total > LabReportsApi.pageSize || c.page > 1) ...[
-                      Text(
-                        'Kayıt sayfası ${c.page} · Belge içermeyen uzman kayıtları listelenmez.',
+                    Text('Görüntülenen belge: ${c.rows.length}'),
+                    if (c.hasMore)
+                      TextButton(
+                        onPressed: c.available ? c.loadMore : null,
+                        child: const Text('Daha fazla belge ara'),
                       ),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          TextButton(
-                            onPressed: c.available && c.page > 1
-                                ? () => c.load(requestedPage: c.page - 1)
-                                : null,
-                            child: const Text('Önceki kayıtlar'),
-                          ),
-                          TextButton(
-                            onPressed:
-                                c.available &&
-                                    c.page * LabReportsApi.pageSize < c.total
-                                ? () => c.load(requestedPage: c.page + 1)
-                                : null,
-                            child: const Text('Sonraki kayıtlar'),
-                          ),
-                        ],
-                      ),
-                    ],
                   ],
                 ],
               ),

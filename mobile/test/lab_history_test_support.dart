@@ -5,11 +5,13 @@ import 'package:smart_nutrition_mobile/features/lab_reports/lab_reports_api.dart
 import 'lab_report_test_support.dart';
 
 LabReportSummaryResponse historyReport({
+  String id = labId,
   String status = 'clean',
   String? processing,
   bool manual = false,
 }) => LabReportSummaryResponse({
   ...labSummary(status: status, mime: 'image/png', size: labPng().length),
+  'id': id,
   'processingStatus': processing,
   if (manual) ...{'source': 'manual', 'document': null},
 });
@@ -35,6 +37,7 @@ class HistoryApi extends LabTestApi {
   List<LabReportSummaryResponse> reports = [historyReport()];
   int total = 1, lists = 0, deletes = 0, downloads = 0;
   final pages = <int>[];
+  final sourcePages = <int, List<LabReportSummaryResponse>>{};
   Future<({List<LabReportSummaryResponse> items, int totalCount})>? pendingList;
   Future<void>? pendingRemove;
   Future<DownloadedDocument>? pendingDownload;
@@ -46,7 +49,8 @@ class HistoryApi extends LabTestApi {
     lists++;
     pages.add(page);
     if (listFails) throw const LabApiException('Bağlantı kurulamadı.');
-    return pendingList ?? (items: reports, totalCount: total);
+    return pendingList ??
+        (items: sourcePages[page] ?? reports, totalCount: total);
   }
 
   @override

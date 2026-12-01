@@ -24,17 +24,17 @@ void main() {
     session.dispose();
   });
   test(
-    'history pages replace snapshots; manual report metadata is not a mobile lab entry',
+    'manual-only pages are scanned and do not inflate the visible document count',
     () async {
+      api.total = 21;
+      api.sourcePages[1] = [historyReport(manual: true)];
+      api.sourcePages[2] = [historyReport(manual: true)];
+      api.sourcePages[3] = [historyReport()];
       await controller.load();
       expect(controller.rows.single.id, labId);
-      api.reports = [historyReport(manual: true)];
-      api.total = 11;
-      await controller.load(requestedPage: 2);
-      expect(controller.rows, isEmpty);
-      expect(controller.page, 2);
-      expect(controller.total, 11);
-      expect(api.pages, [1, 2]);
+      expect(controller.rows.length, 1);
+      expect(controller.hasMore, isFalse);
+      expect(api.pages, [1, 2, 3]);
       expect(api.uploads, 0);
       expect(api.downloads, 0);
     },
@@ -53,6 +53,53 @@ void main() {
     expect(controller.error, isNull);
     expect(api.lists, 3);
   });
+  test(
+    'a bounded manual-only scan remains incomplete until later documents are searched',
+    () async {
+      api.total = 41;
+      for (var page = 1; page < 5; page++) {
+        api.sourcePages[page] = [historyReport(manual: true)];
+      }
+      api.sourcePages[5] = [historyReport()];
+      await controller.load();
+      expect(controller.rows, isEmpty);
+      expect(controller.hasMore, isTrue);
+      expect(api.pages, [1, 2, 3]);
+      await controller.loadMore();
+      expect(controller.rows.length, 1);
+      expect(controller.hasMore, isFalse);
+      expect(api.pages, [1, 2, 3, 4, 5]);
+    },
+  );
+  test(
+    'manual-only complete history has no documents and no invented total',
+    () async {
+      api.total = 11;
+      api.reports = [historyReport(manual: true)];
+      await controller.load();
+      expect(controller.rows, isEmpty);
+      expect(controller.hasMore, isFalse);
+      expect(api.pages, [1, 2]);
+    },
+  );
+  test(
+    'changed totals or overlapping pages are rejected instead of combining stale snapshots',
+    () async {
+      api.total = 11;
+      await controller.load();
+      api.total = 12;
+      await controller.loadMore();
+      expect(controller.ready, isFalse);
+      expect(controller.rows, isEmpty);
+      expect(controller.error, contains('Liste değişti'));
+      api.total = 11;
+      await controller.load();
+      await controller.loadMore();
+      expect(controller.ready, isFalse);
+      expect(controller.rows, isEmpty);
+      expect(controller.error, contains('Liste değişti'));
+    },
+  );
   test('upload review never resends or guesses matching content', () async {
     controller.reviewUpload = true;
     await controller.load();
@@ -122,7 +169,7 @@ void main() {
     done.complete();
     await first;
     expect(controller.rows, isEmpty);
-    expect(controller.total, 0);
+    expect(controller.hasMore, isFalse);
     expect(controller.message, contains('Kalıcı temizlik sunucuda'));
   });
   test(

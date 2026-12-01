@@ -186,13 +186,16 @@ class LabSharingController extends ChangeNotifier {
         'withdraw' => consents.any((c) => c.id == _pendingConsent && !c.active),
         _ => true,
       };
-      if (resolved) {
+      if (_pendingAction != null) {
+        // A complete, owned, fresh read resolves the local lock even when the
+        // requested change is absent (or has since changed on another device).
+        // It does not prove whether the earlier mutation ever committed.
+        message = resolved
+            ? 'Güncel sunucu durumu önceki istekteki seçimle uyumlu. Ekrandaki izin ve onay durumunu kontrol edin.'
+            : 'Güncel sunucu durumu alındı; önceki işlem doğrulanmadı. Ekrandaki durum geçerlidir. İşlem otomatik tekrarlanmadı.';
         _pendingAction = null;
         _pendingGranted = null;
         _pendingConsent = null;
-      } else {
-        error =
-            'Önceki işlemin sonucu henüz doğrulanamadı. Yeni istek göndermeden durumu yeniden kontrol edin.';
       }
     } catch (e) {
       if (_current(revision)) error = _message(e);

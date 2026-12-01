@@ -67,6 +67,9 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         api.total = 11;
         api.reports = [historyReport(processing: 'processing')];
+        api.sourcePages[2] = [
+          historyReport(id: labDocId, processing: 'processing'),
+        ];
         await tester.pumpWidget(
           MaterialApp(
             theme: dark ? ThemeData.dark() : ThemeData.light(),
@@ -80,13 +83,13 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await see(tester, find.text('Sonraki kayıtlar'));
+        await see(tester, find.text('Daha fazla belge ara'));
         expect(find.text('İşlem sürüyor'), findsOneWidget);
-        await tester.tap(find.text('Sonraki kayıtlar'));
+        await tester.tap(find.text('Daha fazla belge ara'));
         await tester.pumpAndSettle();
         expect(api.pages, [1, 2]);
-        await see(tester, find.text('Belgeyi sil'));
-        await tester.tap(find.text('Belgeyi sil'));
+        await see(tester, find.text('Belgeyi sil').first, delta: -220);
+        await tester.tap(find.text('Belgeyi sil').first);
         await tester.pumpAndSettle();
         expect(api.deletes, 0);
         await tester.tap(find.widgetWithText(FilledButton, 'Belgeyi sil').last);
