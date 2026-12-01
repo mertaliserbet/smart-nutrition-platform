@@ -1,0 +1,105 @@
+{
+  "status": "ok",
+  "httpStatus": 200,
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\n  \"rows\": [\n    {\n      \"testName\": \"CRP\",\n      \"rawValue\": \"<=0,2\",\n      \"rawUnit\": \"mg/L\",\n      \"rawReference\": \"0 - 5\"\n    },\n    {\n      \"testName\": \"Beta-hCG\",\n      \"rawValue\": \"> 250\",\n      \"rawUnit\": \"IU/L\",\n      \"rawReference\": \"< 5\"\n    },\n    {\n      \"testName\": \"D-Dimer\",\n      \"rawValue\": \">= 1,25\",\n      \"rawUnit\": \"mg/L\",\n      \"rawReference\": \"0 - 0,5\"\n    },\n    {\n      \"testName\": \"Sentetik bilimsel ölçüm\",\n      \"rawValue\": \"6,2e-3\",\n      \"rawUnit\": \"mol/L\",\n      \"rawReference\": \"0 - 0,01\"\n    },\n    {\n      \"testName\": \"Sentetik sıfır ölçümü\",\n      \"rawValue\": \"0\",\n      \"rawUnit\": \"U/L\",\n      \"rawReference\": \"0 - 2\"\n    },\n    {\n      \"testName\": \"Sentetik negatif ölçüm\",\n      \"rawValue\": \"-2,4\",\n      \"rawUnit\": \"mmol/L\",\n      \"rawReference\": \"-5 - 5\"\n    },\n    {\n      \"testName\": \"Belirsiz noktalı sonuç\",\n      \"rawValue\": \"3.456\",\n      \"rawUnit\": \"U/L\",\n      \"rawReference\": null\n    },\n    {\n      \"testName\": \"Belirsiz virgüllü sonuç\",\n      \"rawValue\": \"4,321\",\n      \"rawUnit\": \"U/L\",\n      \"rawReference\": null\n    },\n    {\n      \"testName\": \"eGFR\",\n      \"rawValue\": \"> 90\",\n      \"rawUnit\": \"mL/min/1.73m2\",\n      \"rawReference\": \"> 60\"\n    },\n    {\n      \"testName\": \"Hassas ölçüm\",\n      \"rawValue\": \"0,0042\",\n      \"rawUnit\": \"mg/L\",\n      \"rawReference\": \"0 - 0,01\"\n    }\n  ]\n}",
+              "thoughtSignature": "EqQBCqEBAVjVB3sdHOM27e+wHC5N/FHaPcAxioLKvskraPbxM6/7ZU/0CdhDHnIMlaDrv+dYeruajbh5ICP9TFJ+5gKZI+HhGRAAAh1rP4Vt3QOoZd+r3fLxVI2RY1sW9aIZGfiVngQcev0EoDKMGdkiUuv6FJtT1Zhg9dkOAbEUUSL7n3sAIdYuQP5jY0Xs+q10jJqrl34FkSjc7Q4/F/74sRkfvO0="
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 773,
+      "candidatesTokenCount": 545,
+      "totalTokenCount": 1318,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 233
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 540
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "Gb0Oa52ZFL2CkdUP47Kg-QQ"
+  },
+  "httpSeconds": 7.7895103,
+  "rows": [
+    {
+      "testName": "CRP",
+      "rawValue": "<=0,2",
+      "rawUnit": "mg/L",
+      "rawReference": "0 - 5"
+    },
+    {
+      "testName": "Beta-hCG",
+      "rawValue": "> 250",
+      "rawUnit": "IU/L",
+      "rawReference": "< 5"
+    },
+    {
+      "testName": "D-Dimer",
+      "rawValue": ">= 1,25",
+      "rawUnit": "mg/L",
+      "rawReference": "0 - 0,5"
+    },
+    {
+      "testName": "Sentetik bilimsel ölçüm",
+      "rawValue": "6,2e-3",
+      "rawUnit": "mol/L",
+      "rawReference": "0 - 0,01"
+    },
+    {
+      "testName": "Sentetik sıfır ölçümü",
+      "rawValue": "0",
+      "rawUnit": "U/L",
+      "rawReference": "0 - 2"
+    },
+    {
+      "testName": "Sentetik negatif ölçüm",
+      "rawValue": "-2,4",
+      "rawUnit": "mmol/L",
+      "rawReference": "-5 - 5"
+    },
+    {
+      "testName": "Belirsiz noktalı sonuç",
+      "rawValue": "3.456",
+      "rawUnit": "U/L",
+      "rawReference": null
+    },
+    {
+      "testName": "Belirsiz virgüllü sonuç",
+      "rawValue": "4,321",
+      "rawUnit": "U/L",
+      "rawReference": null
+    },
+    {
+      "testName": "eGFR",
+      "rawValue": "> 90",
+      "rawUnit": "mL/min/1.73m2",
+      "rawReference": "> 60"
+    },
+    {
+      "testName": "Hassas ölçüm",
+      "rawValue": "0,0042",
+      "rawUnit": "mg/L",
+      "rawReference": "0 - 0,01"
+    }
+  ],
+  "wallSeconds": 10.36354819999542,
+  "inputSha256": "567722b4b498af105a3c6860c69de62c5b28ad283ed3c2ee5f804f666c86925e",
+  "model": "gemini-3.5-flash-lite"
+}

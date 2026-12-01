@@ -1,0 +1,81 @@
+{
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\n  \"rows\": [\n    {\n      \"testName\": \"Albumin\",\n      \"rawValue\": null,\n      \"rawUnit\": \"g/L\",\n      \"rawReference\": \"35 - 52\"\n    },\n    {\n      \"testName\": \"Magnezyum\",\n      \"rawValue\": \"1,94\",\n      \"rawUnit\": null,\n      \"rawReference\": \"1,6 - 2,6\"\n    },\n    {\n      \"testName\": \"Fosfor\",\n      \"rawValue\": \"3,62\",\n      \"rawUnit\": \"mg/dL\",\n      \"rawReference\": null\n    },\n    {\n      \"testName\": \"Çinko\",\n      \"rawValue\": null,\n      \"rawUnit\": null,\n      \"rawReference\": null\n    },\n    {\n      \"testName\": \"Numunesi yetersiz test\",\n      \"rawValue\": \"Çalışılamadı\",\n      \"rawUnit\": \"µg/L\",\n      \"rawReference\": null\n    },\n    {\n      \"testName\": \"Tekrar istenen test\",\n      \"rawValue\": \"Numune yetersiz\",\n      \"rawUnit\": null,\n      \"rawReference\": null\n    }\n  ]\n}",
+              "thoughtSignature": "EqQBCqEBAVjVB3sAQBQXvxqb71g+B2ELmx41aRRWggE1UYTUYqihBMSLEW3npcku+ojX8ROalMN5NzXxffpemiSA9QLSvgRWNSvFgV9sILpGfK4wlbrOJepRf7RC7rnarjhtzJro5LJ2zeZQ08mWRqdvHkf5VIybLy3fYuc8geTZbQyf6z5VFJYp3TdgC38c6S2EjHib4yEAqustTG3dFFUO+W7/Lig="
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 773,
+      "candidatesTokenCount": 293,
+      "totalTokenCount": 1066,
+      "promptTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 540
+        },
+        {
+          "modality": "TEXT",
+          "tokenCount": 233
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "Ob0Oa8bWIuDbxs0P4LKw4Qg"
+  },
+  "httpStatus": 200,
+  "status": "ok",
+  "httpSeconds": 6.4089965,
+  "rows": [
+    {
+      "testName": "Albumin",
+      "rawValue": null,
+      "rawUnit": "g/L",
+      "rawReference": "35 - 52"
+    },
+    {
+      "testName": "Magnezyum",
+      "rawValue": "1,94",
+      "rawUnit": null,
+      "rawReference": "1,6 - 2,6"
+    },
+    {
+      "testName": "Fosfor",
+      "rawValue": "3,62",
+      "rawUnit": "mg/dL",
+      "rawReference": null
+    },
+    {
+      "testName": "Çinko",
+      "rawValue": null,
+      "rawUnit": null,
+      "rawReference": null
+    },
+    {
+      "testName": "Numunesi yetersiz test",
+      "rawValue": "Çalışılamadı",
+      "rawUnit": "µg/L",
+      "rawReference": null
+    },
+    {
+      "testName": "Tekrar istenen test",
+      "rawValue": "Numune yetersiz",
+      "rawUnit": null,
+      "rawReference": null
+    }
+  ],
+  "wallSeconds": 8.28021490003448,
+  "inputSha256": "2cabd7f4fd6ca186d68e2a861ddcd43a28f36f360ae8e63c96bdf7ced05b5cae",
+  "model": "gemini-3.5-flash-lite"
+}

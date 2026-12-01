@@ -4,7 +4,7 @@ import { labDate, warningLabel } from './labReportLabels'
 const flagLabels = { low: 'Düşük', normal: 'Referans aralığında', high: 'Yüksek', unknown: 'Değerlendirilemedi' }
 const comparatorLabels = { equal: '=', less_than: '<', less_than_or_equal: '≤', greater_than: '>', greater_than_or_equal: '≥' }
 const reviewLabels = { pending_review: 'İnceleme bekliyor', accepted: 'Kabul edildi', excluded: 'Dışlandı' }
-const sourceLabels = { pdf_text: 'PDF metin katmanı', ocr: 'Yerel OCR', manual: 'Manuel kayıt' }
+const sourceLabels = { pdf_text: 'PDF metin katmanı', ocr: 'OCR / belge çıkarımı', manual: 'Manuel kayıt' }
 const dateKindLabels = { collection: 'Örnek alma tarihi', result: 'Sonuç tarihi', unknown: 'Tarih anlamı bilinmiyor' }
 const shown = (value: string | number | null) => value === null || value === '' ? 'Bilinmiyor' : String(value)
 export function LabResultTable({ results, selectedId, onSource, historical = false }: { results: LabResultResponse[]; selectedId?: string; onSource: (row: LabResultResponse) => void; historical?: boolean }) {

@@ -1,0 +1,23 @@
+{
+  "syntheticOnly": true,
+  "frozenBeforeCalls": true,
+  "origin": "Hand-authored fictional rows; no patient source",
+  "cases": [
+    {
+      "id": "units-and-ambiguity",
+      "file": "units-and-ambiguity.pdf",
+      "sha256": "210c749d2a8bf61e879f83a9a9e96c8988edb4c24fe4152cbb01b070b2a93b73",
+      "pages": 1,
+      "mediaType": "application/pdf",
+      "expectedRows": 8
+    },
+    {
+      "id": "repeated-and-dates",
+      "file": "repeated-and-dates.pdf",
+      "sha256": "2044cc809df5fb2b7f6e2d255f068cb10e2912006a6e054b6590696c1861674d",
+      "pages": 2,
+      "mediaType": "application/pdf",
+      "expectedRows": 6
+    }
+  ]
+}

@@ -6,9 +6,10 @@ using SmartNutrition.Api.Features.MealLogs;
 
 namespace SmartNutrition.Api.Features.LabReports;
 
-public sealed class LabExtractionException(string code) : Exception("Lab extraction could not be completed.")
+public sealed class LabExtractionException(string code, string? diagnosticCode = null) : Exception("Lab extraction could not be completed.")
 {
     public string Code { get; } = code;
+    internal string? DiagnosticCode { get; } = diagnosticCode;
 }
 public sealed record LabExtraction(string Json, string ParserVersion, string OcrVersion, string ModelVersion,
     string Coverage, IReadOnlyList<LabResult> Results);

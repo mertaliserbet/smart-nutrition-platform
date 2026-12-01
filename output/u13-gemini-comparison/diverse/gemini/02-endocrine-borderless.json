@@ -1,0 +1,99 @@
+{
+  "httpSeconds": 6.21634,
+  "httpStatus": 200,
+  "status": "ok",
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\n  \"rows\": [\n    {\n      \"testName\": \"TSH\",\n      \"rawValue\": \"3,24\",\n      \"rawUnit\": \"mIU/L\",\n      \"rawReference\": \"0,35 - 4,94\"\n    },\n    {\n      \"testName\": \"Serbest T3\",\n      \"rawValue\": \"3,18\",\n      \"rawUnit\": \"pg/mL\",\n      \"rawReference\": \"2,0 - 4,4\"\n    },\n    {\n      \"testName\": \"Serbest T4\",\n      \"rawValue\": \"1,12\",\n      \"rawUnit\": \"ng/dL\",\n      \"rawReference\": \"0,70 - 1,48\"\n    },\n    {\n      \"testName\": \"Vitamin B12\",\n      \"rawValue\": \"418\",\n      \"rawUnit\": \"ng/L\",\n      \"rawReference\": \"197 - 771\"\n    },\n    {\n      \"testName\": \"Ferritin\",\n      \"rawValue\": \"47,8\",\n      \"rawUnit\": \"µg/L\",\n      \"rawReference\": \"15 - 160\"\n    },\n    {\n      \"testName\": \"25-OH Vitamin D\",\n      \"rawValue\": \"24,6\",\n      \"rawUnit\": \"ng/mL\",\n      \"rawReference\": \"20 - 70\"\n    },\n    {\n      \"testName\": \"Folat\",\n      \"rawValue\": \"6,37\",\n      \"rawUnit\": \"ng/mL\",\n      \"rawReference\": \"3,89 - 26,8\"\n    },\n    {\n      \"testName\": \"İnsülin\",\n      \"rawValue\": \"8,42\",\n      \"rawUnit\": \"µIU/mL\",\n      \"rawReference\": \"2,6 - 24,9\"\n    },\n    {\n      \"testName\": \"Anti-TPO\",\n      \"rawValue\": \"< 3,0\",\n      \"rawUnit\": \"IU/mL\",\n      \"rawReference\": \"0 - 34\"\n    }\n  ]\n}",
+              "thoughtSignature": "EqMBCqABAVjVB3t6BHw7fXwX1kMQslMVTcW18RBix33i38u1SoFg5bgyzVyjzBSceRH5DBeKlcYJErZdVbVJqWuItndTdEIRpwVBdeBLorVbbw7s+4qb8f9I/bNClRroKOtcF4XepO8fs0cdyUMYWYWa89MuznmZzv+3axavCR+qZY2lR8bZThvMq2RM5y9AVX/K2JTrDJ8waGs8PLYU8hhkbxb7mg=="
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 773,
+      "candidatesTokenCount": 515,
+      "totalTokenCount": 1288,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 233
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 540
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "_bwOa_vrBfaE28oP45e6yAg"
+  },
+  "rows": [
+    {
+      "testName": "TSH",
+      "rawValue": "3,24",
+      "rawUnit": "mIU/L",
+      "rawReference": "0,35 - 4,94"
+    },
+    {
+      "testName": "Serbest T3",
+      "rawValue": "3,18",
+      "rawUnit": "pg/mL",
+      "rawReference": "2,0 - 4,4"
+    },
+    {
+      "testName": "Serbest T4",
+      "rawValue": "1,12",
+      "rawUnit": "ng/dL",
+      "rawReference": "0,70 - 1,48"
+    },
+    {
+      "testName": "Vitamin B12",
+      "rawValue": "418",
+      "rawUnit": "ng/L",
+      "rawReference": "197 - 771"
+    },
+    {
+      "testName": "Ferritin",
+      "rawValue": "47,8",
+      "rawUnit": "µg/L",
+      "rawReference": "15 - 160"
+    },
+    {
+      "testName": "25-OH Vitamin D",
+      "rawValue": "24,6",
+      "rawUnit": "ng/mL",
+      "rawReference": "20 - 70"
+    },
+    {
+      "testName": "Folat",
+      "rawValue": "6,37",
+      "rawUnit": "ng/mL",
+      "rawReference": "3,89 - 26,8"
+    },
+    {
+      "testName": "İnsülin",
+      "rawValue": "8,42",
+      "rawUnit": "µIU/mL",
+      "rawReference": "2,6 - 24,9"
+    },
+    {
+      "testName": "Anti-TPO",
+      "rawValue": "< 3,0",
+      "rawUnit": "IU/mL",
+      "rawReference": "0 - 34"
+    }
+  ],
+  "wallSeconds": 7.628226200002246,
+  "inputSha256": "5e01a27997be4d26bf839bc6de4822e278b8a13b91b2e9fa6712de91571cfba7",
+  "model": "gemini-3.5-flash-lite"
+}

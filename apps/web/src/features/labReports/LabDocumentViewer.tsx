@@ -64,7 +64,7 @@ export function LabDocumentViewer({ reportId, document: file, source, onConflict
         <label>Yakınlaştırma<select value={zoom} onChange={event => setZoom(Number(event.target.value))}><option value={1}>Sayfaya sığdır</option><option value={1.5}>%150</option><option value={2}>%200</option></select></label>
         <button className="button button-secondary" disabled={!ready} onClick={() => setRotation(n => (n + 90) % 360)}>Sağa döndür</button>
       </div>
-      {source && <div className="lab-source-status" role="status">Seçili sonuç: {source.testName ?? source.testCode ?? 'Adı bilinmiyor'} · {source.sourceAnchors.length ? 'Belgedeki kaynak alanı işaretlendi.' : 'Kaynak konumu yok.'}
+      {source && <div className="lab-source-status" role="status">Seçili sonuç: {source.testName ?? source.testCode ?? 'Adı bilinmiyor'} · {source.warnings.includes('source_location_unverified') ? 'Kaynak sayfa gösteriliyor; satırın kesin konumu doğrulanmadı.' : source.sourceAnchors.length ? 'Belgedeki kaynak alanı işaretlendi.' : 'Kaynak konumu yok.'}
         {sourcePages.length > 1 && <label>Kaynak sayfası<select value={sourcePages.includes(page) ? page : ''} onChange={event => setPage(Number(event.target.value))}><option value="" disabled>Sayfa seçin</option>{sourcePages.map(p => <option key={p} value={p}>{p}</option>)}</select></label>}</div>}
       {!ready && !message && <p role="status">Belge yetkili kaynaktan okunuyor…</p>}
       {message && <div className="lab-notice" role="alert"><p>{message}</p><button className="button button-secondary" onClick={() => setRevision(n => n + 1)}>Belgeyi yeniden kontrol et</button></div>}

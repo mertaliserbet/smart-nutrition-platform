@@ -98,10 +98,21 @@ describe('live lab review panel', () => {
     await waitFor(() => expect(request.mock.calls.filter(([url]) => String(url).endsWith(labReportId)).length).toBeGreaterThan(1))
     expect(request.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1)
   })
+  it.each([
+    [422, /otomatik çıkarım koşullarını karşılamıyor.*İş başlatılmadı/],
+    [429, /kotası doldu.*İş başlatılmadı/],
+  ])('reports a definite %i start refusal without calling it an unknown outcome or retrying', async (status, text) => {
+    const { request } = fixture(); const original = request.getMockImplementation()!
+    request.mockImplementation((url, init) => init?.method === 'POST' ? Promise.resolve(Response.json({}, { status })) : original(url, init))
+    render(view()); await open(); await userEvent.click(screen.getByRole('button', { name: 'Analizi başlat' }))
+    expect(await screen.findByText(text)).toBeVisible()
+    expect(screen.queryByText(/Başlatma isteğinin sonucu doğrulanamadı/)).toBeNull()
+    expect(request.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1)
+  })
   it('keeps the preceding job failure visible after a later successful extraction', async () => {
     const { fail, complete } = fixture(); render(view()); await open(); await userEvent.click(screen.getByRole('button', { name: 'Analizi başlat' }))
     await screen.findByText(/Bu oturumdaki iş: Kuyrukta/); fail(); act(() => window.dispatchEvent(new Event('focus')))
-    expect(await screen.findByText(/Önceki çıkarım hatası: Yerel çıkarım servisi kullanılamıyor/)).toBeVisible()
+    expect(await screen.findByText(/Önceki çıkarım hatası: Çıkarım servisi şu anda kullanılamıyor/)).toBeVisible()
     complete(); act(() => window.dispatchEvent(new Event('focus'))); await screen.findByRole('heading', { name: 'Güncel sonuçlar · sürüm 2' })
     expect(screen.getByText(/Önceki çıkarım hatası:/)).toBeVisible()
   })

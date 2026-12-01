@@ -8,6 +8,17 @@ const warnings: Record<string, string> = {
   source_flag_conflict: 'Kaynak işareti ile sunucu karşılaştırması farklı.', unreliable_row_alignment: 'Satır hizalaması belirsiz.',
   nearby_unassociated_evidence: 'Yakındaki bazı belge alanları satıra bağlanamadı.', unreliable_ocr_row_alignment: 'OCR satır eşleşmesi belirsiz.',
   anchor_clipped: 'Kaynak alanı sayfa sınırında kırpıldı.', empty_page: 'Boş sayfa bildirildi.', empty_ocr_output: 'Sayfadan OCR sonucu çıkarılamadı.',
+  external_extraction_unverified: 'Alan çıkarımı doğrulanmadı; her sonucu kaynak belgeyle karşılaştırın.',
+  source_unit_unverified: 'Birim kaynak belgeyle doğrulanmadı. ng/L ile pg/L gibi farklı birimleri özellikle kontrol edin.',
+  source_location_unverified: 'Satırın kesin konumu doğrulanmadı; kaynak sayfanın tamamını kontrol edin.',
+  raw_value_not_unambiguous_number: 'Sonuç metni kesin bir sayıya ayrıştırılamadı; ham metni kontrol edin.',
+  raw_reference_not_unambiguous_range: 'Referans metni kesin bir aralığa ayrıştırılamadı; ham metni kontrol edin.',
+  source_date_unparsed: 'Tarih metni ayrıştırılamadı; kaynaktaki tarihi kontrol edin.',
+  source_text_not_found: 'Bu satırın bazı alanları belirtilen sayfanın metin katmanında bulunamadı (görsel bölümde olabilir); değer, birim ve adı belgeyle karşılaştırın.',
+  source_page_mismatch: 'Satır belgede başka bir sayfada görünüyor; kaynak sayfa numarasını kontrol edin.',
+  duplicate_row_unconfirmed: 'Bu test sayfada çıkarılan satır sayısından daha az geçiyor; tekrar veya fazladan satır olabilir.',
+  pages_without_rows: 'Bazı sayfalardan hiç satır çıkarılmadı; boş/ilgisiz sayfa mı yoksa atlanmış tablo mu kontrol edin.',
+  no_rows_extracted: 'Bu sayfadan satır çıkarılmadı.',
 }
 export function warningLabel(code: string) { return warnings[code] ?? 'Ek teknik çıkarım uyarısı; kaynak belge üzerinden inceleyin.' }
 export function labDate(value: string | null) { return value === null ? 'Bilinmiyor' : value.includes('T') ? new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : value.split('-').reverse().join('.') }

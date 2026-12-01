@@ -91,9 +91,16 @@ internal static class LabAnalysisRegistration
     {
         services.AddOptions<LabAnalysisOptions>().Bind(configuration.GetSection("LabReports:Analyses"))
             .Validate(x => x.Valid(), "Lab extraction requires a private service address and service identity.").ValidateOnStart();
-        services.AddHttpClient<ILabExtractionClient, LabExtractionClient>(client => client.Timeout = Timeout.InfiniteTimeSpan)
+        services.AddOptions<LabGeminiOptions>().Bind(configuration.GetSection("LabReports:Gemini"))
+            .Validate(x => x.Valid(), "Lab Gemini synthetic configuration is invalid.").ValidateOnStart();
+        services.AddSingleton<LabSyntheticDocumentPolicy>();
+        services.AddHttpClient<LabExtractionClient>(client => client.Timeout = Timeout.InfiniteTimeSpan)
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false })
             .RemoveAllLoggers();
+        services.AddHttpClient<GeminiLabExtractionClient>(client => client.Timeout = Timeout.InfiniteTimeSpan)
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false })
+            .RemoveAllLoggers();
+        services.AddTransient<ILabExtractionClient, LabExtractionRouter>();
         services.AddScoped<LabAnalysisService>();
         services.AddScoped<LabAnalysisProcessor>();
         services.AddSingleton<LabReferenceRules>();

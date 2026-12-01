@@ -1,0 +1,14 @@
+{
+  "benchmarkSourceSha256AtStart": "c040b1e5b10fd9a0cae3a3d6677ef231612e7d931a73e8328c81e2530b385829",
+  "manifestSha256": "a9ea3ca33d0c45eb94b0cf9787dc815dfef0d16f6e6793af900ddb1d2c7823c0",
+  "goldSha256": "0cd1073fbf17dcd9b17b9804d76f3fd043dfb51a324f94ed3da4cd94ebc186d0",
+  "python": "3.12.14",
+  "locks": {
+    "runtime.lock.json": "f933ef850cbce92979cb6af5d99355168d05e8208a867ca24a9e438e429027a5",
+    "models.lock.json": "113529a82b317cb1b56fefbf6052da11ce8b2fb3e697edf27dc26b3815fb8d4a",
+    "u9.lock.json": "1bd63192cde682eea2e80c2c760aa024ba91ac7352f160fa3aa073fdb0d0f851",
+    "dependencies.worker.lock.json": "0c3aa99fc5d511061d298b54f7f70a1f0a846566909ba283a72309e608a7d88c"
+  },
+  "previewReview": "Every generated page reviewed in contact sheets; final e-Nabiz pages additionally rendered with Poppler and inspected.",
+  "localRuntimeImageId": "sha256:7ac350729d631f541492a98e8f484cecd52f7d94cce16b3e1ae7a171dc767197"
+}

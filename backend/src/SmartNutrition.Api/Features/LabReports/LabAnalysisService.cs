@@ -6,7 +6,7 @@ using SmartNutrition.Api.Features.Relationships;
 namespace SmartNutrition.Api.Features.LabReports;
 
 public sealed class LabAnalysisService(AppDbContext database, LabReportAccess access, LabConsentPolicy policy,
-    IOptions<LabAnalysisOptions> options, TimeProvider clock)
+    IOptions<LabAnalysisOptions> options, TimeProvider clock, IOptions<LabGeminiOptions> gemini, LabSyntheticDocumentPolicy synthetic)
 {
     internal async Task<LabProcessingJob> StartAsync(ProfileIdentity actor, Guid id, int expectedVersion, CancellationToken token)
     {
@@ -26,7 +26,20 @@ public sealed class LabAnalysisService(AppDbContext database, LabReportAccess ac
             await tx.CommitAsync(token); return existing;
         }
         policy.Require();
-        if (!options.Value.Enabled) throw new ResourceOperationException(500);
+        if (!options.Value.Enabled && !gemini.Value.Enabled) throw new ResourceOperationException(500);
+        if (gemini.Value.Enabled)
+        {
+            if (!synthetic.Allows(document) || document.SizeBytes > gemini.Value.MaximumFileBytes || (document.PageCount ?? 1) > gemini.Value.MaximumPages)
+                throw new ResourceOperationException(422);
+            // Serialize quota reservations across hosts, only for this short DB
+            // transaction. No lock is held during storage or provider I/O.
+            await database.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(641830271)", token);
+            var now = clock.GetUtcNow(); var midnight = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
+            var jobs = database.LabProcessingJobs.Where(x => x.CreatedAt >= midnight);
+            if (await jobs.CountAsync(token) >= gemini.Value.ApplicationJobsPerDay ||
+                await jobs.CountAsync(x => x.RequestedByUserId == actor.UserId, token) >= gemini.Value.UserJobsPerDay)
+                throw new ResourceOperationException(429);
+        }
         var job = new LabProcessingJob
         {
             LabReportId = id, DocumentId = document.Id, RequestedByUserId = actor.UserId, RelationshipId = relationship,

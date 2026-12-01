@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { WorkspaceContext } from '../workspace/workspaceSession'
 import { LabPanelScope } from './labPanelScope'
 import { LabReportEditor } from './LabReportEditor'
+import { LabResultTable } from './LabResultTable'
 import { LabReportInsights } from './LabReportInsights'
 import { ManualLabReportForm } from './ManualLabReportForm'
 import { labClientId, labExpertId, labReport, labReportId, labResult, labTime, labVersionId } from './labReportFixtures'
@@ -21,6 +22,18 @@ const proof = { id: labExpertId, labReportId, versionId: labVersionId, versionNu
 const note = (versionNumber = 1, summary = 'Sentetik sürüm notu') => ({ id: labExpertId, labReportId, versionId: labVersionId, versionNumber, createdAt: labTime, summary, method: 'expert_note', modelVersion: null, limitations: [] })
 
 describe('lab correction and verification forms', () => {
+  it('shows source unit and location uncertainty before expert review and opens the same source row', async () => {
+    const row = labResult({ rawUnit: 'pg/L', unit: 'pg/L', source: 'ocr', reviewStatus: 'pending_review', flag: 'unknown',
+      warnings: ['external_extraction_unverified', 'source_unit_unverified', 'source_location_unverified'] })
+    const onSource = vi.fn()
+    render(<LabResultTable results={[row]} onSource={onSource} />)
+    expect(screen.getByText(/ng\/L ile pg\/L/)).toBeVisible()
+    expect(screen.getByText(/Satırın kesin konumu doğrulanmadı/)).toBeVisible()
+    expect(screen.getByText('İnceleme bekliyor')).toBeVisible()
+    expect(screen.getByText('OCR / belge çıkarımı')).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: /Belgede göster/ }))
+    expect(onSource).toHaveBeenCalledWith(row)
+  })
   it('creates a document-free draft only on explicit save and does not verify it', async () => {
     const request = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(labReport({ source: 'manual', document: null }), { status: 201 }))
     const created = vi.fn()
