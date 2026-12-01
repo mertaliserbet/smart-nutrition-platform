@@ -10,7 +10,7 @@ using SmartNutrition.Api.Models;
 namespace SmartNutrition.Api.Features.LabReports;
 
 public sealed class LabAnalysisProcessor(AppDbContext database, LabReportAccess access, ILabDocumentStorage storage,
-    ILabExtractionClient extraction, IServiceScopeFactory scopes, TimeProvider clock)
+    ILabExtractionClient extraction, IServiceScopeFactory scopes, TimeProvider clock, IOptions<LabGeminiOptions> gemini)
 {
     // A lease outlives the complete 300s transport deadline. Expired processing rows
     // can be recovered on any host. AttemptCount fences an earlier, delayed process.
@@ -64,7 +64,9 @@ public sealed class LabAnalysisProcessor(AppDbContext database, LabReportAccess 
         if (!await Authorized(job, report, token)) End(job, "cancelled");
         else if (report.VersionNumber != job.InputVersionNumber || doc.Sha256 != job.DocumentSha256 || doc.LabReportId != report.Id) End(job, "failed", "conflict");
         else if (doc.Status != "clean" || doc.DeletedAt != null) End(job, "failed", "invalid_document");
-        else if (job.AttemptCount >= MaximumAttempts) End(job, "failed", "processing_timeout");
+        // An expired external request has an unknown billable outcome. Never send
+        // it again during lease recovery; local isolated OCR keeps its recovery rule.
+        else if (job.AttemptCount >= (gemini.Value.Enabled ? 1 : MaximumAttempts)) End(job, "failed", "processing_timeout");
         else
         {
             job.Status = "processing"; job.AttemptCount++; job.StartedAt = RecordTime.Normalize(clock.GetUtcNow());
@@ -165,12 +167,12 @@ public sealed class LabAnalysisProcessor(AppDbContext database, LabReportAccess 
     }
 }
 
-internal sealed class LabAnalysisWorker(IServiceScopeFactory scopes, LabConsentPolicy policy, IOptions<LabAnalysisOptions> options,
+internal sealed class LabAnalysisWorker(IServiceScopeFactory scopes, LabConsentPolicy policy, IOptions<LabAnalysisOptions> options, IOptions<LabGeminiOptions> gemini,
     ILogger<LabAnalysisWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!policy.Available || !options.Value.Enabled) return;
+        if (!policy.Available || !options.Value.Enabled && !gemini.Value.Enabled) return;
         // U10 has one extraction slot; each host runs one sequential consumer.
         while (!stoppingToken.IsCancellationRequested)
         {

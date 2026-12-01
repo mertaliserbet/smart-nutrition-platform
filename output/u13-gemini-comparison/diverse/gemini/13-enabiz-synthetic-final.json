@@ -1,0 +1,201 @@
+{
+  "httpStatus": 200,
+  "status": "ok",
+  "httpSeconds": 5.9231383,
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\n  \"rows\": [\n    {\n      \"testName\": \"Vitamin B12\",\n      \"rawValue\": \"367\",\n      \"rawUnit\": \"ng/L\",\n      \"rawReference\": \"200 - 900\"\n    },\n    {\n      \"testName\": \"Ferritin\",\n      \"rawValue\": \"63,2\",\n      \"rawUnit\": \"µg/L\",\n      \"rawReference\": \"18 - 180\"\n    },\n    {\n      \"testName\": \"TSH\",\n      \"rawValue\": \"2,17\",\n      \"rawUnit\": \"mIU/L\",\n      \"rawReference\": \"0,4 - 4,2\"\n    },\n    {\n      \"testName\": \"Serbest T4\",\n      \"rawValue\": \"1,08\",\n      \"rawUnit\": \"ng/dL\",\n      \"rawReference\": \"0,8 - 1,7\"\n    },\n    {\n      \"testName\": \"25 Hidroksi Vitamin D\",\n      \"rawValue\": \"31,8\",\n      \"rawUnit\": \"µg/L\",\n      \"rawReference\": \"20 - 80\"\n    },\n    {\n      \"testName\": \"Folat\",\n      \"rawValue\": \"7,4\",\n      \"rawUnit\": \"µg/L\",\n      \"rawReference\": \"4 - 20\"\n    },\n    {\n      \"testName\": \"Ürik Asit\",\n      \"rawValue\": \"4,76\",\n      \"rawUnit\": \"mg/dL\",\n      \"rawReference\": \"2,4 - 6,2\"\n    },\n    {\n      \"testName\": \"ALT\",\n      \"rawValue\": \"16,4\",\n      \"rawUnit\": \"U/L\",\n      \"rawReference\": \"0 - 34\"\n    },\n    {\n      \"testName\": \"AST\",\n      \"rawValue\": \"19,2\",\n      \"rawUnit\": \"U/L\",\n      \"rawReference\": \"0 - 31\"\n    },\n    {\n      \"testName\": \"Kreatinin\",\n      \"rawValue\": \"0,79\",\n      \"rawUnit\": \"mg/dL\",\n      \"rawReference\": \"0,5 - 1,0\"\n    },\n    {\n      \"testName\": \"Kalsiyum\",\n      \"rawValue\": \"9,48\",\n      \"rawUnit\": \"mg/dL\",\n      \"rawReference\": \"8,5 - 10,5\"\n    },\n    {\n      \"testName\": \"Total Protein\",\n      \"rawValue\": \"73,6\",\n      \"rawUnit\": \"g/L\",\n      \"rawReference\": \"60 - 80\"\n    },\n    {\n      \"testName\": \"Magnezyum\",\n      \"rawValue\": \"2,04\",\n      \"rawUnit\": \"mg/dL\",\n      \"rawReference\": \"1,7 - 2,4\"\n    },\n    {\n      \"testName\": \"Albumin\",\n      \"rawValue\": \"44\",\n      \"rawUnit\": \"g/L\",\n      \"rawReference\": \"35 - 50\"\n    },\n    {\n      \"testName\": \"WBC\",\n      \"rawValue\": \"6,54\",\n      \"rawUnit\": \"10e3/uL\",\n      \"rawReference\": \"4 - 10\"\n    },\n    {\n      \"testName\": \"RBC\",\n      \"rawValue\": \"4,61\",\n      \"rawUnit\": \"10e6/uL\",\n      \"rawReference\": \"3,9 - 5,3\"\n    },\n    {\n      \"testName\": \"HGB\",\n      \"rawValue\": \"13,2\",\n      \"rawUnit\": \"g/dL\",\n      \"rawReference\": \"11,5 - 15,5\"\n    },\n    {\n      \"testName\": \"HCT\",\n      \"rawValue\": \"39,6\",\n      \"rawUnit\": \"%\",\n      \"rawReference\": \"35 - 45\"\n    },\n    {\n      \"testName\": \"MCV\",\n      \"rawValue\": \"85,9\",\n      \"rawUnit\": \"fL\",\n      \"rawReference\": \"80 - 98\"\n    },\n    {\n      \"testName\": \"MCH\",\n      \"rawValue\": \"28,7\",\n      \"rawUnit\": \"pg\",\n      \"rawReference\": \"27 - 32\"\n    },\n    {\n      \"testName\": \"MCHC\",\n      \"rawValue\": \"33,3\",\n      \"rawUnit\": \"g/dL\",\n      \"rawReference\": \"32 - 36\"\n    },\n    {\n      \"testName\": \"PLT\",\n      \"rawValue\": \"281\",\n      \"rawUnit\": \"10e3/uL\",\n      \"rawReference\": \"150 - 410\"\n    },\n    {\n      \"testName\": \"NEU%\",\n      \"rawValue\": \"56,2\",\n      \"rawUnit\": \"%\",\n      \"rawReference\": \"40 - 75\"\n    },\n    {\n      \"testName\": \"LYM%\",\n      \"rawValue\": \"34,8\",\n      \"rawUnit\": \"%\",\n      \"rawReference\": \"20 - 45\"\n    },\n    {\n      \"testName\": \"Glukoz\",\n      \"rawValue\": \"94,7\",\n      \"rawUnit\": \"mg/dL\",\n      \"rawReference\": \"70 - 100\"\n    },\n    {\n      \"testName\": \"CRP\",\n      \"rawValue\": \"< 0,4\",\n      \"rawUnit\": \"mg/L\",\n      \"rawReference\": \"0 - 5\"\n    }\n  ]\n}",
+              "thoughtSignature": "EqQBCqEBAVjVB3smjCC9qoZloalsPo8I/3DPLMd/FDVPeLpKSz6sXp1GKbVJNa/YzcGc6kqGd00U1DQrs9/x2V8xTPNyQojxEQXvfod83ZzF1MlQwZLvyq/Akmjxe0Dtp2YUVfTh7v9hDglql3FQzF6lIpMEiBscgiRs56PGXOIYBay0rJwW1N7caGH4DGUe1pY2tiKyHuP78z24Cxz29EEpxwhGA1A="
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 1313,
+      "candidatesTokenCount": 1396,
+      "totalTokenCount": 2709,
+      "promptTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1080
+        },
+        {
+          "modality": "TEXT",
+          "tokenCount": 233
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "Zr0Oa7aPJJn8vdIP5PSPuAQ"
+  },
+  "rows": [
+    {
+      "testName": "Vitamin B12",
+      "rawValue": "367",
+      "rawUnit": "ng/L",
+      "rawReference": "200 - 900"
+    },
+    {
+      "testName": "Ferritin",
+      "rawValue": "63,2",
+      "rawUnit": "µg/L",
+      "rawReference": "18 - 180"
+    },
+    {
+      "testName": "TSH",
+      "rawValue": "2,17",
+      "rawUnit": "mIU/L",
+      "rawReference": "0,4 - 4,2"
+    },
+    {
+      "testName": "Serbest T4",
+      "rawValue": "1,08",
+      "rawUnit": "ng/dL",
+      "rawReference": "0,8 - 1,7"
+    },
+    {
+      "testName": "25 Hidroksi Vitamin D",
+      "rawValue": "31,8",
+      "rawUnit": "µg/L",
+      "rawReference": "20 - 80"
+    },
+    {
+      "testName": "Folat",
+      "rawValue": "7,4",
+      "rawUnit": "µg/L",
+      "rawReference": "4 - 20"
+    },
+    {
+      "testName": "Ürik Asit",
+      "rawValue": "4,76",
+      "rawUnit": "mg/dL",
+      "rawReference": "2,4 - 6,2"
+    },
+    {
+      "testName": "ALT",
+      "rawValue": "16,4",
+      "rawUnit": "U/L",
+      "rawReference": "0 - 34"
+    },
+    {
+      "testName": "AST",
+      "rawValue": "19,2",
+      "rawUnit": "U/L",
+      "rawReference": "0 - 31"
+    },
+    {
+      "testName": "Kreatinin",
+      "rawValue": "0,79",
+      "rawUnit": "mg/dL",
+      "rawReference": "0,5 - 1,0"
+    },
+    {
+      "testName": "Kalsiyum",
+      "rawValue": "9,48",
+      "rawUnit": "mg/dL",
+      "rawReference": "8,5 - 10,5"
+    },
+    {
+      "testName": "Total Protein",
+      "rawValue": "73,6",
+      "rawUnit": "g/L",
+      "rawReference": "60 - 80"
+    },
+    {
+      "testName": "Magnezyum",
+      "rawValue": "2,04",
+      "rawUnit": "mg/dL",
+      "rawReference": "1,7 - 2,4"
+    },
+    {
+      "testName": "Albumin",
+      "rawValue": "44",
+      "rawUnit": "g/L",
+      "rawReference": "35 - 50"
+    },
+    {
+      "testName": "WBC",
+      "rawValue": "6,54",
+      "rawUnit": "10e3/uL",
+      "rawReference": "4 - 10"
+    },
+    {
+      "testName": "RBC",
+      "rawValue": "4,61",
+      "rawUnit": "10e6/uL",
+      "rawReference": "3,9 - 5,3"
+    },
+    {
+      "testName": "HGB",
+      "rawValue": "13,2",
+      "rawUnit": "g/dL",
+      "rawReference": "11,5 - 15,5"
+    },
+    {
+      "testName": "HCT",
+      "rawValue": "39,6",
+      "rawUnit": "%",
+      "rawReference": "35 - 45"
+    },
+    {
+      "testName": "MCV",
+      "rawValue": "85,9",
+      "rawUnit": "fL",
+      "rawReference": "80 - 98"
+    },
+    {
+      "testName": "MCH",
+      "rawValue": "28,7",
+      "rawUnit": "pg",
+      "rawReference": "27 - 32"
+    },
+    {
+      "testName": "MCHC",
+      "rawValue": "33,3",
+      "rawUnit": "g/dL",
+      "rawReference": "32 - 36"
+    },
+    {
+      "testName": "PLT",
+      "rawValue": "281",
+      "rawUnit": "10e3/uL",
+      "rawReference": "150 - 410"
+    },
+    {
+      "testName": "NEU%",
+      "rawValue": "56,2",
+      "rawUnit": "%",
+      "rawReference": "40 - 75"
+    },
+    {
+      "testName": "LYM%",
+      "rawValue": "34,8",
+      "rawUnit": "%",
+      "rawReference": "20 - 45"
+    },
+    {
+      "testName": "Glukoz",
+      "rawValue": "94,7",
+      "rawUnit": "mg/dL",
+      "rawReference": "70 - 100"
+    },
+    {
+      "testName": "CRP",
+      "rawValue": "< 0,4",
+      "rawUnit": "mg/L",
+      "rawReference": "0 - 5"
+    }
+  ],
+  "wallSeconds": 7.1025848999852315,
+  "inputSha256": "b843c034afb5cb794a4d528c7a2d989c1561878ddb4c37b9b17931aa4d971da2",
+  "model": "gemini-3.5-flash-lite"
+}

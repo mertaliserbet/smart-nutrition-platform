@@ -1,0 +1,93 @@
+{
+  "httpStatus": 200,
+  "status": "ok",
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\n  \"rows\": [\n    {\n      \"testName\": \"İdrar pH\",\n      \"rawValue\": \"6,0\",\n      \"rawUnit\": null,\n      \"rawReference\": \"5 - 8\"\n    },\n    {\n      \"testName\": \"İdrar Dansite\",\n      \"rawValue\": \"1.018\",\n      \"rawUnit\": null,\n      \"rawReference\": \"1.005 - 1.030\"\n    },\n    {\n      \"testName\": \"İdrar Protein\",\n      \"rawValue\": \"Negatif\",\n      \"rawUnit\": \"mg/dL\",\n      \"rawReference\": \"Negatif\"\n    },\n    {\n      \"testName\": \"İdrar Glukoz\",\n      \"rawValue\": \"NEGATİF\",\n      \"rawUnit\": null,\n      \"rawReference\": \"NEGATİF\"\n    },\n    {\n      \"testName\": \"İdrar Keton\",\n      \"rawValue\": \"Eser\",\n      \"rawUnit\": null,\n      \"rawReference\": \"Negatif\"\n    },\n    {\n      \"testName\": \"İdrar Nitrit\",\n      \"rawValue\": \"Pozitif\",\n      \"rawUnit\": null,\n      \"rawReference\": \"Negatif\"\n    },\n    {\n      \"testName\": \"İdrar Lökosit\",\n      \"rawValue\": \"3-5\",\n      \"rawUnit\": \"/HPF\",\n      \"rawReference\": \"0 - 5\"\n    },\n    {\n      \"testName\": \"İdrar Renk\",\n      \"rawValue\": \"Açık sarı\",\n      \"rawUnit\": null,\n      \"rawReference\": null\n    }\n  ]\n}",
+              "thoughtSignature": "EqMBCqABAVjVB3uawx6noZeNL3/KLDJzpOb5EeAUVpK30soC5zkxT0WpsInC8ddugqo2YvLmKhcB84pjyQ3/xRPjVjxa5YLViBb7GespOfJhOQMNtTQh2pYwc1O8uKJil4lx6I0MCPmum2z6RBZup3VlkgQ4y/XQSzfqITpQDyxw6x45GBXo/yjpF7M1pxNlyaHeULF5VzRCAD4CPCW04MSbMWe2gQ=="
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 773,
+      "candidatesTokenCount": 408,
+      "totalTokenCount": 1181,
+      "promptTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 540
+        },
+        {
+          "modality": "TEXT",
+          "tokenCount": 233
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "Dr0Oa9Vjr_qewQ_Qm-GRBA"
+  },
+  "httpSeconds": 9.9485577,
+  "rows": [
+    {
+      "testName": "İdrar pH",
+      "rawValue": "6,0",
+      "rawUnit": null,
+      "rawReference": "5 - 8"
+    },
+    {
+      "testName": "İdrar Dansite",
+      "rawValue": "1.018",
+      "rawUnit": null,
+      "rawReference": "1.005 - 1.030"
+    },
+    {
+      "testName": "İdrar Protein",
+      "rawValue": "Negatif",
+      "rawUnit": "mg/dL",
+      "rawReference": "Negatif"
+    },
+    {
+      "testName": "İdrar Glukoz",
+      "rawValue": "NEGATİF",
+      "rawUnit": null,
+      "rawReference": "NEGATİF"
+    },
+    {
+      "testName": "İdrar Keton",
+      "rawValue": "Eser",
+      "rawUnit": null,
+      "rawReference": "Negatif"
+    },
+    {
+      "testName": "İdrar Nitrit",
+      "rawValue": "Pozitif",
+      "rawUnit": null,
+      "rawReference": "Negatif"
+    },
+    {
+      "testName": "İdrar Lökosit",
+      "rawValue": "3-5",
+      "rawUnit": "/HPF",
+      "rawReference": "0 - 5"
+    },
+    {
+      "testName": "İdrar Renk",
+      "rawValue": "Açık sarı",
+      "rawUnit": null,
+      "rawReference": null
+    }
+  ],
+  "wallSeconds": 11.134984000003897,
+  "inputSha256": "cf8e7478860c3b213904275c15f6041bea2804f5dcfb9af505e13a3ccdb7958f",
+  "model": "gemini-3.5-flash-lite"
+}

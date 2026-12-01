@@ -1,0 +1,117 @@
+{
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\n  \"rows\": [\n    {\n      \"testName\": \"WBC\",\n      \"rawValue\": \"7,43\",\n      \"rawUnit\": \"10^3/µL\",\n      \"rawReference\": \"4,0 - 10,0\"\n    },\n    {\n      \"testName\": \"RBC\",\n      \"rawValue\": \"4,82\",\n      \"rawUnit\": \"10^6/µL\",\n      \"rawReference\": \"3,8 - 5,2\"\n    },\n    {\n      \"testName\": \"HGB\",\n      \"rawValue\": \"13,8\",\n      \"rawUnit\": \"g/dL\",\n      \"rawReference\": \"12 - 16\"\n    },\n    {\n      \"testName\": \"HCT\",\n      \"rawValue\": \"41,2\",\n      \"rawUnit\": \"%\",\n      \"rawReference\": \"36 - 46\"\n    },\n    {\n      \"testName\": \"MCV\",\n      \"rawValue\": \"85,5\",\n      \"rawUnit\": \"fL\",\n      \"rawReference\": \"80 - 100\"\n    },\n    {\n      \"testName\": \"MCH\",\n      \"rawValue\": \"28,6\",\n      \"rawUnit\": \"pg\",\n      \"rawReference\": \"27 - 33\"\n    },\n    {\n      \"testName\": \"MCHC\",\n      \"rawValue\": \"33,5\",\n      \"rawUnit\": \"g/dL\",\n      \"rawReference\": \"32 - 36\"\n    },\n    {\n      \"testName\": \"PLT\",\n      \"rawValue\": \"264\",\n      \"rawUnit\": \"10^3/µL\",\n      \"rawReference\": \"150 - 400\"\n    },\n    {\n      \"testName\": \"RDW-CV\",\n      \"rawValue\": \"13.4\",\n      \"rawUnit\": \"%\",\n      \"rawReference\": \"11,5 - 14,5\"\n    },\n    {\n      \"testName\": \"NEU%\",\n      \"rawValue\": \"54,7\",\n      \"rawUnit\": \"%\",\n      \"rawReference\": \"40 - 75\"\n    },\n    {\n      \"testName\": \"LYM#\",\n      \"rawValue\": \"2,48\",\n      \"rawUnit\": \"10^3/µL\",\n      \"rawReference\": \"1 - 4\"\n    },\n    {\n      \"testName\": \"MPV\",\n      \"rawValue\": \"9,6\",\n      \"rawUnit\": \"fL\",\n      \"rawReference\": \"7,4 - 10,4\"\n    }\n  ]\n}",
+              "thoughtSignature": "EqQBCqEBAVjVB3skf7ltL4bstnx3GmzrdCKlC1J8/Vov7vr4VLH9YGERJAY2rNmZ9X4jIkwuwfkZzr2h0Ph9TCYSx654Repg24L5e+oxMLamhjmJin3Wyw/q8pnqcQCRoy4rnzuXzgdbjRtdz3SxB83RnTzlqz6cUYWKx7cv4vjDCLVRjvWxe+8hz70famj1LZdkDvV++y/o2SD2RM15zjBJFmwXAZc="
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 773,
+      "candidatesTokenCount": 653,
+      "totalTokenCount": 1426,
+      "promptTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 540
+        },
+        {
+          "modality": "TEXT",
+          "tokenCount": 233
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "Vr0Oa4eXDf2nkdUP5Lax4QQ"
+  },
+  "status": "ok",
+  "httpStatus": 200,
+  "httpSeconds": 6.9948025,
+  "rows": [
+    {
+      "testName": "WBC",
+      "rawValue": "7,43",
+      "rawUnit": "10^3/µL",
+      "rawReference": "4,0 - 10,0"
+    },
+    {
+      "testName": "RBC",
+      "rawValue": "4,82",
+      "rawUnit": "10^6/µL",
+      "rawReference": "3,8 - 5,2"
+    },
+    {
+      "testName": "HGB",
+      "rawValue": "13,8",
+      "rawUnit": "g/dL",
+      "rawReference": "12 - 16"
+    },
+    {
+      "testName": "HCT",
+      "rawValue": "41,2",
+      "rawUnit": "%",
+      "rawReference": "36 - 46"
+    },
+    {
+      "testName": "MCV",
+      "rawValue": "85,5",
+      "rawUnit": "fL",
+      "rawReference": "80 - 100"
+    },
+    {
+      "testName": "MCH",
+      "rawValue": "28,6",
+      "rawUnit": "pg",
+      "rawReference": "27 - 33"
+    },
+    {
+      "testName": "MCHC",
+      "rawValue": "33,5",
+      "rawUnit": "g/dL",
+      "rawReference": "32 - 36"
+    },
+    {
+      "testName": "PLT",
+      "rawValue": "264",
+      "rawUnit": "10^3/µL",
+      "rawReference": "150 - 400"
+    },
+    {
+      "testName": "RDW-CV",
+      "rawValue": "13.4",
+      "rawUnit": "%",
+      "rawReference": "11,5 - 14,5"
+    },
+    {
+      "testName": "NEU%",
+      "rawValue": "54,7",
+      "rawUnit": "%",
+      "rawReference": "40 - 75"
+    },
+    {
+      "testName": "LYM#",
+      "rawValue": "2,48",
+      "rawUnit": "10^3/µL",
+      "rawReference": "1 - 4"
+    },
+    {
+      "testName": "MPV",
+      "rawValue": "9,6",
+      "rawUnit": "fL",
+      "rawReference": "7,4 - 10,4"
+    }
+  ],
+  "wallSeconds": 8.196649000048637,
+  "inputSha256": "56272972638d7b6facb45670aa2ee7fc8c2bbf3ce29fc8bb7eb4d860266e4f87",
+  "model": "gemini-3.5-flash-lite"
+}

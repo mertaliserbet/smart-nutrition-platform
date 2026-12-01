@@ -16,6 +16,8 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <None Include="../../../tools/lab-gemini-validation/fixtures/*.pdf" Link="LabFixtures/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../tools/lab-gemini-validation/fixtures/layouts/*" Link="LabFixtures/layouts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/SmartNutrition.Api/SmartNutrition.Api.csproj" />
   </ItemGroup>
 

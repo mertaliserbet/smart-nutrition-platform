@@ -1,0 +1,118 @@
+{
+  "syntheticOnly": true,
+  "frozenBeforeCalls": true,
+  "originalPatientDocumentsUsed": false,
+  "sourceCommit": "1fa0431061b30a2cbfc0fc9c3f5c5badd85f9d61",
+  "caseCount": 13,
+  "expectedRows": 146,
+  "uniqueRawGoldRows": 93,
+  "model": "gemini-3.5-flash-lite",
+  "promptSha256": "b6713fe1d0e635d2ed786b0fddb36b56426c76fb591abfb0e27021e1b2c18a57",
+  "policy": "Default local options; no per-case tuning or retries. Final e-Nabiz case follows all diverse synthetic cases for each engine.",
+  "cases": [
+    {
+      "id": "01-biochemistry-grid",
+      "sha256": "6ed7a30dbd68ae5ae7831f8de047afa8f6a9708a0a88a9ac9fe1286f6e301a92",
+      "pages": 1,
+      "expectedRows": 10,
+      "transform": null,
+      "stage": "diverse-synthetic"
+    },
+    {
+      "id": "02-endocrine-borderless",
+      "sha256": "5e01a27997be4d26bf839bc6de4822e278b8a13b91b2e9fa6712de91571cfba7",
+      "pages": 1,
+      "expectedRows": 9,
+      "transform": null,
+      "stage": "diverse-synthetic"
+    },
+    {
+      "id": "03-hematology-swapped",
+      "sha256": "1ef9cf721fb714132914621a7a2e62d10e054c7ccc42d9d757f968656e95be1b",
+      "pages": 1,
+      "expectedRows": 12,
+      "transform": null,
+      "stage": "diverse-synthetic"
+    },
+    {
+      "id": "04-urine-qualitative",
+      "sha256": "cf8e7478860c3b213904275c15f6041bea2804f5dcfb9af505e13a3ccdb7958f",
+      "pages": 1,
+      "expectedRows": 8,
+      "transform": null,
+      "stage": "diverse-synthetic"
+    },
+    {
+      "id": "05-comparators-and-numbers",
+      "sha256": "567722b4b498af105a3c6860c69de62c5b28ad283ed3c2ee5f804f666c86925e",
+      "pages": 1,
+      "expectedRows": 10,
+      "transform": null,
+      "stage": "diverse-synthetic"
+    },
+    {
+      "id": "06-multipage-repeated-tests",
+      "sha256": "032d4ad920277ec86eeeb2b0f74aca180db298b813cae09bc3a5b5d136e15634",
+      "pages": 2,
+      "expectedRows": 16,
+      "transform": null,
+      "stage": "diverse-synthetic"
+    },
+    {
+      "id": "07-wrapped-names",
+      "sha256": "ae3c4fe1a420426ff584cdc0d98b41aef6115553a94802e68e9f273174becef9",
+      "pages": 1,
+      "expectedRows": 8,
+      "transform": null,
+      "stage": "diverse-synthetic"
+    },
+    {
+      "id": "08-missing-cells-footer",
+      "sha256": "2cabd7f4fd6ca186d68e2a861ddcd43a28f36f360ae8e63c96bdf7ced05b5cae",
+      "pages": 1,
+      "expectedRows": 6,
+      "transform": null,
+      "stage": "diverse-synthetic"
+    },
+    {
+      "id": "09-colored-highlight",
+      "sha256": "8b7c798168b4a0249e098795f86bcecdbc1abf1327fe23160d11596dbadf4d22",
+      "pages": 1,
+      "expectedRows": 10,
+      "transform": null,
+      "stage": "diverse-synthetic"
+    },
+    {
+      "id": "10-low-resolution-blur",
+      "sha256": "2b8e3a08c80f8e0ece7e40c587bfa74887903e1094e7a289a958930d108d8a28",
+      "pages": 1,
+      "expectedRows": 9,
+      "transform": "low-resolution",
+      "stage": "diverse-synthetic"
+    },
+    {
+      "id": "11-skewed-photo",
+      "sha256": "56272972638d7b6facb45670aa2ee7fc8c2bbf3ce29fc8bb7eb4d860266e4f87",
+      "pages": 1,
+      "expectedRows": 12,
+      "transform": "skew",
+      "stage": "diverse-synthetic"
+    },
+    {
+      "id": "12-rotated-90",
+      "sha256": "412e702a832eaf76790b00577ebb83b8d9dd9e96ba3c9a87cf8dbde9d00eee3f",
+      "pages": 1,
+      "expectedRows": 10,
+      "transform": "rotate90",
+      "stage": "diverse-synthetic"
+    },
+    {
+      "id": "13-enabiz-synthetic-final",
+      "sha256": "b843c034afb5cb794a4d528c7a2d989c1561878ddb4c37b9b17931aa4d971da2",
+      "pages": 2,
+      "expectedRows": 26,
+      "transform": null,
+      "stage": "final-enabiz"
+    }
+  ]
+}

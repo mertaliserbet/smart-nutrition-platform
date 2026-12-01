@@ -1,0 +1,177 @@
+[
+  {
+    "id": "01-biochemistry-grid",
+    "pages": 1,
+    "mediaType": "application/pdf",
+    "sha256": "6ed7a30dbd68ae5ae7831f8de047afa8f6a9708a0a88a9ac9fe1286f6e301a92",
+    "sizeBytes": 100996
+  },
+  {
+    "id": "02-endocrine-borderless",
+    "pages": 1,
+    "mediaType": "application/pdf",
+    "sha256": "5e01a27997be4d26bf839bc6de4822e278b8a13b91b2e9fa6712de91571cfba7",
+    "sizeBytes": 75730
+  },
+  {
+    "id": "03-hematology-swapped",
+    "pages": 1,
+    "mediaType": "application/pdf",
+    "sha256": "1ef9cf721fb714132914621a7a2e62d10e054c7ccc42d9d757f968656e95be1b",
+    "sizeBytes": 77971
+  },
+  {
+    "id": "04-urine-qualitative",
+    "pages": 1,
+    "mediaType": "application/pdf",
+    "sha256": "cf8e7478860c3b213904275c15f6041bea2804f5dcfb9af505e13a3ccdb7958f",
+    "sizeBytes": 74525
+  },
+  {
+    "id": "05-comparators-and-numbers",
+    "pages": 1,
+    "mediaType": "application/pdf",
+    "sha256": "567722b4b498af105a3c6860c69de62c5b28ad283ed3c2ee5f804f666c86925e",
+    "sizeBytes": 96346
+  },
+  {
+    "id": "06-multipage-repeated-tests",
+    "pages": 2,
+    "mediaType": "application/pdf",
+    "sha256": "032d4ad920277ec86eeeb2b0f74aca180db298b813cae09bc3a5b5d136e15634",
+    "sizeBytes": 179055
+  },
+  {
+    "id": "07-wrapped-names",
+    "pages": 1,
+    "mediaType": "application/pdf",
+    "sha256": "ae3c4fe1a420426ff584cdc0d98b41aef6115553a94802e68e9f273174becef9",
+    "sizeBytes": 99225
+  },
+  {
+    "id": "08-missing-cells-footer",
+    "pages": 1,
+    "mediaType": "application/pdf",
+    "sha256": "2cabd7f4fd6ca186d68e2a861ddcd43a28f36f360ae8e63c96bdf7ced05b5cae",
+    "sizeBytes": 71999
+  },
+  {
+    "id": "09-colored-highlight",
+    "pages": 1,
+    "mediaType": "application/pdf",
+    "sha256": "8b7c798168b4a0249e098795f86bcecdbc1abf1327fe23160d11596dbadf4d22",
+    "sizeBytes": 101048
+  },
+  {
+    "id": "10-low-resolution-blur",
+    "pages": 1,
+    "mediaType": "application/pdf",
+    "sha256": "2b8e3a08c80f8e0ece7e40c587bfa74887903e1094e7a289a958930d108d8a28",
+    "sizeBytes": 97141
+  },
+  {
+    "id": "11-skewed-photo",
+    "pages": 1,
+    "mediaType": "application/pdf",
+    "sha256": "56272972638d7b6facb45670aa2ee7fc8c2bbf3ce29fc8bb7eb4d860266e4f87",
+    "sizeBytes": 235838
+  },
+  {
+    "id": "12-rotated-90",
+    "pages": 1,
+    "mediaType": "application/pdf",
+    "sha256": "412e702a832eaf76790b00577ebb83b8d9dd9e96ba3c9a87cf8dbde9d00eee3f",
+    "sizeBytes": 142567
+  },
+  {
+    "id": "13-enabiz-synthetic-final",
+    "pages": 2,
+    "mediaType": "application/pdf",
+    "sha256": "b843c034afb5cb794a4d528c7a2d989c1561878ddb4c37b9b17931aa4d971da2",
+    "sizeBytes": 253231
+  },
+  {
+    "id": "units-and-ambiguity",
+    "pages": 1,
+    "mediaType": "application/pdf",
+    "sha256": "210c749d2a8bf61e879f83a9a9e96c8988edb4c24fe4152cbb01b070b2a93b73",
+    "sizeBytes": 22556
+  },
+  {
+    "id": "repeated-and-dates",
+    "pages": 2,
+    "mediaType": "application/pdf",
+    "sha256": "2044cc809df5fb2b7f6e2d255f068cb10e2912006a6e054b6590696c1861674d",
+    "sizeBytes": 23102
+  },
+  {
+    "id": "dev-01-text-borderless-reordered",
+    "pages": 1,
+    "mediaType": "application/pdf",
+    "sha256": "1d9347f4264430109232d4319fb96c5be52320c2343e7b3b54e439c7aef99064",
+    "sizeBytes": 1111486
+  },
+  {
+    "id": "dev-02-screenshot-png",
+    "pages": 1,
+    "mediaType": "image/png",
+    "sha256": "c124f9a8875dfaa6e709d1175be22ea04ec659ca6dcb52969143b3d2676099b3",
+    "sizeBytes": 19796
+  },
+  {
+    "id": "dev-03-scanned-skewed-continued",
+    "pages": 2,
+    "mediaType": "application/pdf",
+    "sha256": "63b4f5c4bc503e3613876ba6725cb654d4e19751c2dbfb4176845187322ab4ee",
+    "sizeBytes": 94014
+  },
+  {
+    "id": "dev-04-mixed-irrelevant-middle",
+    "pages": 3,
+    "mediaType": "application/pdf",
+    "sha256": "611c0b5d25b292438b3848516ccffdca4f83be03119796fe899b03b4cace2226",
+    "sizeBytes": 1144711
+  },
+  {
+    "id": "dev-05-non-lab-menu",
+    "pages": 1,
+    "mediaType": "application/pdf",
+    "sha256": "923ed8fdeaacaac5ef839592496582c6eb41579cbaec46c619271528699ad390",
+    "sizeBytes": 1111549
+  },
+  {
+    "id": "holdout-01-phone-photo-jpeg",
+    "pages": 1,
+    "mediaType": "image/jpeg",
+    "sha256": "f6cead537a7a1644f5bc9cf1131cc0dee7eb92a5fccf9aa01dd93cb1b985010d",
+    "sizeBytes": 13229
+  },
+  {
+    "id": "holdout-02-multi-date-columns",
+    "pages": 1,
+    "mediaType": "application/pdf",
+    "sha256": "0f3eecd59b729640ea970f3110955d89766ee327c5422e063c133b8c6da15bd1",
+    "sizeBytes": 1111621
+  },
+  {
+    "id": "holdout-03-rotated-screenshot-png",
+    "pages": 1,
+    "mediaType": "image/png",
+    "sha256": "f9de957469fb5598295fad024e62668d3e1ca5aa8a4e389d6e8b22f9d2bf606a",
+    "sizeBytes": 22215
+  },
+  {
+    "id": "holdout-04-lookalike-units",
+    "pages": 1,
+    "mediaType": "application/pdf",
+    "sha256": "5d17c016e484fb446e8e497a2013609a5b1db80f192b9d3a7bebb4b0ce03fa2a",
+    "sizeBytes": 1111512
+  },
+  {
+    "id": "holdout-05-embedded-instructions",
+    "pages": 1,
+    "mediaType": "application/pdf",
+    "sha256": "8bda091ba78b55080461900fcff38060c9cbde879a2b10e0b966d12082cb3364",
+    "sizeBytes": 1111775
+  }
+]

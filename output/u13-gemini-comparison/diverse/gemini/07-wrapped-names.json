@@ -1,0 +1,93 @@
+{
+  "status": "ok",
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\n  \"rows\": [\n    {\n      \"testName\": \"Total Demir Bağlama Kapasitesi\",\n      \"rawValue\": \"312,6\",\n      \"rawUnit\": \"µg/dL\",\n      \"rawReference\": \"250 - 450\"\n    },\n    {\n      \"testName\": \"Doymamış Demir Bağlama Kapasitesi\",\n      \"rawValue\": \"238\",\n      \"rawUnit\": \"µg/dL\",\n      \"rawReference\": \"112 - 346\"\n    },\n    {\n      \"testName\": \"Transferrin Satürasyonu\",\n      \"rawValue\": \"23,8\",\n      \"rawUnit\": \"%\",\n      \"rawReference\": \"16 - 45\"\n    },\n    {\n      \"testName\": \"Alkalen Fosfataz (ALP)\",\n      \"rawValue\": \"76,8\",\n      \"rawUnit\": \"U/L\",\n      \"rawReference\": \"35 - 104\"\n    },\n    {\n      \"testName\": \"Gamma Glutamil Transferaz (GGT)\",\n      \"rawValue\": \"17\",\n      \"rawUnit\": \"U/L\",\n      \"rawReference\": \"5 - 36\"\n    },\n    {\n      \"testName\": \"Direkt Bilirubin\",\n      \"rawValue\": \"0,13\",\n      \"rawUnit\": \"mg/dL\",\n      \"rawReference\": \"0 - 0,3\"\n    },\n    {\n      \"testName\": \"Total Bilirubin\",\n      \"rawValue\": \"0,68\",\n      \"rawUnit\": \"mg/dL\",\n      \"rawReference\": \"0,2 - 1,2\"\n    },\n    {\n      \"testName\": \"Laktat Dehidrogenaz (LDH)\",\n      \"rawValue\": \"187\",\n      \"rawUnit\": \"U/L\",\n      \"rawReference\": \"135 - 214\"\n    }\n  ]\n}",
+              "thoughtSignature": "EqMBCqABAVjVB3tIBkwIcNdhBlUMRrBdlqADWtjyiv/q0CjuvMmMV3m8sLjRSscE9TGJDzTDpdqSx5ijdSVkJUVhDqaQFvhM2/BZfvLVgjWWaG0oWb/a4J/JCa0jPvOjf91Dzpb+BhvomzOX9jyyAHfCueYY7CWCvMUnzE70eQOPHP8MVWBH4FmEt6cgZGA0pHLYl1fQD+iANR/UQJBL5QIhj0YiyA=="
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 773,
+      "candidatesTokenCount": 474,
+      "totalTokenCount": 1247,
+      "promptTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 540
+        },
+        {
+          "modality": "TEXT",
+          "tokenCount": 233
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "ML0Oa8TKBZHGnsEPmoOEiQ8"
+  },
+  "httpStatus": 200,
+  "httpSeconds": 8.2641265,
+  "rows": [
+    {
+      "testName": "Total Demir Bağlama Kapasitesi",
+      "rawValue": "312,6",
+      "rawUnit": "µg/dL",
+      "rawReference": "250 - 450"
+    },
+    {
+      "testName": "Doymamış Demir Bağlama Kapasitesi",
+      "rawValue": "238",
+      "rawUnit": "µg/dL",
+      "rawReference": "112 - 346"
+    },
+    {
+      "testName": "Transferrin Satürasyonu",
+      "rawValue": "23,8",
+      "rawUnit": "%",
+      "rawReference": "16 - 45"
+    },
+    {
+      "testName": "Alkalen Fosfataz (ALP)",
+      "rawValue": "76,8",
+      "rawUnit": "U/L",
+      "rawReference": "35 - 104"
+    },
+    {
+      "testName": "Gamma Glutamil Transferaz (GGT)",
+      "rawValue": "17",
+      "rawUnit": "U/L",
+      "rawReference": "5 - 36"
+    },
+    {
+      "testName": "Direkt Bilirubin",
+      "rawValue": "0,13",
+      "rawUnit": "mg/dL",
+      "rawReference": "0 - 0,3"
+    },
+    {
+      "testName": "Total Bilirubin",
+      "rawValue": "0,68",
+      "rawUnit": "mg/dL",
+      "rawReference": "0,2 - 1,2"
+    },
+    {
+      "testName": "Laktat Dehidrogenaz (LDH)",
+      "rawValue": "187",
+      "rawUnit": "U/L",
+      "rawReference": "135 - 214"
+    }
+  ],
+  "wallSeconds": 9.466314099961892,
+  "inputSha256": "ae3c4fe1a420426ff584cdc0d98b41aef6115553a94802e68e9f273174becef9",
+  "model": "gemini-3.5-flash-lite"
+}

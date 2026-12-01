@@ -1,0 +1,105 @@
+{
+  "httpSeconds": 3.2215969,
+  "httpStatus": 200,
+  "status": "ok",
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\n  \"rows\": [\n    {\n      \"testName\": \"Glukoz (Açlık)\",\n      \"rawValue\": \"91,4\",\n      \"rawUnit\": \"mg/dL\",\n      \"rawReference\": \"74 - 106\"\n    },\n    {\n      \"testName\": \"Üre\",\n      \"rawValue\": \"28,7\",\n      \"rawUnit\": \"mg/dL\",\n      \"rawReference\": \"16 - 49\"\n    },\n    {\n      \"testName\": \"Kreatinin (Serum)\",\n      \"rawValue\": \"0,86\",\n      \"rawUnit\": \"mg/dL\",\n      \"rawReference\": \"0,55 - 1,10\"\n    },\n    {\n      \"testName\": \"Ürik Asit\",\n      \"rawValue\": \"5,23\",\n      \"rawUnit\": \"mg/dL\",\n      \"rawReference\": \"2,6 - 6,0\"\n    },\n    {\n      \"testName\": \"ALT (Alanin Aminotransferaz)\",\n      \"rawValue\": \"18\",\n      \"rawUnit\": \"U/L\",\n      \"rawReference\": \"0 - 35\"\n    },\n    {\n      \"testName\": \"AST (Aspartat Aminotransferaz)\",\n      \"rawValue\": \"22,6\",\n      \"rawUnit\": \"U/L\",\n      \"rawReference\": \"0 - 32\"\n    },\n    {\n      \"testName\": \"Sodyum\",\n      \"rawValue\": \"139\",\n      \"rawUnit\": \"mmol/L\",\n      \"rawReference\": \"136 - 145\"\n    },\n    {\n      \"testName\": \"Potasyum\",\n      \"rawValue\": \"4,31\",\n      \"rawUnit\": \"mmol/L\",\n      \"rawReference\": \"3,5 - 5,1\"\n    },\n    {\n      \"testName\": \"Kalsiyum\",\n      \"rawValue\": \"9,36\",\n      \"rawUnit\": \"mg/dL\",\n      \"rawReference\": \"8,6 - 10,2\"\n    },\n    {\n      \"testName\": \"Total Protein\",\n      \"rawValue\": \"70,4\",\n      \"rawUnit\": \"g/L\",\n      \"rawReference\": \"64 - 83\"\n    }\n  ]\n}",
+              "thoughtSignature": "EqMBCqABAVjVB3uGBKJLK3kZJDlsqDxeLggkKfo89W6cUpygEIsce0+uBaV9mnJgmIYNuwfjUiWXqXV/rU/pc9HZzgJ1FhBBVj9c+x74lhNsThIwTPd6RdJBjXZr4D4P2Zvd6RIrY7EE7yv6SxyMeo35rOD+CsSO3XJT2MNaILq9rVfNoEDqUm+35+mvVxABFmwhRiOGh3qGJFyHKSvhmmHNhBLQbg=="
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 773,
+      "candidatesTokenCount": 566,
+      "totalTokenCount": 1339,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 233
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 540
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "-LwOa97MBv-ivdIP-OnbiAo"
+  },
+  "rows": [
+    {
+      "testName": "Glukoz (Açlık)",
+      "rawValue": "91,4",
+      "rawUnit": "mg/dL",
+      "rawReference": "74 - 106"
+    },
+    {
+      "testName": "Üre",
+      "rawValue": "28,7",
+      "rawUnit": "mg/dL",
+      "rawReference": "16 - 49"
+    },
+    {
+      "testName": "Kreatinin (Serum)",
+      "rawValue": "0,86",
+      "rawUnit": "mg/dL",
+      "rawReference": "0,55 - 1,10"
+    },
+    {
+      "testName": "Ürik Asit",
+      "rawValue": "5,23",
+      "rawUnit": "mg/dL",
+      "rawReference": "2,6 - 6,0"
+    },
+    {
+      "testName": "ALT (Alanin Aminotransferaz)",
+      "rawValue": "18",
+      "rawUnit": "U/L",
+      "rawReference": "0 - 35"
+    },
+    {
+      "testName": "AST (Aspartat Aminotransferaz)",
+      "rawValue": "22,6",
+      "rawUnit": "U/L",
+      "rawReference": "0 - 32"
+    },
+    {
+      "testName": "Sodyum",
+      "rawValue": "139",
+      "rawUnit": "mmol/L",
+      "rawReference": "136 - 145"
+    },
+    {
+      "testName": "Potasyum",
+      "rawValue": "4,31",
+      "rawUnit": "mmol/L",
+      "rawReference": "3,5 - 5,1"
+    },
+    {
+      "testName": "Kalsiyum",
+      "rawValue": "9,36",
+      "rawUnit": "mg/dL",
+      "rawReference": "8,6 - 10,2"
+    },
+    {
+      "testName": "Total Protein",
+      "rawValue": "70,4",
+      "rawUnit": "g/L",
+      "rawReference": "64 - 83"
+    }
+  ],
+  "wallSeconds": 4.230431700008921,
+  "inputSha256": "6ed7a30dbd68ae5ae7831f8de047afa8f6a9708a0a88a9ac9fe1286f6e301a92",
+  "model": "gemini-3.5-flash-lite"
+}

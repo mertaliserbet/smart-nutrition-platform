@@ -1,0 +1,4 @@
+*.pdf binary
+layouts/*.pdf binary
+layouts/*.png binary
+layouts/*.jpg binary

@@ -12,7 +12,7 @@ import { LabReportEditor } from './LabReportEditor'
 import { LabReportInsights } from './LabReportInsights'
 
 const errors: Record<NonNullable<LabProcessingResponse['errorCode']>, string> = {
-  unsupported_document_layout: 'Belge düzeninden kullanılabilir sonuç çıkarılamadı.', invalid_document: 'Belge işlenemedi.', ocr_unavailable: 'Yerel çıkarım servisi kullanılamıyor.',
+  unsupported_document_layout: 'Belge düzeninden kullanılabilir sonuç çıkarılamadı.', invalid_document: 'Belge işlenemedi.', ocr_unavailable: 'Çıkarım servisi şu anda kullanılamıyor.',
   processing_timeout: 'Çıkarım işlemi süre sınırına ulaştı.', conflict: 'Giriş sürümü veya belge değişti; çıktı uygulanmadı.', internal_error: 'Çıkarım tamamlanamadı.',
 }
 export function LabReportDetails({ clientId, reportId }: { clientId: string; reportId: string }) {
@@ -69,9 +69,14 @@ export function LabReportDetails({ clientId, reportId }: { clientId: string; rep
     } catch (error) {
       if (signal.aborted) return
       if (scope.onFailure(error)) return
+      // 422/429 are definite refusals: no job was created, so they are not an unknown outcome.
       setNotice(error instanceof WebSessionError && error.status === 409
         ? 'Başlatma sırasında rapor sürümü veya belge durumu değişti. Otomatik tekrar gönderilmedi; güncel içerik yeniden okunuyor.'
-        : 'Başlatma isteğinin sonucu doğrulanamadı. İstek tekrar gönderilmedi. Güncel durumu kontrol edin; gerekiyorsa aşağıdaki düğmeyle açıkça yeniden başlatın.')
+        : error instanceof WebSessionError && error.status === 422
+          ? 'Bu belge otomatik çıkarım koşullarını karşılamıyor (ör. otomatik çıkarımın dosya boyutu veya sayfa sınırı). İş başlatılmadı; sonuçları belgeyle karşılaştırarak manuel girebilirsiniz.'
+          : error instanceof WebSessionError && error.status === 429
+            ? 'Otomatik çıkarım kotası doldu veya çok fazla istek yapıldı. İş başlatılmadı; daha sonra yeniden deneyin.'
+            : 'Başlatma isteğinin sonucu doğrulanamadı. İstek tekrar gönderilmedi. Güncel durumu kontrol edin; gerekiyorsa aşağıdaki düğmeyle açıkça yeniden başlatın.')
       setSource(undefined); state.refresh()
     } finally { if (operation.current === controller) operation.current = null; if (!signal.aborted) setSending(false) }
   }

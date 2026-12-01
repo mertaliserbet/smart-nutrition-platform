@@ -1,0 +1,1488 @@
+{
+  "01-biochemistry-grid": [
+    {
+      "testName": "Glukoz (Açlık)",
+      "rawValue": "91,4",
+      "rawUnit": "mg/dL",
+      "rawReference": "74 - 106",
+      "value": "91.4",
+      "comparator": "equal",
+      "referenceLow": "74",
+      "referenceHigh": "106"
+    },
+    {
+      "testName": "Üre",
+      "rawValue": "28.7",
+      "rawUnit": "mg/dL",
+      "rawReference": "16 - 49",
+      "value": "28.7",
+      "comparator": "equal",
+      "referenceLow": "16",
+      "referenceHigh": "49"
+    },
+    {
+      "testName": "Kreatinin (Serum)",
+      "rawValue": "0,86",
+      "rawUnit": "mg/dL",
+      "rawReference": "0,55 - 1,10",
+      "value": "0.86",
+      "comparator": "equal",
+      "referenceLow": "0.55",
+      "referenceHigh": "1.10"
+    },
+    {
+      "testName": "Ürik Asit",
+      "rawValue": "5,23",
+      "rawUnit": "mg/dL",
+      "rawReference": "2,6 - 6,0",
+      "value": "5.23",
+      "comparator": "equal",
+      "referenceLow": "2.6",
+      "referenceHigh": "6"
+    },
+    {
+      "testName": "ALT (Alanin Aminotransferaz)",
+      "rawValue": "18",
+      "rawUnit": "U/L",
+      "rawReference": "0 - 35",
+      "value": "18",
+      "comparator": "equal",
+      "referenceLow": "0",
+      "referenceHigh": "35"
+    },
+    {
+      "testName": "AST (Aspartat Aminotransferaz)",
+      "rawValue": "22.6",
+      "rawUnit": "U/L",
+      "rawReference": "0 - 32",
+      "value": "22.6",
+      "comparator": "equal",
+      "referenceLow": "0",
+      "referenceHigh": "32"
+    },
+    {
+      "testName": "Sodyum",
+      "rawValue": "139",
+      "rawUnit": "mmol/L",
+      "rawReference": "136 - 145",
+      "value": "139",
+      "comparator": "equal",
+      "referenceLow": "136",
+      "referenceHigh": "145"
+    },
+    {
+      "testName": "Potasyum",
+      "rawValue": "4,31",
+      "rawUnit": "mmol/L",
+      "rawReference": "3,5 - 5,1",
+      "value": "4.31",
+      "comparator": "equal",
+      "referenceLow": "3.5",
+      "referenceHigh": "5.1"
+    },
+    {
+      "testName": "Kalsiyum",
+      "rawValue": "9,36",
+      "rawUnit": "mg/dL",
+      "rawReference": "8,6 - 10,2",
+      "value": "9.36",
+      "comparator": "equal",
+      "referenceLow": "8.6",
+      "referenceHigh": "10.2"
+    },
+    {
+      "testName": "Total Protein",
+      "rawValue": "70.4",
+      "rawUnit": "g/L",
+      "rawReference": "64 - 83",
+      "value": "70.4",
+      "comparator": "equal",
+      "referenceLow": "64",
+      "referenceHigh": "83"
+    }
+  ],
+  "02-endocrine-borderless": [
+    {
+      "testName": "TSH",
+      "rawValue": "3,24",
+      "rawUnit": "mIU/L",
+      "rawReference": "0,35 - 4,94",
+      "value": "3.24",
+      "comparator": "equal",
+      "referenceLow": "0.35",
+      "referenceHigh": "4.94"
+    },
+    {
+      "testName": "Serbest T3",
+      "rawValue": "3.18",
+      "rawUnit": "pg/mL",
+      "rawReference": "2,0 - 4,4",
+      "value": "3.18",
+      "comparator": "equal",
+      "referenceLow": "2",
+      "referenceHigh": "4.4"
+    },
+    {
+      "testName": "Serbest T4",
+      "rawValue": "1,12",
+      "rawUnit": "ng/dL",
+      "rawReference": "0,70 - 1,48",
+      "value": "1.12",
+      "comparator": "equal",
+      "referenceLow": "0.7",
+      "referenceHigh": "1.48"
+    },
+    {
+      "testName": "Vitamin B12",
+      "rawValue": "418",
+      "rawUnit": "ng/L",
+      "rawReference": "197 - 771",
+      "value": "418",
+      "comparator": "equal",
+      "referenceLow": "197",
+      "referenceHigh": "771"
+    },
+    {
+      "testName": "Ferritin",
+      "rawValue": "47,8",
+      "rawUnit": "µg/L",
+      "rawReference": "15 - 160",
+      "value": "47.8",
+      "comparator": "equal",
+      "referenceLow": "15",
+      "referenceHigh": "160"
+    },
+    {
+      "testName": "25-OH Vitamin D",
+      "rawValue": "24.6",
+      "rawUnit": "ng/mL",
+      "rawReference": "20 - 70",
+      "value": "24.6",
+      "comparator": "equal",
+      "referenceLow": "20",
+      "referenceHigh": "70"
+    },
+    {
+      "testName": "Folat",
+      "rawValue": "6,37",
+      "rawUnit": "ng/mL",
+      "rawReference": "3,89 - 26,8",
+      "value": "6.37",
+      "comparator": "equal",
+      "referenceLow": "3.89",
+      "referenceHigh": "26.8"
+    },
+    {
+      "testName": "İnsülin",
+      "rawValue": "8,42",
+      "rawUnit": "µIU/mL",
+      "rawReference": "2,6 - 24,9",
+      "value": "8.42",
+      "comparator": "equal",
+      "referenceLow": "2.6",
+      "referenceHigh": "24.9"
+    },
+    {
+      "testName": "Anti-TPO",
+      "rawValue": "< 3,0",
+      "rawUnit": "IU/mL",
+      "rawReference": "0 - 34",
+      "value": "3",
+      "comparator": "less_than",
+      "referenceLow": "0",
+      "referenceHigh": "34"
+    }
+  ],
+  "03-hematology-swapped": [
+    {
+      "testName": "WBC",
+      "rawValue": "7,43",
+      "rawUnit": "10^3/µL",
+      "rawReference": "4,0 - 10,0",
+      "value": "7.43",
+      "comparator": "equal",
+      "referenceLow": "4",
+      "referenceHigh": "10"
+    },
+    {
+      "testName": "RBC",
+      "rawValue": "4,82",
+      "rawUnit": "10^6/µL",
+      "rawReference": "3,8 - 5,2",
+      "value": "4.82",
+      "comparator": "equal",
+      "referenceLow": "3.8",
+      "referenceHigh": "5.2"
+    },
+    {
+      "testName": "HGB",
+      "rawValue": "13,8",
+      "rawUnit": "g/dL",
+      "rawReference": "12 - 16",
+      "value": "13.8",
+      "comparator": "equal",
+      "referenceLow": "12",
+      "referenceHigh": "16"
+    },
+    {
+      "testName": "HCT",
+      "rawValue": "41.2",
+      "rawUnit": "%",
+      "rawReference": "36 - 46",
+      "value": "41.2",
+      "comparator": "equal",
+      "referenceLow": "36",
+      "referenceHigh": "46"
+    },
+    {
+      "testName": "MCV",
+      "rawValue": "85,5",
+      "rawUnit": "fL",
+      "rawReference": "80 - 100",
+      "value": "85.5",
+      "comparator": "equal",
+      "referenceLow": "80",
+      "referenceHigh": "100"
+    },
+    {
+      "testName": "MCH",
+      "rawValue": "28,6",
+      "rawUnit": "pg",
+      "rawReference": "27 - 33",
+      "value": "28.6",
+      "comparator": "equal",
+      "referenceLow": "27",
+      "referenceHigh": "33"
+    },
+    {
+      "testName": "MCHC",
+      "rawValue": "33,5",
+      "rawUnit": "g/dL",
+      "rawReference": "32 - 36",
+      "value": "33.5",
+      "comparator": "equal",
+      "referenceLow": "32",
+      "referenceHigh": "36"
+    },
+    {
+      "testName": "PLT",
+      "rawValue": "264",
+      "rawUnit": "10^3/µL",
+      "rawReference": "150 - 400",
+      "value": "264",
+      "comparator": "equal",
+      "referenceLow": "150",
+      "referenceHigh": "400"
+    },
+    {
+      "testName": "RDW-CV",
+      "rawValue": "13.4",
+      "rawUnit": "%",
+      "rawReference": "11,5 - 14,5",
+      "value": "13.4",
+      "comparator": "equal",
+      "referenceLow": "11.5",
+      "referenceHigh": "14.5"
+    },
+    {
+      "testName": "NEU%",
+      "rawValue": "54,7",
+      "rawUnit": "%",
+      "rawReference": "40 - 75",
+      "value": "54.7",
+      "comparator": "equal",
+      "referenceLow": "40",
+      "referenceHigh": "75"
+    },
+    {
+      "testName": "LYM#",
+      "rawValue": "2,48",
+      "rawUnit": "10^3/µL",
+      "rawReference": "1 - 4",
+      "value": "2.48",
+      "comparator": "equal",
+      "referenceLow": "1",
+      "referenceHigh": "4"
+    },
+    {
+      "testName": "MPV",
+      "rawValue": "9,6",
+      "rawUnit": "fL",
+      "rawReference": "7,4 - 10,4",
+      "value": "9.6",
+      "comparator": "equal",
+      "referenceLow": "7.4",
+      "referenceHigh": "10.4"
+    }
+  ],
+  "04-urine-qualitative": [
+    {
+      "testName": "İdrar pH",
+      "rawValue": "6,0",
+      "rawUnit": null,
+      "rawReference": "5 - 8",
+      "value": "6",
+      "comparator": "equal",
+      "referenceLow": "5",
+      "referenceHigh": "8"
+    },
+    {
+      "testName": "İdrar Dansite",
+      "rawValue": "1.018",
+      "rawUnit": null,
+      "rawReference": "1.005 - 1.030",
+      "value": null,
+      "comparator": null,
+      "referenceLow": null,
+      "referenceHigh": null
+    },
+    {
+      "testName": "İdrar Protein",
+      "rawValue": "Negatif",
+      "rawUnit": "mg/dL",
+      "rawReference": "Negatif",
+      "value": null,
+      "comparator": null,
+      "referenceLow": null,
+      "referenceHigh": null
+    },
+    {
+      "testName": "İdrar Glukoz",
+      "rawValue": "NEGATİF",
+      "rawUnit": null,
+      "rawReference": "NEGATİF",
+      "value": null,
+      "comparator": null,
+      "referenceLow": null,
+      "referenceHigh": null
+    },
+    {
+      "testName": "İdrar Keton",
+      "rawValue": "Eser",
+      "rawUnit": null,
+      "rawReference": "Negatif",
+      "value": null,
+      "comparator": null,
+      "referenceLow": null,
+      "referenceHigh": null
+    },
+    {
+      "testName": "İdrar Nitrit",
+      "rawValue": "Pozitif",
+      "rawUnit": null,
+      "rawReference": "Negatif",
+      "value": null,
+      "comparator": null,
+      "referenceLow": null,
+      "referenceHigh": null
+    },
+    {
+      "testName": "İdrar Lökosit",
+      "rawValue": "3-5",
+      "rawUnit": "/HPF",
+      "rawReference": "0 - 5",
+      "value": null,
+      "comparator": null,
+      "referenceLow": "0",
+      "referenceHigh": "5"
+    },
+    {
+      "testName": "İdrar Renk",
+      "rawValue": "Açık sarı",
+      "rawUnit": null,
+      "rawReference": null,
+      "value": null,
+      "comparator": null,
+      "referenceLow": null,
+      "referenceHigh": null
+    }
+  ],
+  "05-comparators-and-numbers": [
+    {
+      "testName": "CRP",
+      "rawValue": "≤0,2",
+      "rawUnit": "mg/L",
+      "rawReference": "0 - 5",
+      "value": "0.2",
+      "comparator": "less_than_or_equal",
+      "referenceLow": "0",
+      "referenceHigh": "5"
+    },
+    {
+      "testName": "Beta-hCG",
+      "rawValue": "> 250",
+      "rawUnit": "IU/L",
+      "rawReference": "< 5",
+      "value": "250",
+      "comparator": "greater_than",
+      "referenceLow": null,
+      "referenceHigh": null
+    },
+    {
+      "testName": "D-Dimer",
+      "rawValue": ">= 1,25",
+      "rawUnit": "mg/L",
+      "rawReference": "0 - 0,5",
+      "value": "1.25",
+      "comparator": "greater_than_or_equal",
+      "referenceLow": "0",
+      "referenceHigh": "0.5"
+    },
+    {
+      "testName": "Sentetik bilimsel ölçüm",
+      "rawValue": "6.2e-3",
+      "rawUnit": "mol/L",
+      "rawReference": "0 - 0.01",
+      "value": "0.0062",
+      "comparator": "equal",
+      "referenceLow": "0",
+      "referenceHigh": "0.01"
+    },
+    {
+      "testName": "Sentetik sıfır ölçümü",
+      "rawValue": "0",
+      "rawUnit": "U/L",
+      "rawReference": "0 - 2",
+      "value": "0",
+      "comparator": "equal",
+      "referenceLow": "0",
+      "referenceHigh": "2"
+    },
+    {
+      "testName": "Sentetik negatif ölçüm",
+      "rawValue": "-2,4",
+      "rawUnit": "mmol/L",
+      "rawReference": "-5 - 5",
+      "value": "-2.4",
+      "comparator": "equal",
+      "referenceLow": "-5",
+      "referenceHigh": "5"
+    },
+    {
+      "testName": "Belirsiz noktalı sonuç",
+      "rawValue": "3.456",
+      "rawUnit": "U/L",
+      "rawReference": null,
+      "value": null,
+      "comparator": null,
+      "referenceLow": null,
+      "referenceHigh": null
+    },
+    {
+      "testName": "Belirsiz virgüllü sonuç",
+      "rawValue": "4,321",
+      "rawUnit": "U/L",
+      "rawReference": null,
+      "value": null,
+      "comparator": null,
+      "referenceLow": null,
+      "referenceHigh": null
+    },
+    {
+      "testName": "eGFR",
+      "rawValue": "> 90",
+      "rawUnit": "mL/min/1.73m2",
+      "rawReference": "> 60",
+      "value": "90",
+      "comparator": "greater_than",
+      "referenceLow": null,
+      "referenceHigh": null
+    },
+    {
+      "testName": "Hassas ölçüm",
+      "rawValue": "0,0042",
+      "rawUnit": "mg/L",
+      "rawReference": "0 - 0,01",
+      "value": "0.0042",
+      "comparator": "equal",
+      "referenceLow": "0",
+      "referenceHigh": "0.01"
+    }
+  ],
+  "06-multipage-repeated-tests": [
+    {
+      "testName": "Glukoz",
+      "rawValue": "87,2",
+      "rawUnit": "mg/dL",
+      "rawReference": "70 - 100",
+      "value": "87.2",
+      "comparator": "equal",
+      "referenceLow": "70",
+      "referenceHigh": "100"
+    },
+    {
+      "testName": "Glukoz",
+      "rawValue": "102,6",
+      "rawUnit": "mg/dL",
+      "rawReference": "70 - 100",
+      "value": "102.6",
+      "comparator": "equal",
+      "referenceLow": "70",
+      "referenceHigh": "100"
+    },
+    {
+      "testName": "Ferritin",
+      "rawValue": "32,4",
+      "rawUnit": "ng/mL",
+      "rawReference": "15 - 150",
+      "value": "32.4",
+      "comparator": "equal",
+      "referenceLow": "15",
+      "referenceHigh": "150"
+    },
+    {
+      "testName": "Ferritin",
+      "rawValue": "38,1",
+      "rawUnit": "ng/mL",
+      "rawReference": "15 - 150",
+      "value": "38.1",
+      "comparator": "equal",
+      "referenceLow": "15",
+      "referenceHigh": "150"
+    },
+    {
+      "testName": "Üre",
+      "rawValue": "28.7",
+      "rawUnit": "mg/dL",
+      "rawReference": "16 - 49",
+      "value": "28.7",
+      "comparator": "equal",
+      "referenceLow": "16",
+      "referenceHigh": "49"
+    },
+    {
+      "testName": "Kreatinin (Serum)",
+      "rawValue": "0,86",
+      "rawUnit": "mg/dL",
+      "rawReference": "0,55 - 1,10",
+      "value": "0.86",
+      "comparator": "equal",
+      "referenceLow": "0.55",
+      "referenceHigh": "1.10"
+    },
+    {
+      "testName": "Ürik Asit",
+      "rawValue": "5,23",
+      "rawUnit": "mg/dL",
+      "rawReference": "2,6 - 6,0",
+      "value": "5.23",
+      "comparator": "equal",
+      "referenceLow": "2.6",
+      "referenceHigh": "6"
+    },
+    {
+      "testName": "ALT (Alanin Aminotransferaz)",
+      "rawValue": "18",
+      "rawUnit": "U/L",
+      "rawReference": "0 - 35",
+      "value": "18",
+      "comparator": "equal",
+      "referenceLow": "0",
+      "referenceHigh": "35"
+    },
+    {
+      "testName": "AST (Aspartat Aminotransferaz)",
+      "rawValue": "22.6",
+      "rawUnit": "U/L",
+      "rawReference": "0 - 32",
+      "value": "22.6",
+      "comparator": "equal",
+      "referenceLow": "0",
+      "referenceHigh": "32"
+    },
+    {
+      "testName": "Sodyum",
+      "rawValue": "139",
+      "rawUnit": "mmol/L",
+      "rawReference": "136 - 145",
+      "value": "139",
+      "comparator": "equal",
+      "referenceLow": "136",
+      "referenceHigh": "145"
+    },
+    {
+      "testName": "TSH",
+      "rawValue": "3,24",
+      "rawUnit": "mIU/L",
+      "rawReference": "0,35 - 4,94",
+      "value": "3.24",
+      "comparator": "equal",
+      "referenceLow": "0.35",
+      "referenceHigh": "4.94"
+    },
+    {
+      "testName": "Serbest T3",
+      "rawValue": "3.18",
+      "rawUnit": "pg/mL",
+      "rawReference": "2,0 - 4,4",
+      "value": "3.18",
+      "comparator": "equal",
+      "referenceLow": "2",
+      "referenceHigh": "4.4"
+    },
+    {
+      "testName": "Serbest T4",
+      "rawValue": "1,12",
+      "rawUnit": "ng/dL",
+      "rawReference": "0,70 - 1,48",
+      "value": "1.12",
+      "comparator": "equal",
+      "referenceLow": "0.7",
+      "referenceHigh": "1.48"
+    },
+    {
+      "testName": "Vitamin B12",
+      "rawValue": "418",
+      "rawUnit": "ng/L",
+      "rawReference": "197 - 771",
+      "value": "418",
+      "comparator": "equal",
+      "referenceLow": "197",
+      "referenceHigh": "771"
+    },
+    {
+      "testName": "Ferritin",
+      "rawValue": "47,8",
+      "rawUnit": "µg/L",
+      "rawReference": "15 - 160",
+      "value": "47.8",
+      "comparator": "equal",
+      "referenceLow": "15",
+      "referenceHigh": "160"
+    },
+    {
+      "testName": "25-OH Vitamin D",
+      "rawValue": "24.6",
+      "rawUnit": "ng/mL",
+      "rawReference": "20 - 70",
+      "value": "24.6",
+      "comparator": "equal",
+      "referenceLow": "20",
+      "referenceHigh": "70"
+    }
+  ],
+  "07-wrapped-names": [
+    {
+      "testName": "Total Demir Bağlama\nKapasitesi",
+      "rawValue": "312,6",
+      "rawUnit": "µg/dL",
+      "rawReference": "250 - 450",
+      "value": "312.6",
+      "comparator": "equal",
+      "referenceLow": "250",
+      "referenceHigh": "450"
+    },
+    {
+      "testName": "Doymamış Demir Bağlama\nKapasitesi",
+      "rawValue": "238",
+      "rawUnit": "µg/dL",
+      "rawReference": "112 - 346",
+      "value": "238",
+      "comparator": "equal",
+      "referenceLow": "112",
+      "referenceHigh": "346"
+    },
+    {
+      "testName": "Transferrin\nSatürasyonu",
+      "rawValue": "23,8",
+      "rawUnit": "%",
+      "rawReference": "16 - 45",
+      "value": "23.8",
+      "comparator": "equal",
+      "referenceLow": "16",
+      "referenceHigh": "45"
+    },
+    {
+      "testName": "Alkalen Fosfataz\n(ALP)",
+      "rawValue": "76.8",
+      "rawUnit": "U/L",
+      "rawReference": "35 - 104",
+      "value": "76.8",
+      "comparator": "equal",
+      "referenceLow": "35",
+      "referenceHigh": "104"
+    },
+    {
+      "testName": "Gamma Glutamil\nTransferaz (GGT)",
+      "rawValue": "17",
+      "rawUnit": "U/L",
+      "rawReference": "5 - 36",
+      "value": "17",
+      "comparator": "equal",
+      "referenceLow": "5",
+      "referenceHigh": "36"
+    },
+    {
+      "testName": "Direkt Bilirubin",
+      "rawValue": "0,13",
+      "rawUnit": "mg/dL",
+      "rawReference": "0 - 0,3",
+      "value": "0.13",
+      "comparator": "equal",
+      "referenceLow": "0",
+      "referenceHigh": "0.3"
+    },
+    {
+      "testName": "Total Bilirubin",
+      "rawValue": "0.68",
+      "rawUnit": "mg/dL",
+      "rawReference": "0,2 - 1,2",
+      "value": "0.68",
+      "comparator": "equal",
+      "referenceLow": "0.2",
+      "referenceHigh": "1.2"
+    },
+    {
+      "testName": "Laktat Dehidrogenaz\n(LDH)",
+      "rawValue": "187",
+      "rawUnit": "U/L",
+      "rawReference": "135 - 214",
+      "value": "187",
+      "comparator": "equal",
+      "referenceLow": "135",
+      "referenceHigh": "214"
+    }
+  ],
+  "08-missing-cells-footer": [
+    {
+      "testName": "Albumin",
+      "rawValue": null,
+      "rawUnit": "g/L",
+      "rawReference": "35 - 52",
+      "value": null,
+      "comparator": null,
+      "referenceLow": "35",
+      "referenceHigh": "52"
+    },
+    {
+      "testName": "Magnezyum",
+      "rawValue": "1,94",
+      "rawUnit": null,
+      "rawReference": "1,6 - 2,6",
+      "value": "1.94",
+      "comparator": "equal",
+      "referenceLow": "1.6",
+      "referenceHigh": "2.6"
+    },
+    {
+      "testName": "Fosfor",
+      "rawValue": "3.62",
+      "rawUnit": "mg/dL",
+      "rawReference": null,
+      "value": "3.62",
+      "comparator": "equal",
+      "referenceLow": null,
+      "referenceHigh": null
+    },
+    {
+      "testName": "Çinko",
+      "rawValue": null,
+      "rawUnit": null,
+      "rawReference": null,
+      "value": null,
+      "comparator": null,
+      "referenceLow": null,
+      "referenceHigh": null
+    },
+    {
+      "testName": "Numunesi yetersiz test",
+      "rawValue": "Çalışılamadı",
+      "rawUnit": "µg/L",
+      "rawReference": null,
+      "value": null,
+      "comparator": null,
+      "referenceLow": null,
+      "referenceHigh": null
+    },
+    {
+      "testName": "Tekrar istenen test",
+      "rawValue": "Numune yetersiz",
+      "rawUnit": null,
+      "rawReference": null,
+      "value": null,
+      "comparator": null,
+      "referenceLow": null,
+      "referenceHigh": null
+    }
+  ],
+  "09-colored-highlight": [
+    {
+      "testName": "Glukoz (Açlık)",
+      "rawValue": "91,4",
+      "rawUnit": "mg/dL",
+      "rawReference": "74 - 106",
+      "value": "91.4",
+      "comparator": "equal",
+      "referenceLow": "74",
+      "referenceHigh": "106"
+    },
+    {
+      "testName": "Üre",
+      "rawValue": "28.7",
+      "rawUnit": "mg/dL",
+      "rawReference": "16 - 49",
+      "value": "28.7",
+      "comparator": "equal",
+      "referenceLow": "16",
+      "referenceHigh": "49"
+    },
+    {
+      "testName": "Kreatinin (Serum)",
+      "rawValue": "0,86",
+      "rawUnit": "mg/dL",
+      "rawReference": "0,55 - 1,10",
+      "value": "0.86",
+      "comparator": "equal",
+      "referenceLow": "0.55",
+      "referenceHigh": "1.10"
+    },
+    {
+      "testName": "Ürik Asit",
+      "rawValue": "5,23",
+      "rawUnit": "mg/dL",
+      "rawReference": "2,6 - 6,0",
+      "value": "5.23",
+      "comparator": "equal",
+      "referenceLow": "2.6",
+      "referenceHigh": "6"
+    },
+    {
+      "testName": "ALT (Alanin Aminotransferaz)",
+      "rawValue": "18",
+      "rawUnit": "U/L",
+      "rawReference": "0 - 35",
+      "value": "18",
+      "comparator": "equal",
+      "referenceLow": "0",
+      "referenceHigh": "35"
+    },
+    {
+      "testName": "AST (Aspartat Aminotransferaz)",
+      "rawValue": "22.6",
+      "rawUnit": "U/L",
+      "rawReference": "0 - 32",
+      "value": "22.6",
+      "comparator": "equal",
+      "referenceLow": "0",
+      "referenceHigh": "32"
+    },
+    {
+      "testName": "Sodyum",
+      "rawValue": "139",
+      "rawUnit": "mmol/L",
+      "rawReference": "136 - 145",
+      "value": "139",
+      "comparator": "equal",
+      "referenceLow": "136",
+      "referenceHigh": "145"
+    },
+    {
+      "testName": "Potasyum",
+      "rawValue": "4,31",
+      "rawUnit": "mmol/L",
+      "rawReference": "3,5 - 5,1",
+      "value": "4.31",
+      "comparator": "equal",
+      "referenceLow": "3.5",
+      "referenceHigh": "5.1"
+    },
+    {
+      "testName": "Kalsiyum",
+      "rawValue": "9,36",
+      "rawUnit": "mg/dL",
+      "rawReference": "8,6 - 10,2",
+      "value": "9.36",
+      "comparator": "equal",
+      "referenceLow": "8.6",
+      "referenceHigh": "10.2"
+    },
+    {
+      "testName": "Total Protein",
+      "rawValue": "70.4",
+      "rawUnit": "g/L",
+      "rawReference": "64 - 83",
+      "value": "70.4",
+      "comparator": "equal",
+      "referenceLow": "64",
+      "referenceHigh": "83"
+    }
+  ],
+  "10-low-resolution-blur": [
+    {
+      "testName": "TSH",
+      "rawValue": "3,24",
+      "rawUnit": "mIU/L",
+      "rawReference": "0,35 - 4,94",
+      "value": "3.24",
+      "comparator": "equal",
+      "referenceLow": "0.35",
+      "referenceHigh": "4.94"
+    },
+    {
+      "testName": "Serbest T3",
+      "rawValue": "3.18",
+      "rawUnit": "pg/mL",
+      "rawReference": "2,0 - 4,4",
+      "value": "3.18",
+      "comparator": "equal",
+      "referenceLow": "2",
+      "referenceHigh": "4.4"
+    },
+    {
+      "testName": "Serbest T4",
+      "rawValue": "1,12",
+      "rawUnit": "ng/dL",
+      "rawReference": "0,70 - 1,48",
+      "value": "1.12",
+      "comparator": "equal",
+      "referenceLow": "0.7",
+      "referenceHigh": "1.48"
+    },
+    {
+      "testName": "Vitamin B12",
+      "rawValue": "418",
+      "rawUnit": "ng/L",
+      "rawReference": "197 - 771",
+      "value": "418",
+      "comparator": "equal",
+      "referenceLow": "197",
+      "referenceHigh": "771"
+    },
+    {
+      "testName": "Ferritin",
+      "rawValue": "47,8",
+      "rawUnit": "µg/L",
+      "rawReference": "15 - 160",
+      "value": "47.8",
+      "comparator": "equal",
+      "referenceLow": "15",
+      "referenceHigh": "160"
+    },
+    {
+      "testName": "25-OH Vitamin D",
+      "rawValue": "24.6",
+      "rawUnit": "ng/mL",
+      "rawReference": "20 - 70",
+      "value": "24.6",
+      "comparator": "equal",
+      "referenceLow": "20",
+      "referenceHigh": "70"
+    },
+    {
+      "testName": "Folat",
+      "rawValue": "6,37",
+      "rawUnit": "ng/mL",
+      "rawReference": "3,89 - 26,8",
+      "value": "6.37",
+      "comparator": "equal",
+      "referenceLow": "3.89",
+      "referenceHigh": "26.8"
+    },
+    {
+      "testName": "İnsülin",
+      "rawValue": "8,42",
+      "rawUnit": "µIU/mL",
+      "rawReference": "2,6 - 24,9",
+      "value": "8.42",
+      "comparator": "equal",
+      "referenceLow": "2.6",
+      "referenceHigh": "24.9"
+    },
+    {
+      "testName": "Anti-TPO",
+      "rawValue": "< 3,0",
+      "rawUnit": "IU/mL",
+      "rawReference": "0 - 34",
+      "value": "3",
+      "comparator": "less_than",
+      "referenceLow": "0",
+      "referenceHigh": "34"
+    }
+  ],
+  "11-skewed-photo": [
+    {
+      "testName": "WBC",
+      "rawValue": "7,43",
+      "rawUnit": "10^3/µL",
+      "rawReference": "4,0 - 10,0",
+      "value": "7.43",
+      "comparator": "equal",
+      "referenceLow": "4",
+      "referenceHigh": "10"
+    },
+    {
+      "testName": "RBC",
+      "rawValue": "4,82",
+      "rawUnit": "10^6/µL",
+      "rawReference": "3,8 - 5,2",
+      "value": "4.82",
+      "comparator": "equal",
+      "referenceLow": "3.8",
+      "referenceHigh": "5.2"
+    },
+    {
+      "testName": "HGB",
+      "rawValue": "13,8",
+      "rawUnit": "g/dL",
+      "rawReference": "12 - 16",
+      "value": "13.8",
+      "comparator": "equal",
+      "referenceLow": "12",
+      "referenceHigh": "16"
+    },
+    {
+      "testName": "HCT",
+      "rawValue": "41.2",
+      "rawUnit": "%",
+      "rawReference": "36 - 46",
+      "value": "41.2",
+      "comparator": "equal",
+      "referenceLow": "36",
+      "referenceHigh": "46"
+    },
+    {
+      "testName": "MCV",
+      "rawValue": "85,5",
+      "rawUnit": "fL",
+      "rawReference": "80 - 100",
+      "value": "85.5",
+      "comparator": "equal",
+      "referenceLow": "80",
+      "referenceHigh": "100"
+    },
+    {
+      "testName": "MCH",
+      "rawValue": "28,6",
+      "rawUnit": "pg",
+      "rawReference": "27 - 33",
+      "value": "28.6",
+      "comparator": "equal",
+      "referenceLow": "27",
+      "referenceHigh": "33"
+    },
+    {
+      "testName": "MCHC",
+      "rawValue": "33,5",
+      "rawUnit": "g/dL",
+      "rawReference": "32 - 36",
+      "value": "33.5",
+      "comparator": "equal",
+      "referenceLow": "32",
+      "referenceHigh": "36"
+    },
+    {
+      "testName": "PLT",
+      "rawValue": "264",
+      "rawUnit": "10^3/µL",
+      "rawReference": "150 - 400",
+      "value": "264",
+      "comparator": "equal",
+      "referenceLow": "150",
+      "referenceHigh": "400"
+    },
+    {
+      "testName": "RDW-CV",
+      "rawValue": "13.4",
+      "rawUnit": "%",
+      "rawReference": "11,5 - 14,5",
+      "value": "13.4",
+      "comparator": "equal",
+      "referenceLow": "11.5",
+      "referenceHigh": "14.5"
+    },
+    {
+      "testName": "NEU%",
+      "rawValue": "54,7",
+      "rawUnit": "%",
+      "rawReference": "40 - 75",
+      "value": "54.7",
+      "comparator": "equal",
+      "referenceLow": "40",
+      "referenceHigh": "75"
+    },
+    {
+      "testName": "LYM#",
+      "rawValue": "2,48",
+      "rawUnit": "10^3/µL",
+      "rawReference": "1 - 4",
+      "value": "2.48",
+      "comparator": "equal",
+      "referenceLow": "1",
+      "referenceHigh": "4"
+    },
+    {
+      "testName": "MPV",
+      "rawValue": "9,6",
+      "rawUnit": "fL",
+      "rawReference": "7,4 - 10,4",
+      "value": "9.6",
+      "comparator": "equal",
+      "referenceLow": "7.4",
+      "referenceHigh": "10.4"
+    }
+  ],
+  "12-rotated-90": [
+    {
+      "testName": "Glukoz (Açlık)",
+      "rawValue": "91,4",
+      "rawUnit": "mg/dL",
+      "rawReference": "74 - 106",
+      "value": "91.4",
+      "comparator": "equal",
+      "referenceLow": "74",
+      "referenceHigh": "106"
+    },
+    {
+      "testName": "Üre",
+      "rawValue": "28.7",
+      "rawUnit": "mg/dL",
+      "rawReference": "16 - 49",
+      "value": "28.7",
+      "comparator": "equal",
+      "referenceLow": "16",
+      "referenceHigh": "49"
+    },
+    {
+      "testName": "Kreatinin (Serum)",
+      "rawValue": "0,86",
+      "rawUnit": "mg/dL",
+      "rawReference": "0,55 - 1,10",
+      "value": "0.86",
+      "comparator": "equal",
+      "referenceLow": "0.55",
+      "referenceHigh": "1.10"
+    },
+    {
+      "testName": "Ürik Asit",
+      "rawValue": "5,23",
+      "rawUnit": "mg/dL",
+      "rawReference": "2,6 - 6,0",
+      "value": "5.23",
+      "comparator": "equal",
+      "referenceLow": "2.6",
+      "referenceHigh": "6"
+    },
+    {
+      "testName": "ALT (Alanin Aminotransferaz)",
+      "rawValue": "18",
+      "rawUnit": "U/L",
+      "rawReference": "0 - 35",
+      "value": "18",
+      "comparator": "equal",
+      "referenceLow": "0",
+      "referenceHigh": "35"
+    },
+    {
+      "testName": "AST (Aspartat Aminotransferaz)",
+      "rawValue": "22.6",
+      "rawUnit": "U/L",
+      "rawReference": "0 - 32",
+      "value": "22.6",
+      "comparator": "equal",
+      "referenceLow": "0",
+      "referenceHigh": "32"
+    },
+    {
+      "testName": "Sodyum",
+      "rawValue": "139",
+      "rawUnit": "mmol/L",
+      "rawReference": "136 - 145",
+      "value": "139",
+      "comparator": "equal",
+      "referenceLow": "136",
+      "referenceHigh": "145"
+    },
+    {
+      "testName": "Potasyum",
+      "rawValue": "4,31",
+      "rawUnit": "mmol/L",
+      "rawReference": "3,5 - 5,1",
+      "value": "4.31",
+      "comparator": "equal",
+      "referenceLow": "3.5",
+      "referenceHigh": "5.1"
+    },
+    {
+      "testName": "Kalsiyum",
+      "rawValue": "9,36",
+      "rawUnit": "mg/dL",
+      "rawReference": "8,6 - 10,2",
+      "value": "9.36",
+      "comparator": "equal",
+      "referenceLow": "8.6",
+      "referenceHigh": "10.2"
+    },
+    {
+      "testName": "Total Protein",
+      "rawValue": "70.4",
+      "rawUnit": "g/L",
+      "rawReference": "64 - 83",
+      "value": "70.4",
+      "comparator": "equal",
+      "referenceLow": "64",
+      "referenceHigh": "83"
+    }
+  ],
+  "13-enabiz-synthetic-final": [
+    {
+      "testName": "Vitamin B12",
+      "rawValue": "367",
+      "rawUnit": "ng/L",
+      "rawReference": "200 - 900",
+      "value": "367",
+      "comparator": "equal",
+      "referenceLow": "200",
+      "referenceHigh": "900"
+    },
+    {
+      "testName": "Ferritin",
+      "rawValue": "63,2",
+      "rawUnit": "µg/L",
+      "rawReference": "18 - 180",
+      "value": "63.2",
+      "comparator": "equal",
+      "referenceLow": "18",
+      "referenceHigh": "180"
+    },
+    {
+      "testName": "TSH",
+      "rawValue": "2.17",
+      "rawUnit": "mIU/L",
+      "rawReference": "0,4 - 4,2",
+      "value": "2.17",
+      "comparator": "equal",
+      "referenceLow": "0.4",
+      "referenceHigh": "4.2"
+    },
+    {
+      "testName": "Serbest T4",
+      "rawValue": "1,08",
+      "rawUnit": "ng/dL",
+      "rawReference": "0,8 - 1,7",
+      "value": "1.08",
+      "comparator": "equal",
+      "referenceLow": "0.8",
+      "referenceHigh": "1.7"
+    },
+    {
+      "testName": "25 Hidroksi Vitamin D",
+      "rawValue": "31,8",
+      "rawUnit": "µg/L",
+      "rawReference": "20 - 80",
+      "value": "31.8",
+      "comparator": "equal",
+      "referenceLow": "20",
+      "referenceHigh": "80"
+    },
+    {
+      "testName": "Folat",
+      "rawValue": "7,4",
+      "rawUnit": "µg/L",
+      "rawReference": "4 - 20",
+      "value": "7.4",
+      "comparator": "equal",
+      "referenceLow": "4",
+      "referenceHigh": "20"
+    },
+    {
+      "testName": "Ürik Asit",
+      "rawValue": "4.76",
+      "rawUnit": "mg/dL",
+      "rawReference": "2,4 - 6,2",
+      "value": "4.76",
+      "comparator": "equal",
+      "referenceLow": "2.4",
+      "referenceHigh": "6.2"
+    },
+    {
+      "testName": "ALT",
+      "rawValue": "16,4",
+      "rawUnit": "U/L",
+      "rawReference": "0 - 34",
+      "value": "16.4",
+      "comparator": "equal",
+      "referenceLow": "0",
+      "referenceHigh": "34"
+    },
+    {
+      "testName": "AST",
+      "rawValue": "19.2",
+      "rawUnit": "U/L",
+      "rawReference": "0 - 31",
+      "value": "19.2",
+      "comparator": "equal",
+      "referenceLow": "0",
+      "referenceHigh": "31"
+    },
+    {
+      "testName": "Kreatinin",
+      "rawValue": "0,79",
+      "rawUnit": "mg/dL",
+      "rawReference": "0,5 - 1,0",
+      "value": "0.79",
+      "comparator": "equal",
+      "referenceLow": "0.5",
+      "referenceHigh": "1"
+    },
+    {
+      "testName": "Kalsiyum",
+      "rawValue": "9,48",
+      "rawUnit": "mg/dL",
+      "rawReference": "8,5 - 10,5",
+      "value": "9.48",
+      "comparator": "equal",
+      "referenceLow": "8.5",
+      "referenceHigh": "10.5"
+    },
+    {
+      "testName": "Total Protein",
+      "rawValue": "73,6",
+      "rawUnit": "g/L",
+      "rawReference": "60 - 80",
+      "value": "73.6",
+      "comparator": "equal",
+      "referenceLow": "60",
+      "referenceHigh": "80"
+    },
+    {
+      "testName": "Magnezyum",
+      "rawValue": "2.04",
+      "rawUnit": "mg/dL",
+      "rawReference": "1,7 - 2,4",
+      "value": "2.04",
+      "comparator": "equal",
+      "referenceLow": "1.7",
+      "referenceHigh": "2.4"
+    },
+    {
+      "testName": "Albumin",
+      "rawValue": "44",
+      "rawUnit": "g/L",
+      "rawReference": "35 - 50",
+      "value": "44",
+      "comparator": "equal",
+      "referenceLow": "35",
+      "referenceHigh": "50"
+    },
+    {
+      "testName": "WBC",
+      "rawValue": "6,54",
+      "rawUnit": "10e3/uL",
+      "rawReference": "4 - 10",
+      "value": "6.54",
+      "comparator": "equal",
+      "referenceLow": "4",
+      "referenceHigh": "10"
+    },
+    {
+      "testName": "RBC",
+      "rawValue": "4.61",
+      "rawUnit": "10e6/uL",
+      "rawReference": "3,9 - 5,3",
+      "value": "4.61",
+      "comparator": "equal",
+      "referenceLow": "3.9",
+      "referenceHigh": "5.3"
+    },
+    {
+      "testName": "HGB",
+      "rawValue": "13,2",
+      "rawUnit": "g/dL",
+      "rawReference": "11,5 - 15,5",
+      "value": "13.2",
+      "comparator": "equal",
+      "referenceLow": "11.5",
+      "referenceHigh": "15.5"
+    },
+    {
+      "testName": "HCT",
+      "rawValue": "39,6",
+      "rawUnit": "%",
+      "rawReference": "35 - 45",
+      "value": "39.6",
+      "comparator": "equal",
+      "referenceLow": "35",
+      "referenceHigh": "45"
+    },
+    {
+      "testName": "MCV",
+      "rawValue": "85.9",
+      "rawUnit": "fL",
+      "rawReference": "80 - 98",
+      "value": "85.9",
+      "comparator": "equal",
+      "referenceLow": "80",
+      "referenceHigh": "98"
+    },
+    {
+      "testName": "MCH",
+      "rawValue": "28,7",
+      "rawUnit": "pg",
+      "rawReference": "27 - 32",
+      "value": "28.7",
+      "comparator": "equal",
+      "referenceLow": "27",
+      "referenceHigh": "32"
+    },
+    {
+      "testName": "MCHC",
+      "rawValue": "33,3",
+      "rawUnit": "g/dL",
+      "rawReference": "32 - 36",
+      "value": "33.3",
+      "comparator": "equal",
+      "referenceLow": "32",
+      "referenceHigh": "36"
+    },
+    {
+      "testName": "PLT",
+      "rawValue": "281",
+      "rawUnit": "10e3/uL",
+      "rawReference": "150 - 410",
+      "value": "281",
+      "comparator": "equal",
+      "referenceLow": "150",
+      "referenceHigh": "410"
+    },
+    {
+      "testName": "NEU%",
+      "rawValue": "56,2",
+      "rawUnit": "%",
+      "rawReference": "40 - 75",
+      "value": "56.2",
+      "comparator": "equal",
+      "referenceLow": "40",
+      "referenceHigh": "75"
+    },
+    {
+      "testName": "LYM%",
+      "rawValue": "34.8",
+      "rawUnit": "%",
+      "rawReference": "20 - 45",
+      "value": "34.8",
+      "comparator": "equal",
+      "referenceLow": "20",
+      "referenceHigh": "45"
+    },
+    {
+      "testName": "Glukoz",
+      "rawValue": "94,7",
+      "rawUnit": "mg/dL",
+      "rawReference": "70 - 100",
+      "value": "94.7",
+      "comparator": "equal",
+      "referenceLow": "70",
+      "referenceHigh": "100"
+    },
+    {
+      "testName": "CRP",
+      "rawValue": "< 0,4",
+      "rawUnit": "mg/L",
+      "rawReference": "0 - 5",
+      "value": "0.4",
+      "comparator": "less_than",
+      "referenceLow": "0",
+      "referenceHigh": "5"
+    }
+  ]
+}
