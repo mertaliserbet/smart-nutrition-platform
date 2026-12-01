@@ -35,12 +35,12 @@ public sealed class LabReportAccess(AppDbContext database, RelationshipAccessSer
         if (active && row.Status != RelationshipStatus.Active) throw new ResourceOperationException(409);
         return row;
     }
-    internal IQueryable<ConsentRecord> ValidConsents(Guid relationshipId, Guid userId)
+    internal IQueryable<ConsentRecord> ValidConsents(Guid relationshipId, Guid userId, bool manualCreation = false)
     {
-        var version = policy.Version; var hash = policy.Hash;
+        var version = policy.Version; var hash = policy.Hash; var legacyHash = policy.LegacyHash;
         return database.ConsentRecords.Where(x => policy.Available && x.RelationshipId == relationshipId && x.UserId == userId &&
             x.ConsentType == "lab_report_sharing" && x.Scope == "relationship" && x.Granted && x.WithdrawnAt == null &&
-            x.PolicyVersion == version && x.PolicyTextHash == hash);
+            (x.PolicyVersion == version && x.PolicyTextHash == hash || !manualCreation && x.PolicyVersion == LabConsentPolicy.LegacySyntheticVersion && x.PolicyTextHash == legacyHash));
     }
     internal async Task ValidateConsent(Guid id, Guid relationship, Guid user, CancellationToken token, bool current = true)
     {
@@ -51,10 +51,10 @@ public sealed class LabReportAccess(AppDbContext database, RelationshipAccessSer
         }
         else if (!await ValidConsents(relationship, user).AnyAsync(x => x.Id == id, token)) throw new ResourceOperationException(422);
     }
-    internal async Task RequireGrant(Guid relationship, Guid client, CancellationToken token)
+    internal async Task RequireGrant(Guid relationship, Guid client, CancellationToken token, bool manualCreation = false)
     {
         var user = await database.ClientProfiles.Where(x => x.Id == client).Select(x => x.UserId).SingleAsync(token);
-        var consentIds = ValidConsents(relationship, user).Select(x => x.Id);
+        var consentIds = ValidConsents(relationship, user, manualCreation).Select(x => x.Id);
         if (!await database.DataSharingPermissions.AnyAsync(x => x.RelationshipId == relationship && x.Category == "lab_reports" &&
             x.IsGranted && x.ConsentRecordId != null && consentIds.Contains(x.ConsentRecordId.Value), token)) throw new ResourceOperationException(403);
     }
@@ -95,9 +95,17 @@ public sealed class LabReportAccess(AppDbContext database, RelationshipAccessSer
     internal async Task<LabReport> LockExpertReport(ProfileIdentity actor, Guid id, CancellationToken token)
     {
         var candidate = await Report(actor, id, token);
+        await LockExpertClient(actor, candidate.ClientId, token);
+        await Report(actor, id, token);
+        return await database.LabReports.FromSqlInterpolated($"SELECT * FROM lab_reports WHERE id = {id} FOR UPDATE").SingleAsync(token);
+    }
+
+    internal async Task<Guid> LockExpertClient(ProfileIdentity actor, Guid clientId, CancellationToken token)
+    {
+        await ExpertRelationship(actor, clientId, token);
         if (actor.Role != UserRole.Dietitian || actor.DietitianId is null) throw new ResourceOperationException(403);
         await access.LockActorAsync(actor, token);
-        await access.LockClientAsync(candidate.ClientId, token);
+        await access.LockClientAsync(clientId, token);
         await database.DietitianProfiles.FromSqlInterpolated($"SELECT * FROM dietitian_profiles WHERE id = {actor.DietitianId.Value} FOR UPDATE").AsNoTracking().SingleAsync(token);
         if (_sessionId is { } sessionId)
         {
@@ -106,7 +114,6 @@ public sealed class LabReportAccess(AppDbContext database, RelationshipAccessSer
                 throw new ResourceOperationException(401);
         }
         else if (_credentialsVersion is null || !await database.Users.AnyAsync(x => x.Id == actor.UserId && x.CredentialsVersion == _credentialsVersion, token)) throw new ResourceOperationException(401);
-        await Report(actor, id, token);
-        return await database.LabReports.FromSqlInterpolated($"SELECT * FROM lab_reports WHERE id = {id} FOR UPDATE").SingleAsync(token);
+        return await ExpertRelationship(actor, clientId, token);
     }
 }

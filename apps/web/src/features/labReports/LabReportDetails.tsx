@@ -8,6 +8,8 @@ import { LabResultTable } from './LabResultTable'
 import { documentLabels, labDate, processingLabels, verificationLabels } from './labReportLabels'
 import { LabPagination } from './LabPagination'
 import { LabDocumentViewer } from './LabDocumentViewer'
+import { LabReportEditor } from './LabReportEditor'
+import { LabReportInsights } from './LabReportInsights'
 
 const errors: Record<NonNullable<LabProcessingResponse['errorCode']>, string> = {
   unsupported_document_layout: 'Belge düzeninden kullanılabilir sonuç çıkarılamadı.', invalid_document: 'Belge işlenemedi.', ocr_unavailable: 'Yerel çıkarım servisi kullanılamıyor.',
@@ -18,6 +20,7 @@ export function LabReportDetails({ clientId, reportId }: { clientId: string; rep
   const [resultPage, setResultPage] = useState({ version: 0, page: 1 }), [versionPage, setVersionPage] = useState(1)
   const [history, setHistory] = useState<LabReportVersionInfo>(), [jobId, setJobId] = useState<string>()
   const [source, setSource] = useState<{ row: LabResultResponse; key: string }>(), [notice, setNotice] = useState('')
+  const [ownVerifiedVersion, setOwnVerifiedVersion] = useState<number>()
   const [smallView, setSmallView] = useState('document')
   const [pastFailure, setPastFailure] = useState<{ id: string; message: string }>()
   const lastFailureSeen = useRef('')
@@ -96,7 +99,7 @@ export function LabReportDetails({ clientId, reportId }: { clientId: string; rep
     {state.data?.kind === 'conflict' && <div className="lab-notice" role="alert"><p>Rapor sürümü değişti. Eski sonuç sayfası kaldırıldı. Güncel sürüm {state.data.report.versionNumber}.</p><button className="button button-secondary" onClick={() => { setResultPage({ version: 0, page: 1 }); setVersionPage(1); setHistory(undefined); setSource(undefined); state.refresh() }}>Güncel sürümü yükle</button></div>}
     {data && <><div className="lab-view-switch" role="group" aria-label="Belge ve sonuç görünümü"><button className="button button-secondary" aria-pressed={smallView === 'document'} onClick={() => setSmallView('document')}>Belge görünümü</button><button className="button button-secondary" aria-pressed={smallView === 'results'} onClick={() => setSmallView('results')}>Sonuç görünümü</button></div><div className="lab-review-layout" data-view={smallView}>
       <LabDocumentViewer key={`${reportId}:${data.report.versionNumber}:${data.report.document?.id}`} reportId={reportId} document={data.report.document} source={shownSource} onConflict={documentConflict} />
-      <div className="lab-results-column"><section aria-label="Güncel tahlil sonuçları"><header className="lab-subheading"><h4>Güncel sonuçlar · sürüm {data.report.versionNumber}</h4><span className="neutral-badge">Salt okunur</span></header>
+      <div className="lab-results-column"><section aria-label="Güncel tahlil sonuçları"><header className="lab-subheading"><h4>Güncel sonuçlar · sürüm {data.report.versionNumber}</h4></header>
         <p className="lab-explanation">Kaynak işareti ve sunucu bayrağı farklı bilgilerdir. Referans aralığı karşılaştırması genel sağlık hükmü değildir.</p>
         <LabResultTable results={data.results.items} selectedId={shownSource?.id} onSource={selectSource} />
         <LabPagination page={data.page} total={data.results.totalCount} label="Güncel sonuçlar" onPage={page => { setSource(undefined); setResultPage({ version: data.report.versionNumber, page }) }} />
@@ -109,5 +112,7 @@ export function LabReportDetails({ clientId, reportId }: { clientId: string; rep
           <button className="text-link" onClick={() => { setHistory(undefined); setSource(undefined) }}>Geçmiş kaydını kapat</button></div>}
       </section></div>
     </div></>}
+    <LabReportEditor report={report} rows={data?.results.items} clientId={clientId} reportId={reportId} refresh={state.revalidate} busy={state.pending || sending} onVerified={setOwnVerifiedVersion} />
+    <LabReportInsights reportId={reportId} report={report} historicalVersion={data?.snapshot?.versionNumber} refresh={state.revalidate} busy={state.pending || sending} verifiedHere={ownVerifiedVersion === report?.versionNumber} />
   </section>
 }

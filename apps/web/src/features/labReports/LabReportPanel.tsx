@@ -6,6 +6,7 @@ import { getLabReports } from './labReportApi'
 import { LabPanelScope, useLabRead, useLabRefresh } from './labPanelScope'
 import { LabReportDetails } from './LabReportDetails'
 import { LabPagination } from './LabPagination'
+import { ManualLabReportForm } from './ManualLabReportForm'
 import { labDate, processingLabels, verificationLabels } from './labReportLabels'
 import './labReports.css'
 
@@ -42,6 +43,7 @@ function LabReports({ clientId }: { clientId: string }) {
   const state = useLabRead(load)
   useLabRefresh(state.revalidate)
   return <>
+    <ManualLabReportForm clientId={clientId} onCreated={id => { setPage(1); setSelected(id); state.revalidate() }} />
     <section className="card lab-list" aria-label="Paylaşılan tahlil raporları"><header className="card-header"><div><h3>Raporlar</h3><p>Yalnız bu aktif ilişkiye paylaşılan kayıtlar.</p></div><button className="button button-secondary" disabled={state.pending} onClick={state.refresh}>Rapor listesini yenile</button></header>
       {state.pending && <p role="status" className="lab-feedback">Rapor listesi okunuyor…</p>}{state.message && <p role="alert" className="lab-feedback">{state.message}</p>}
       {state.data && <>{state.data.items.length === 0 ? <EmptyState icon="lab" title="Paylaşılan rapor yok">Danışan mobil uygulamadan kategori iznini, tahlil açık onayını ve rapor paylaşımını ayrı yönetir.</EmptyState> : <ul className="lab-report-list">{state.data.items.map(report => <li key={report.id}><button className="lab-report-choice" aria-pressed={selected === report.id} onClick={() => setSelected(report.id)}>

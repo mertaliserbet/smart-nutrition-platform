@@ -49,6 +49,12 @@ class LabSharingController extends ChangeNotifier {
     return linked ?? consents.where((c) => c.active).firstOrNull;
   }
 
+  ConsentRecordResponse? get manualConsent => consents
+      .where(
+        (c) => c.active && c.policyVersion == LabConsentPolicy.syntheticVersion,
+      )
+      .firstOrNull;
+
   String get accessLabel {
     if (!ready) return 'Erişim durumu doğrulanmadı.';
     if (!activeRelationship) {
@@ -76,21 +82,24 @@ class LabSharingController extends ChangeNotifier {
       activeRelationship &&
       LabConsentPolicy.syntheticTestsEnabled &&
       policyReviewed &&
-      consent == null;
+      manualConsent == null;
   bool get canGrantPermission =>
       available &&
       activeRelationship &&
       LabConsentPolicy.syntheticTestsEnabled &&
-      consent?.policyVersion == LabConsentPolicy.syntheticVersion &&
-      permission?.isGranted != true;
+      manualConsent != null &&
+      (permission?.isGranted != true ||
+          permission?.consentRecordId != manualConsent?.id);
   bool get canShare =>
       available &&
       LabConsentPolicy.syntheticTestsEnabled &&
       activeRelationship &&
       permission?.isGranted == true &&
-      consent?.policyVersion == LabConsentPolicy.syntheticVersion &&
+      (consent?.policyVersion == LabConsentPolicy.syntheticVersion ||
+          consent?.policyVersion == LabConsentPolicy.legacySyntheticVersion) &&
       consent?.id == permission?.consentRecordId &&
-      report?.document?.status == 'clean' &&
+      report != null &&
+      (report!.document == null || report!.document!.status == 'clean') &&
       documentReviewed;
   bool _current(int rev) => !_disposed && authorized && rev == _revision;
   void _emit() {
@@ -180,7 +189,7 @@ class LabSharingController extends ChangeNotifier {
       }
       ready = true;
       final resolved = switch (_pendingAction) {
-        'consent' => consent != null,
+        'consent' => manualConsent != null,
         'permission' => permission?.isGranted == _pendingGranted,
         'share' => share?.granted == _pendingGranted,
         'withdraw' => consents.any((c) => c.id == _pendingConsent && !c.active),
@@ -260,7 +269,7 @@ class LabSharingController extends ChangeNotifier {
         final fresh = await api.consents(relationship.id);
         if (!_current(r) || !_foreground) return;
         consents = fresh;
-        if (consent != null) return;
+        if (manualConsent != null) return;
         final created = await api.consent(relationship.id);
         if (_current(r)) consents = [created, ...consents];
       },
@@ -270,7 +279,7 @@ class LabSharingController extends ChangeNotifier {
 
   Future<void> grantPermission() async {
     if (!canGrantPermission) return;
-    final selected = consent!;
+    final selected = manualConsent!;
     await _mutate(
       'permission',
       (r) async {

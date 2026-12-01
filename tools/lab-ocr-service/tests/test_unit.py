@@ -1,6 +1,7 @@
 """Fast tests with hand-authored tokens/fakes; these are NOT real OCR evidence."""
 
 from contextlib import contextmanager
+from decimal import Decimal
 import hashlib
 from io import BytesIO
 import json
@@ -93,19 +94,116 @@ class AdapterUnitTests(unittest.TestCase):
         self.assertEqual([], rows)
         self.assertIn("unsupported_document_layout", warnings)
 
-    def test_low_confidence_preserves_raw_and_clears_semantic_values(self):
+    def test_low_confidence_clears_only_dependent_semantic_fields(self):
         tokens = hand_tokens([ROWS[0]])
         next(t for t in tokens if t["text"] == "0")["score"] = .4
         rows, warnings = rows_from_ocr(tokens, (1800, 1000), 7)
         self.assertEqual("0", rows[0].rawValue)
         self.assertIsNone(rows[0].value)
-        self.assertIsNone(rows[0].sourceDate)
+        self.assertEqual("2026-11-29", rows[0].sourceDate)
+        self.assertEqual((Decimal(-1), Decimal(2)), (rows[0].referenceLow, rows[0].referenceHigh))
         self.assertIn("low_ocr_confidence", rows[0].warnings)
 
     def test_permuted_columns(self):
         order = ["dateRaw", "testName", "testCode", "rawReference", "rawValue", "rawUnit", "sourceFlag"]
         rows, _ = rows_from_ocr(hand_tokens(order=order), (1800, 1000), 7)
         self.assertEqual([r["testName"] for r in ROWS], [r.testName for r in rows])
+
+    def test_weak_reference_preserves_value_and_original_reference_evidence(self):
+        tokens = hand_tokens([ROWS[0]])
+        next(t for t in tokens if t["text"] == ROWS[0]["rawReference"])["score"] = .4
+        rows, _ = rows_from_ocr(tokens, (1800, 1000), 7)
+        self.assertEqual(Decimal(0), rows[0].value)
+        self.assertEqual(ROWS[0]["rawReference"], rows[0].rawReference)
+        self.assertIsNone(rows[0].referenceLow)
+        self.assertIsNone(rows[0].referenceHigh)
+        self.assertIn("low_ocr_confidence", rows[0].warnings)
+
+    def test_multiline_date_does_not_split_multiline_test_name(self):
+        inputs = [{**ROWS[1], "dateRaw": "29.11.2026\n14:58:00"}]
+        rows, _ = rows_from_ocr(hand_tokens(inputs), (1800, 1000), 7)
+        self.assertEqual(1, len(rows))
+        self.assertEqual(ROWS[1]["testName"], rows[0].testName)
+        self.assertEqual(Decimal(".10"), rows[0].value)
+        self.assertEqual("29.11.2026 14:58:00", rows[0].dateRaw)
+
+    def test_tall_reference_box_is_not_a_new_name_row(self):
+        tokens = hand_tokens([ROWS[1]])
+        reference = next(t for t in tokens if t["text"] == ROWS[1]["rawReference"])
+        reference["workingBox"][3] += 32
+        rows, _ = rows_from_ocr(tokens, (1800, 1000), 7)
+        self.assertEqual(1, len(rows))
+        self.assertEqual(ROWS[1]["testName"], rows[0].testName)
+
+    def test_compact_missing_result_row_is_not_merged_into_previous_name(self):
+        inputs = [ROWS[0], {"testName": "Sentetik eksik sonuç"}, {**ROWS[0], "rawValue": "8"}]
+        tokens = hand_tokens(inputs)
+        for token in tokens:
+            y = token["workingBox"][1]
+            if y >= 275:
+                row = int((y - 275) // 110)
+                token["workingBox"][1] -= row * 70
+                token["workingBox"][3] -= row * 70
+        rows, _ = rows_from_ocr(tokens, (1800, 1000), 7)
+        self.assertEqual(3, len(rows))
+        self.assertEqual("Sentetik eksik sonuç", rows[1].testName)
+        self.assertIsNone(rows[1].rawValue)
+        self.assertEqual("8", rows[2].rawValue)
+
+    def test_multiline_header_requires_explicit_unit_suffix_and_keeps_strong_reference(self):
+        from copy import deepcopy
+        tokens = hand_tokens([ROWS[0]], order=["dateRaw", "testName", "rawValue", "rawUnit", "rawReference"])
+        for original, prefix, suffix in (("Birim", "Sonuç", "B Birimi"), ("Referans", "Referans", "Deeri")):
+            token = next(t for t in tokens if t["text"] == original)
+            token["text"] = prefix
+            tail = deepcopy(token); tail["index"] = len(tokens); tail["text"] = suffix; tail["score"] = .7
+            for at in (1, 3):
+                token["workingBox"][at] -= 16
+                tail["workingBox"][at] += 16
+            tokens.append(tail)
+        rows, warnings = rows_from_ocr(tokens, (1800, 1000), 7)
+        self.assertEqual(1, len(rows))
+        self.assertEqual(Decimal(0), rows[0].value)
+        self.assertEqual((Decimal(-1), Decimal(2)), (rows[0].referenceLow, rows[0].referenceHigh))
+        self.assertIn("low_ocr_confidence", warnings)
+        next(t for t in tokens if t["text"] == "B Birimi")["text"] = "B Bilinmeyen"
+        rows, warnings = rows_from_ocr(tokens, (1800, 1000), 7)
+        self.assertEqual([], rows)
+        self.assertIn("unsupported_document_layout", warnings)
+
+    def test_dated_panel_labels_are_not_emitted_as_missing_analytes(self):
+        for name in ("Tam Kan (Hemogram)", "İdrar tetkiki (sentetik panel)"):
+            with self.subTest(name=name):
+                panel = {"testName": name, "dateRaw": "29.11.2026"}
+                rows, _ = rows_from_ocr(hand_tokens([panel, ROWS[0]], order=["dateRaw", "testName", "rawValue", "rawUnit", "rawReference"]), (1800, 1000), 7)
+                self.assertEqual(1, len(rows))
+                self.assertEqual(ROWS[0]["testName"], rows[0].testName)
+
+    def test_box_overlapping_two_rows_is_never_reused(self):
+        tokens = hand_tokens([{**ROWS[0], "rawValue": "777"}, {**ROWS[0], "testCode": "B02", "rawValue": "8"}])
+        first = next(t for t in tokens if t["text"] == "777")
+        second = next(t for t in tokens if t["text"] == "8")
+        first["workingBox"][3] = second["workingBox"][3]
+        rows, warnings = rows_from_ocr(tokens, (1800, 1000), 7)
+        self.assertIsNone(rows[0].value)
+        self.assertEqual("8", rows[1].rawValue)
+        self.assertIn("unreliable_row_alignment", warnings)
+
+    def test_late_weak_header_does_not_discard_previous_table(self):
+        first = hand_tokens([ROWS[0]])
+        later = hand_tokens([{**ROWS[0], "testCode": "B02", "rawValue": "8"}])[1:]
+        for t in later:
+            t["index"] += len(first)
+            t["workingBox"][1] += 400
+            t["workingBox"][3] += 400
+            t["sourceAnchor"]["bbox"][1] += .4
+            t["sourceAnchor"]["bbox"][3] += .4
+            if t["text"] == "Sonuç":
+                t["score"] = .4
+        rows, warnings = rows_from_ocr(first + later, (1800, 1000), 7)
+        self.assertEqual(1, len(rows))
+        self.assertEqual(Decimal(0), rows[0].value)
+        self.assertIn("low_ocr_confidence", warnings)
 
     def test_uncertain_header_is_not_used_to_assign_fields(self):
         tokens = hand_tokens()
@@ -142,6 +240,20 @@ class AdapterUnitTests(unittest.TestCase):
 
 
 class IntegrityGeometryUnitTests(unittest.TestCase):
+    def test_small_preview_is_enlarged_with_exact_original_coordinate_map(self):
+        with Image.new("RGB", (350, 300), "white") as source:
+            working, matrix = prepare(source, Options())
+            try:
+                self.assertEqual((1400, 1200), working.size)
+                self.assertEqual([100, 50], point(matrix, 400, 200))
+                mapped, clipped = anchor([[40, 40], [400, 40], [400, 200], [40, 200]], matrix, source.size, 7)
+                self.assertFalse(clipped)
+                self.assertEqual(7, mapped["pageNumber"])
+                self.assertAlmostEqual(100 / 350, mapped["bbox"][2])
+                self.assertAlmostEqual(50 / 300, mapped["bbox"][3])
+            finally:
+                working.close()
+
     def test_known_right_angle_mapping(self):
         matrix, size = rotation(100, 200, 90)
         self.assertEqual((200, 100), size)

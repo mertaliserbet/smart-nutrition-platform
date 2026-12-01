@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass, field
 from decimal import Decimal
 import json
 
-PARSER_VERSION = "lab-pdf-text/0.1.0"
+PARSER_VERSION = "lab-pdf-text/0.2.0"
 
 
 @dataclass

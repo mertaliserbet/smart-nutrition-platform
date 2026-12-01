@@ -7,8 +7,8 @@ public sealed record LabReferenceComparison(Guid ResultId, string Flag, string[]
 
 public sealed class LabReferenceRules
 {
-    // A future verification caller must supply explicit, reviewed analyte/unit trust.
-    // Nonempty text alone is never a verified match. No mapping or conversion here.
+    // The caller supplies evidence from the versioned exact-match list.
+    // Nonempty text alone is never a verified match. No unit conversion here.
     public LabReferenceComparison Compare(LabResult row, bool hasVerifiedAnalyteAndUnit)
     {
         var flag = "unknown";
@@ -25,8 +25,7 @@ public sealed class LabReferenceRules
     internal LabInsight CreateInsight(LabReportVersion version, LabReportVerification verification, int currentVersionNumber,
         Guid relationshipId, Guid authorUserId, IReadOnlyList<LabReferenceComparison> comparisons, DateTimeOffset now)
     {
-        // This is U13 service infrastructure, not an HTTP verification flow. The caller
-        // must already hold the authorized report transaction and persist atomically.
+        // The caller holds the authorized report transaction and persists atomically.
         if (version.Id != verification.LabReportVersionId || version.VersionNumber != currentVersionNumber ||
             verification.RelationshipId != relationshipId || verification.VerifiedByUserId != authorUserId)
             throw new ResourceOperationException(409);
@@ -41,6 +40,7 @@ public sealed class LabReferenceRules
             CreatedAt = RecordTime.Normalize(now), Method = "reference_rules", ModelVersion = null,
             Summary = $"Belgedeki referans aralıklarıyla karşılaştırma: {comparisons.Count(x => x.Flag == "low")} düşük, {comparisons.Count(x => x.Flag == "normal")} aralık içinde, {comparisons.Count(x => x.Flag == "high")} yüksek; {comparisons.Count(x => x.Flag == "unknown")} satır değerlendirilemedi.",
             LimitationsJson = JsonSerializer.Serialize(new[] { "Yalnız doğrulanan sürüm ve belgedeki güvenilir iki taraflı aralıklar için geçerlidir.",
+                $"Analit/birim kaynağı: {LabAnalyteUnits.Version}; yalnız listedeki tam kod, ad ve birim eşleşir.",
                 "Birim dönüşümü, otomatik analit eşleştirmesi veya klinik eşik seçimi yapılmadı.", "Tanı, tedavi veya genel sağlık durumu değerlendirmesi değildir.",
                 "Kaynak işaretiyle çelişkiler ve satır uyarıları uzman incelemesi gerektirir." }, LabHttp.Json)
         };

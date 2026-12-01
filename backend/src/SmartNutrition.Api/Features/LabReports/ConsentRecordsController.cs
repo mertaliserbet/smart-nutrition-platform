@@ -21,8 +21,8 @@ public sealed class ConsentRecordsController(AppDbContext database, LabReportAcc
         var request = await LabHttp.Body<CreateConsentRecordRequest>(Request, token); policy.Validate(request);
         await using var transaction = await database.Database.BeginTransactionAsync(token);
         await access.LockOwner(actor, token); await access.OwnRelationship(actor, request.RelationshipId, token, active: true);
-        var row = new ConsentRecord { UserId = actor.UserId, RelationshipId = request.RelationshipId, PolicyVersion = policy.Version,
-            PolicyTextHash = policy.Hash, RecordedAt = RecordTime.Normalize(clock.GetUtcNow()) };
+        var row = new ConsentRecord { UserId = actor.UserId, RelationshipId = request.RelationshipId, PolicyVersion = request.PolicyVersion!,
+            PolicyTextHash = policy.HashFor(request.PolicyVersion!), RecordedAt = RecordTime.Normalize(clock.GetUtcNow()) };
         database.ConsentRecords.Add(row); await database.SaveChangesAsync(token); await transaction.CommitAsync(token);
         return Created($"/api/v1/consent-records/{row.Id}", ConsentRecordResponse.From(row));
     }

@@ -10,6 +10,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Data/FoodCatalog/usda-catalog-2026-11-28.json" LogicalName="SmartNutrition.UsdaCatalog.json" />
     <EmbeddedResource Include="Features/FoodAnalyses/model-output.schema.json" LogicalName="SmartNutrition.FoodAnalysisSchema.json" />
+    <EmbeddedResource Include="Features/LabReports/lab-analytes.json" LogicalName="SmartNutrition.LabAnalytes.json" />
     <InternalsVisibleTo Include="SmartNutrition.Api.Tests" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
     <PackageReference Include="SkiaSharp" Version="4.151.2" />

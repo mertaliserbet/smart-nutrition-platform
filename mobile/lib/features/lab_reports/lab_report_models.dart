@@ -239,9 +239,10 @@ class ConsentRecordResponse {
 /// The backend currently has only this synthetic fixture, no published real
 /// consent policy endpoint. No invented legal text/version is accepted here.
 abstract final class LabConsentPolicy {
-  static const syntheticVersion = 'synthetic-development-v1';
+  static const legacySyntheticVersion = 'synthetic-development-v1';
+  static const syntheticVersion = 'synthetic-development-v2';
   static const syntheticText =
-      'SYNTHETIC TEST FIXTURE ONLY. Relationship-scoped lab report sharing; no real person or legal consent.';
+      "SYNTHETIC TEST FIXTURE ONLY. Relationship-scoped lab report sharing and permission for this relationship's dietitian to create and review manual lab reports for the client; no real person or legal consent.";
   static bool get syntheticTestsEnabled =>
       kDebugMode && const bool.fromEnvironment('LAB_SYNTHETIC_TESTS');
 }

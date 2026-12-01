@@ -15,11 +15,16 @@ public sealed partial class LabReportApiTests
         var address = Environment.GetEnvironmentVariable("SMART_NUTRITION_TEST_LAB_OCR_ADDRESS")!;
         var key = (await File.ReadAllTextAsync(Environment.GetEnvironmentVariable("SMART_NUTRITION_TEST_LAB_OCR_KEY_FILE")!)).Trim();
         var fixtures = Environment.GetEnvironmentVariable("SMART_NUTRITION_TEST_LAB_OCR_FIXTURES")!;
-        await using var f = await AnalysisHost(null, worker: true, configure: services => services.PostConfigure<LabAnalysisOptions>(o => { o.ServiceAddress = address; o.ServiceKey = key; }));
+        await using var f = await AnalysisHost(null, worker: true, configure: services =>
+        {
+            services.PostConfigure<LabAnalysisOptions>(o => { o.ServiceAddress = address; o.ServiceKey = key; });
+            if (int.TryParse(Environment.GetEnvironmentVariable(LocalClamAvFactAttribute.PortVariable), out _))
+                services.AddSingleton<ILabDocumentScanner>(ClamAvScannerTests.LocalScanner());
+        });
         var p = await Seed(f); using var owner = Bearer(f, p.Owner, "client"); using var expert = Bearer(f, p.Expert, "dietitian");
         var consent = await Consent(owner, p.Relationship.Id);
         using var grant = await Grant(owner, p.Relationship.Id, consent.Id); await Status(grant, 201);
-        foreach (var (name, count) in new[] { ("text_only_pdf.pdf", 1), ("png.png", 5), ("mixed_pdf.pdf", 6) })
+        foreach (var (name, count) in new[] { ("text_only_pdf.pdf", 1), ("png.png", 5), ("mixed_pdf.pdf", 6), ("clinical_scan.pdf", 10) })
         {
             using var form = Form(await File.ReadAllBytesAsync(Path.Combine(fixtures, name)), name);
             using var uploaded = await owner.PostAsync(Root, form); await Status(uploaded, 201);
@@ -50,13 +55,31 @@ public sealed partial class LabReportApiTests
             }
             if (name == "text_only_pdf.pdf") Assert.All(rows, r => Assert.Equal("pdf_text", r.Source));
             if (name == "png.png") Assert.All(rows, r => Assert.Equal("ocr", r.Source));
+            if (name == "clinical_scan.pdf")
+            {
+                Assert.All(rows, r => Assert.Equal("ocr", r.Source));
+                var ferritin = Assert.Single(rows, r => r.TestName == "Ferritin Serum");
+                Assert.Equal(21.75m, ferritin.Value); Assert.Equal("21,75", ferritin.RawValue);
+                Assert.Equal(10m, ferritin.ReferenceLow); Assert.Equal(80m, ferritin.ReferenceHigh);
+                Assert.Null(ferritin.TestCode); Assert.Null(ferritin.Unit);
+                Assert.Contains(rows, r => r.RawValue == "2,670" && r.Value == null);
+            }
             if (name == "mixed_pdf.pdf") { Assert.Contains(rows, r => r.Source == "pdf_text"); Assert.Contains(rows, r => r.Source == "ocr"); }
             var version = await db.LabReportVersions.SingleAsync(x => x.LabReportId == report.Id && x.VersionNumber == 2);
             using var results = await expert.GetAsync($"{Root}/{report.Id}/results?page=1&pageSize=100&versionNumber=2"); await Status(results, 200);
             Assert.Equal(count, (await results.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("totalCount").GetInt32());
             using var history = await expert.GetAsync($"{Root}/{report.Id}/versions/{version.Id}"); await Status(history, 200);
             Assert.Equal(count, (await history.Content.ReadFromJsonAsync<LabReportVersionResponse>())!.Snapshot.Results.Length);
+            await Correct(expert, report.Id, 2, rows.Select(row => string.IsNullOrWhiteSpace(row.TestName) || string.IsNullOrWhiteSpace(row.RawValue)
+                ? (object)new { operation = "exclude", resultId = row.Id, reviewReason = "Synthetic incomplete extracted row excluded" }
+                : new { operation = "update", resultId = row.Id, reviewStatus = "accepted", reviewReason = "Synthetic original fields and warnings reviewed" }).ToArray());
+            using var proof = await expert.PostAsJsonAsync($"{Root}/{report.Id}/verifications", new { expectedVersionNumber = 3 }); await Status(proof, 201);
+            using var note = await expert.PostAsJsonAsync($"{Root}/{report.Id}/insights", new { expectedVersionNumber = 3, summary = "Synthetic local OCR review note" }); await Status(note, 201);
+            using var notes = await expert.GetAsync($"{Root}/{report.Id}/insights?page=1&pageSize=10&versionNumber=3"); await Status(notes, 200);
+            Assert.Equal(2, (await notes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("totalCount").GetInt32());
         }
+        using var withdrawn = await owner.PostAsync($"/api/v1/consent-records/{consent.Id}/withdraw", null); await Status(withdrawn, 204);
+        using var denied = await expert.GetAsync($"/api/v1/dietitian/clients/{p.Client.Id}/lab-reports?page=1&pageSize=10"); await Status(denied, 403);
         Assert.DoesNotContain("Sayı biçimi", f.Logs); Assert.DoesNotContain("rawCells", f.Logs); Assert.DoesNotContain(key, f.Logs);
     }
 }
