@@ -91,7 +91,11 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 30));
       expect(f.session.isAuthenticated, isFalse);
-      expect(find.byType(MainShell, skipOffstage: false), findsNothing);
+      // Same verified account may retain its state in memory, but none of its
+      // screens or controls may be displayed or receive input during renewal.
+      expect(find.byType(MainShell), findsNothing);
+      expect(find.byType(MainShell).hitTestable(), findsNothing);
+      expect(find.byType(SessionStatusPage), findsOneWidget);
       f.api.me.last.result.complete(verifiedUser());
       await tester.pumpAndSettle();
       expect(f.session.isAuthenticated, isTrue);

@@ -13,13 +13,15 @@ class FoodAnalysisController extends ChangeNotifier {
     this.pollInterval = const Duration(milliseconds: 1500),
     this.maxPolls = 60,
   }) : session = api.session,
-       owner = api.session.user?.id {
+       owner = api.session.user?.id,
+       _continuity = api.session.accountContinuity {
     session.addListener(_sessionChanged);
   }
   final FoodAnalysisApi api;
   final MealLogApi meals;
   final AuthSession session;
   final String? owner;
+  final Object? _continuity;
   final Duration pollInterval;
   final int maxPolls;
   FoodImage? image;
@@ -35,6 +37,8 @@ class FoodAnalysisController extends ChangeNotifier {
       confirmationUncertain = false,
       saving = false;
   bool _disposed = false, _active = true, _ownerChanged = false;
+  bool _authenticationPaused = false, _resumePending = false;
+  bool get authenticationPaused => _authenticationPaused && !_ownerChanged;
   int _generation = 0, _draft = 0, _polls = 0;
   Timer? _timer;
   String mealType = 'lunch', note = '';
@@ -57,12 +61,26 @@ class FoodAnalysisController extends ChangeNotifier {
       _items.every((v) => v.valid);
   bool _current(int generation) =>
       !_disposed && authorized && generation == _generation;
+  bool get _sameVerifiedSession =>
+      _continuity != null && identical(_continuity, session.accountContinuity);
+  bool _belongs(int generation) =>
+      !_disposed &&
+      !_ownerChanged &&
+      generation == _generation &&
+      (_sameVerifiedSession || authorized);
   void _emit() {
     if (!_disposed) notifyListeners();
   }
 
   void _sessionChanged() {
     if (!authorized) {
+      if (!_ownerChanged && _sameVerifiedSession) {
+        if (!_authenticationPaused) _invalidate();
+        _authenticationPaused = true;
+        _timer?.cancel();
+        _emit();
+        return;
+      }
       _ownerChanged = true;
       ++_generation;
       _timer?.cancel();
@@ -74,8 +92,28 @@ class FoodAnalysisController extends ChangeNotifier {
       _items = [];
       note = '';
       confirmed = false;
+      requestId = null;
+      analysisId = null;
+      confirmationUncertain = false;
       error = 'Oturum değişti. Yeniden giriş yapın.';
       _emit();
+    } else if (_authenticationPaused) {
+      _authenticationPaused = false;
+      _resumePending = true;
+      _resumeAfterAuthentication();
+      _emit();
+    }
+  }
+
+  void _resumeAfterAuthentication() {
+    if (!_resumePending || !_active || !authorized || busy || saved != null) {
+      return;
+    }
+    _resumePending = false;
+    if (confirmationUncertain) {
+      unawaited(checkConfirmation());
+    } else if (analysisId != null) {
+      unawaited(refresh());
     }
   }
 
@@ -83,6 +121,7 @@ class FoodAnalysisController extends ChangeNotifier {
     if (_disposed || _active == active) return;
     _active = active;
     _timer?.cancel();
+    if (active) _resumeAfterAuthentication();
     if (active &&
         authorized &&
         !busy &&
@@ -120,11 +159,12 @@ class FoodAnalysisController extends ChangeNotifier {
       final id = await api.upload(image!.bytes, image!.mimeType, requestId!);
       if (_current(g)) analysisId = id;
     } catch (e) {
-      if (_current(g)) error = _message(e);
+      if (_belongs(g)) error = _message(e);
     } finally {
-      if (_current(g)) {
+      if (_belongs(g)) {
         busy = false;
         _emit();
+        _resumeAfterAuthentication();
       }
     }
     if (_current(g) && _active && analysisId != null) await refresh();
@@ -192,11 +232,12 @@ class FoodAnalysisController extends ChangeNotifier {
         }
       }
     } catch (e) {
-      if (_current(g)) error = _message(e);
+      if (_belongs(g)) error = _message(e);
     } finally {
-      if (_current(g)) {
+      if (_belongs(g)) {
         busy = false;
         _emit();
+        _resumeAfterAuthentication();
       }
     }
     if (_current(g) && error == null) _schedule();
@@ -289,9 +330,10 @@ class FoodAnalysisController extends ChangeNotifier {
     } catch (e) {
       if (_current(g) && d == _draft) error = _message(e);
     } finally {
-      if (_current(g)) {
+      if (_belongs(g)) {
         busy = false;
         _emit();
+        _resumeAfterAuthentication();
       }
     }
   }
@@ -301,6 +343,7 @@ class FoodAnalysisController extends ChangeNotifier {
     final g = _generation;
     saving = true;
     busy = true;
+    confirmationUncertain = true;
     error = null;
     _emit();
     try {
@@ -318,10 +361,12 @@ class FoodAnalysisController extends ChangeNotifier {
           throw const MealLogApiException.invalid(uncertain: true);
         }
         saved = meal;
+        confirmationUncertain = false;
       }
     } catch (e) {
-      if (_current(g)) {
+      if (_belongs(g)) {
         confirmationUncertain =
+            !authorized ||
             e is MealLogApiException && (e.uncertain || e.statusCode == 409);
         error = confirmationUncertain
             ? 'Kaydın sonucu kesinleşmedi. Yeniden onay göndermeden kaydı kontrol edin.'
@@ -329,9 +374,10 @@ class FoodAnalysisController extends ChangeNotifier {
       }
     } finally {
       saving = false;
-      if (_current(g)) {
+      if (_belongs(g)) {
         busy = false;
         _emit();
+        _resumeAfterAuthentication();
       }
     }
   }
@@ -365,11 +411,12 @@ class FoodAnalysisController extends ChangeNotifier {
         }
       }
     } catch (e) {
-      if (_current(g)) error = _message(e);
+      if (_belongs(g)) error = _message(e);
     } finally {
-      if (_current(g)) {
+      if (_belongs(g)) {
         busy = false;
         _emit();
+        _resumeAfterAuthentication();
       }
     }
   }

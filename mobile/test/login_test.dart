@@ -414,7 +414,7 @@ void main() {
   );
 
   testWidgets(
-    '401 on resume clears every protected route before body completion',
+    '401 on resume hides protected routes immediately; terminal failure removes them',
     (tester) async {
       final (session, api) = await setup(tester);
       await authenticate(tester, session, api);
@@ -424,11 +424,13 @@ void main() {
       api.me.last.onUnauthorized!();
       await tester.pump();
       expect(find.byType(LoginPage), findsNothing);
-      expect(find.byType(MainShell, skipOffstage: false), findsNothing);
+      expect(find.byType(MainShell).hitTestable(), findsNothing);
+      expect(session.user, isNull);
       api.me.last.result.completeError(invalidLogin);
       await tester.pumpAndSettle();
       expect(session.isAuthenticated, isFalse);
       expect(find.byType(LoginPage), findsOneWidget);
+      expect(find.byType(MainShell, skipOffstage: false), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       session.dispose();
     },

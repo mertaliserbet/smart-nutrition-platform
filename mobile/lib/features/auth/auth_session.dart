@@ -36,6 +36,8 @@ class AuthSession extends ChangeNotifier {
   String? _accessToken;
   DateTime? _expiresAt;
   CurrentUserResponse? _user;
+  Object? _continuity;
+  String? _continuityUserId, _continuityRole;
   StoredRefreshToken? _record;
   LoginUserResponse? _candidate;
   Timer? _renewTimer;
@@ -57,6 +59,11 @@ class AuthSession extends ChangeNotifier {
 
   SessionPhase get phase => _phase;
   bool get hasEndedSession => _sessionEnded;
+
+  /// Opaque in-memory continuity of an already verified account. This grants no
+  /// access: user stays null and all authorized operations remain blocked while
+  /// authentication is unavailable. Terminal loss always destroys this marker.
+  Object? get accountContinuity => _continuity;
   bool get isAuthenticated =>
       _phase == SessionPhase.authenticated &&
       _user != null &&
@@ -300,6 +307,7 @@ class AuthSession extends ChangeNotifier {
         return;
       }
       if (record.rotationPending) {
+        _endContinuity();
         _phase = SessionPhase.reauthenticate;
         _notice =
             'Önceki yenilemenin sonucu doğrulanamadı. Eski kodu tekrar kullanmadan oturumu temizleyip giriş yapın.';
@@ -374,12 +382,17 @@ class AuthSession extends ChangeNotifier {
     if (!_current(generation)) return;
     if (!pair.expiresAt.isAfter(now()) ||
         !user.isEmailVerified ||
-        !const ['client', 'dietitian'].contains(user.role)) {
+        !const ['client', 'dietitian'].contains(user.role) ||
+        _continuity != null &&
+            (user.id != _continuityUserId || user.role != _continuityRole)) {
       throw const LoginApiException.invalidResponse();
     }
     _accessToken = pair.accessToken;
     _expiresAt = pair.expiresAt;
     _user = user;
+    _continuity ??= Object();
+    _continuityUserId = user.id;
+    _continuityRole = user.role;
     ++_accessRevision;
     _candidate = null;
     _phase = SessionPhase.authenticated;
@@ -412,6 +425,7 @@ class AuthSession extends ChangeNotifier {
       return;
     }
     if (error is SessionStorageException) {
+      _endContinuity();
       _clearAccess();
       _phase = SessionPhase.storageFailure;
       _notice = error.message;
@@ -423,7 +437,10 @@ class AuthSession extends ChangeNotifier {
     if (_record?.rotationPending == true) {
       _notice =
           'Yenilemenin sonucu doğrulanamadı. Güvenliğiniz için eski token tekrar gönderilmeyecek. Oturumu temizleyip giriş yapın.';
-      if (!isAuthenticated) _phase = SessionPhase.reauthenticate;
+      if (!isAuthenticated) {
+        _endContinuity();
+        _phase = SessionPhase.reauthenticate;
+      }
     } else if (!isAuthenticated) {
       _phase = _record == null ? SessionPhase.signedOut : SessionPhase.retry;
     }
@@ -467,7 +484,9 @@ class AuthSession extends ChangeNotifier {
       );
       if (!current()) return;
       if (!user.isEmailVerified ||
-          !const ['client', 'dietitian'].contains(user.role)) {
+          !const ['client', 'dietitian'].contains(user.role) ||
+          user.id != _continuityUserId ||
+          user.role != _continuityRole) {
         await _forget(
           generation,
           'Oturumunuz doğrulanamadı. Lütfen tekrar giriş yapın.',
@@ -506,6 +525,7 @@ class AuthSession extends ChangeNotifier {
 
   Future<void> _forget(int generation, String message) async {
     if (!_current(generation)) return;
+    _endContinuity();
     _sessionEnded = true;
     generation = ++_generation;
     _renewal = null;
@@ -543,6 +563,7 @@ class AuthSession extends ChangeNotifier {
 
   Future<void> signOut({String? message}) async {
     if (_disposed) return;
+    _endContinuity();
     _sessionEnded = true;
     final generation = ++_generation;
     String? token = _candidate?.refreshToken ?? _record?.refreshToken;
@@ -618,9 +639,16 @@ class AuthSession extends ChangeNotifier {
     _user = null;
   }
 
+  void _endContinuity() {
+    _continuity = null;
+    _continuityUserId = null;
+    _continuityRole = null;
+  }
+
   @override
   void dispose() {
     _disposed = true;
+    _endContinuity();
     ++_generation;
     _clearAccess();
     _record = null;

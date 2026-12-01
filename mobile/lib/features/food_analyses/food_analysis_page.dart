@@ -72,9 +72,10 @@ class _FoodAnalysisPageState extends State<FoodAnalysisPage>
   void _changed() {
     if (!mounted) return;
     final c = _controller!;
-    if (!c.authorized) _note.clear();
+    if (!c.authorized && !c.authenticationPaused) _note.clear();
     setState(() {});
     if (c.saved != null &&
+        c.authorized &&
         !_returned &&
         _foreground &&
         ModalRoute.of(context)?.isCurrent == true) {

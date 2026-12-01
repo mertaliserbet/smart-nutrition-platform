@@ -5,6 +5,7 @@ import 'forgot_password_page.dart';
 import 'login_page.dart';
 import 'register_page.dart';
 import 'auth_session.dart';
+import 'session_status_page.dart';
 import '../navigation/main_shell.dart';
 import '../dietitians/dietitian_finder_page.dart';
 import '../dietitians/client_connections_page.dart';
@@ -16,7 +17,7 @@ import '../lab_reports/lab_report_history_page.dart';
 import '../onboarding/onboarding_page.dart';
 
 /// Route arguments, build mode and unverified login responses grant no access.
-class AuthGate extends StatelessWidget {
+class AuthGate extends StatefulWidget {
   const AuthGate({
     this.initialIndex = 0,
     this.child,
@@ -55,11 +56,31 @@ class AuthGate extends StatelessWidget {
   }
 
   @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  Object? _continuity;
+  Widget? _protected;
+  @override
   Widget build(BuildContext context) {
     final session = AuthSessionScope.maybeOf(context);
     final account = session?.user;
-    if (account == null) {
-      if (showWelcome) {
+    if (session?.accountContinuity != null &&
+        account == null &&
+        identical(_continuity, session!.accountContinuity) &&
+        _protected != null) {
+      return Stack(
+        children: [
+          Offstage(child: ExcludeFocus(child: _protected!)),
+          SessionStatusPage(session: session),
+        ],
+      );
+    }
+    if (session == null || account == null) {
+      _protected = null;
+      _continuity = null;
+      if (widget.showWelcome) {
         return OnboardingPage(
           onLogin: () =>
               Navigator.of(context).pushReplacementNamed<void, void>('/'),
@@ -67,13 +88,24 @@ class AuthGate extends StatelessWidget {
       }
       return const LoginPage();
     }
-    if (account.role != 'client') {
-      return WebPanelPage(key: ValueKey(account.id), showSignOut: true);
+    if (_protected == null ||
+        !identical(_continuity, session.accountContinuity)) {
+      _continuity = session.accountContinuity;
+      _protected = account.role != 'client'
+          ? WebPanelPage(key: ValueKey(account.id), showSignOut: true)
+          : widget.child ??
+                MainShell(
+                  initialIndex: widget.initialIndex,
+                  onLogout: () => session.signOut(),
+                );
     }
-    return child ??
-        MainShell(
-          initialIndex: initialIndex,
-          onLogout: () => session!.signOut(),
-        );
+    return Stack(
+      children: [
+        Offstage(
+          offstage: false,
+          child: ExcludeFocus(excluding: false, child: _protected!),
+        ),
+      ],
+    );
   }
 }

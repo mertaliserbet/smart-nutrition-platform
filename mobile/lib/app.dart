@@ -51,17 +51,32 @@ class _SmartNutritionAppState extends State<SmartNutritionApp>
           final authenticated = _session.isAuthenticated;
           if (authenticated) _hasAuthenticated = true;
           return MaterialApp(
-            // Changing authentication discards the entire old Navigator, including
-            // anonymous nested routes and protected screens kept offstage.
-            key: ValueKey(authenticated),
+            // Preserve an existing Navigator only across a verified account's
+            // temporary reauthentication. Logout/account loss replaces its key.
+            key: ValueKey(
+              _session.accountContinuity ??
+                  (authenticated, _session.hasEndedSession),
+            ),
             title: 'Smart Nutrition',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,
             themeMode: ThemeMode.system,
-            builder: (context, child) => _session.isBlocking
-                ? SessionStatusPage(session: _session)
-                : child!,
+            builder: (context, child) => Stack(
+              children: [
+                Offstage(
+                  offstage: _session.isBlocking,
+                  child: ExcludeFocus(
+                    excluding: _session.isBlocking,
+                    child: TickerMode(
+                      enabled: !_session.isBlocking,
+                      child: child!,
+                    ),
+                  ),
+                ),
+                if (_session.isBlocking) SessionStatusPage(session: _session),
+              ],
+            ),
             onGenerateRoute: AuthGate.route,
             // Resolve startup/deep links through the same public route allowlist.
             onGenerateInitialRoutes: (name) =>
