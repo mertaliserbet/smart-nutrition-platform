@@ -23,6 +23,8 @@ function fixture(options: { reports?: LabReportSummaryResponse[]; rows?: LabResu
     const url = new URL(String(input), 'https://localhost'), path = url.pathname
     if (path.includes('/clients/')) { const owner = path.split('/clients/')[1]!.split('/')[0]!; return Response.json({ items: options.reports ?? [labReport({ clientId: owner })], totalCount: options.reports?.length ?? 1 }) }
     if (path.endsWith('/document')) return new Response(syntheticLabPdf().slice().buffer, { headers: { 'Content-Type': 'application/pdf' } })
+    if (path.endsWith('/insights')) return Response.json({ items: [], totalCount: 0 })
+    if (path.endsWith('/verifications')) return Response.json({ id: labExpertId, labReportId, versionId: labVersionId, versionNumber: 1, dietitianId: labExpertId, createdAt: labTime })
     if (path.endsWith('/results')) return Response.json({ items: (options.rows ?? [labResult()]).map(row => ({ ...row, labReportId: path.split('/')[4]! })), totalCount: options.rows?.length ?? 1 })
     if (path.endsWith('/versions')) { const { reason: _r, snapshot: _s, ...info } = labVersion(); return Response.json({ items: [info], totalCount: 1 }) }
     if (path.endsWith(`/versions/${labVersionId}`)) return Response.json(labVersion())
@@ -46,7 +48,8 @@ describe('live lab review panel', () => {
     expect(within(results).getByText('Negatif')).toBeVisible(); expect(within(results).getByText('Sayısal: Bilinmiyor')).toBeVisible()
     expect(within(results).getByText('Kaynak konumu yok')).toBeVisible(); expect(within(results).getByText('unknown_extraction_warning')).toBeVisible()
     expect(within(results).getAllByText('Tarih anlamı bilinmiyor')).toHaveLength(2)
-    expect(screen.queryByRole('button', { name: /Doğrula|Kabul et|Dışla|Not yaz|Rapor oluştur/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Güncel sürümü doğrula' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Manuel rapor oluştur' })).toBeEnabled()
   })
   it('opens an immutable history snapshot through versions/id without querying old current results', async () => {
     const { request } = fixture(); render(view()); await open()
@@ -166,5 +169,37 @@ describe('live lab review panel', () => {
     request.mockResolvedValue(new Response(null, { status: 403 }))
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' }); fireEvent(document, new Event('visibilitychange'))
     await screen.findByRole('button', { name: 'Tahlil erişimini yeniden kontrol et' }); expect(screen.queryByText('<0,10')).not.toBeInTheDocument()
+  })
+  it.each(['client', 'session', 'report', 'hidden', 'access'])('clears sensitive correction and note drafts on %s change', async change => {
+    const { request } = fixture({ reports: [labReport(), labReport({ id: otherLabReportId, labName: 'İkinci sentetik laboratuvar' })] })
+    const original = request.getMockImplementation()!
+    request.mockImplementation((url, init) => String(url).endsWith(labReportId) ? Promise.resolve(Response.json(labReport({ verificationStatus: 'verified' }))) : original(url, init))
+    const result = render(view()); await open()
+    await userEvent.click(screen.getByRole('button', { name: 'Güncel sürümü doğrula' })); await screen.findByText('Bu içerik sürümü doğrulandı.')
+    await userEvent.click(screen.getByRole('button', { name: 'Rapor bilgilerini düzelt' }))
+    await userEvent.clear(screen.getByLabelText('Laboratuvar adı')); await userEvent.type(screen.getByLabelText('Laboratuvar adı'), 'Hassas sentetik düzeltme')
+    await userEvent.click(screen.getByRole('button', { name: 'Güncel sürüme not yaz' }))
+    await userEvent.type(screen.getByLabelText(/Uzman notu · taslak sürüm/), 'Hassas sentetik uzman notu')
+    if (change === 'client') result.rerender(view(otherLabClientId))
+    if (change === 'session') result.rerender(view(labClientId, 'new-synthetic-session'))
+    if (change === 'report') await userEvent.click(screen.getByRole('button', { name: /İkinci sentetik laboratuvar.*sentetik-tahlil/ }))
+    if (change === 'hidden') { Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' }); fireEvent(document, new Event('visibilitychange')) }
+    if (change === 'access') { request.mockResolvedValue(new Response(null, { status: 403 })); await userEvent.click(screen.getByRole('button', { name: 'Güncel durumu yenile' })); await screen.findByRole('button', { name: 'Tahlil erişimini yeniden kontrol et' }) }
+    expect(screen.queryByDisplayValue('Hassas sentetik düzeltme')).not.toBeInTheDocument()
+    expect(screen.queryByDisplayValue('Hassas sentetik uzman notu')).not.toBeInTheDocument()
+    if (change === 'hidden') { Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' }); fireEvent(document, new Event('visibilitychange')) }
+    result.unmount()
+  })
+  it('aborts delayed note writes when the session changes and never shows their response', async () => {
+    const { request } = fixture(), original = request.getMockImplementation()!
+    let release!: (response: Response) => void, signal!: AbortSignal
+    request.mockImplementation((url, init) => init?.method === 'POST' && String(url).endsWith('/insights') ? new Promise(resolve => { release = resolve; signal = init.signal as AbortSignal })
+      : String(url).endsWith(labReportId) ? Promise.resolve(Response.json(labReport({ verificationStatus: 'verified' }))) : original(url, init))
+    const result = render(view()); await open(); await userEvent.click(screen.getByRole('button', { name: 'Güncel sürümü doğrula' })); await screen.findByText('Bu içerik sürümü doğrulandı.'); await userEvent.click(screen.getByRole('button', { name: 'Güncel sürüme not yaz' }))
+    await userEvent.type(screen.getByLabelText(/Uzman notu · taslak sürüm/), 'Geç gelen sentetik not'); await userEvent.click(screen.getByRole('button', { name: 'Notu ekle' }))
+    await waitFor(() => expect(release).toBeDefined()); result.rerender(view(labClientId, 'new-synthetic-session'))
+    expect(signal.aborted).toBe(true)
+    await act(async () => release(Response.json({ id: labExpertId, labReportId, versionId: labVersionId, versionNumber: 1, createdAt: labTime, summary: 'Geç gelen sentetik not', method: 'expert_note', modelVersion: null, limitations: [] }, { status: 201 })))
+    expect(screen.queryByText('Geç gelen sentetik not')).not.toBeInTheDocument(); expect(screen.queryByText('Not sürüme eklendi.')).not.toBeInTheDocument()
   })
 })

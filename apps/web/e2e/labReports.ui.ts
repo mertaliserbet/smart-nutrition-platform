@@ -26,6 +26,7 @@ async function fixtures(page: Page, image?: Buffer) {
       report.document!.originalFileName = image ? 'sentetik-tahlil.png' : 'sentetik-tahlil.pdf'
       if (path.includes('/clients/')) return json({ items: [report], totalCount: 1 })
       if (path.endsWith('/document')) return route.fulfill({ contentType: mediaType, body: document, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'attachment' } })
+      if (path.endsWith('/insights')) return json({ items: [], totalCount: 0 })
       if (path.endsWith('/results')) { expect(url.searchParams.get('versionNumber')).toBe(String(version)); return json({ items: [labResult()], totalCount: 1 }) }
       if (path.endsWith('/versions')) { const { snapshot: _s, reason: _r, ...info } = labVersion(); return json({ items: [info], totalCount: 1 }) }
       if (path.endsWith(`/versions/${labVersionId}`)) return json(labVersion())
@@ -51,8 +52,8 @@ async function open(page: Page) {
 for (const theme of ['light', 'dark'] as const) test(`real canvas PDF, source anchors, zoom/rotation and history with OS ${theme} preference`, async ({ page }) => {
   await page.emulateMedia({ colorScheme: theme }); await page.setViewportSize({ width: 1700, height: 1100 })
   const data = await fixtures(page); await open(page)
-  // The existing ThemeProvider keeps the approved Limely presentation light.
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await expect(page.getByRole('combobox', { name: 'Görünüm' })).toHaveCount(0)
   expect(await page.evaluate(() => Reflect.get(globalThis, '__labPdfScriptExecuted'))).toBeUndefined()
   await expect(page.locator('iframe, embed, object')).toHaveCount(0)
   await page.getByRole('button', { name: /Belgede göster.*Sentetik ölçüm/ }).click()
@@ -125,4 +126,108 @@ test('narrow screen keyboard review, explicit analysis, terminal refresh and per
   await expect(page.getByRole('button', { name: 'Tahlil erişimini yeniden kontrol et' })).toBeVisible()
   await expect(page.getByText('Sentetik Laboratuvar')).toHaveCount(0); await expect(page.locator('canvas')).toHaveCount(0)
   expect(data.errors).toEqual([]); expect(data.external).toEqual([])
+})
+
+test('new relationship starts its own review version before verification and notes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); const data = await fixtures(page)
+  let version = 1, verified = true, writes = 0, row = labResult({ reviewStatus: 'accepted', reviewReason: 'Önceki sentetik inceleme' })
+  const notes: object[] = []
+  const metadata = () => {
+    const report = labReport({ versionNumber: version, verificationStatus: verified ? 'verified' : 'unverified' })
+    report.document!.sizeBytes = syntheticLabPdf(true).byteLength
+    return report
+  }
+  await page.route('**/api/v1/lab-reports/**', async route => {
+    const request = route.request(), url = new URL(request.url()), path = url.pathname
+    const json = (value: unknown, status = 200) => route.fulfill({ status, json: value, headers: { 'Cache-Control': 'no-store' } })
+    if (request.method() === 'PATCH') {
+      const body = request.postDataJSON(); expect(body.expectedVersionNumber).toBe(version); expect(body.reason).toBeTruthy()
+      expect(request.headers()['x-csrf-token']).toBe('synthetic-lab-csrf'); writes++; version++; verified = false
+      row = { ...row, reviewStatus: body.resultChanges[0].reviewStatus, reviewReason: body.resultChanges[0].reviewReason }
+      return json(metadata())
+    }
+    if (path.endsWith('/verifications')) {
+      if (verified) return json({ error: { code: 'conflict' }, requestId: 'synthetic' }, 409)
+      expect(request.postDataJSON()).toEqual({ expectedVersionNumber: version }); expect(row.reviewStatus).toBe('accepted')
+      verified = true; writes++
+      return json({ id: labExpertId, labReportId: row.labReportId, versionId: labVersionId, versionNumber: version, dietitianId: labExpertId, createdAt: labTime }, 201)
+    }
+    if (path.endsWith('/insights')) {
+      if (request.method() === 'POST') {
+        expect(verified).toBe(true); const body = request.postDataJSON(); expect(body).toEqual({ expectedVersionNumber: version, summary: 'Sentetik uzman notu' }); writes++
+        const note = { id: labExpertId, labReportId: row.labReportId, versionId: labVersionId, versionNumber: version, createdAt: labTime, summary: body.summary, method: 'expert_note', modelVersion: null, limitations: [] }
+        notes.push(note); return json(note, 201)
+      }
+      return json({ items: notes, totalCount: notes.length })
+    }
+    if (path.endsWith('/results')) return json({ items: [row], totalCount: 1 })
+    if (path.endsWith(row.labReportId)) return json(metadata())
+    return route.fallback()
+  })
+  await open(page)
+  await expect(page.getByRole('button', { name: 'Güncel sürüme not yaz' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Güncel sürümü doğrula' }).click()
+  await expect(page.getByText(/Sürüm çakışması: taslağınız korundu/)).toBeVisible()
+  await page.getByRole('button', { name: 'Yeni inceleme sürümü başlat' }).click()
+  await page.getByLabel('Değişiklik gerekçesi', { exact: true }).fill('Yeni sentetik ilişki incelemesi')
+  await page.getByRole('button', { name: 'Düzeltmeyi kaydet' }).click()
+  await expect(page.getByText(/Yeni inceleme sürümü oluşturuldu/)).toBeVisible()
+  expect(row.reviewStatus).toBe('pending_review'); expect(writes).toBe(1)
+  await expect(page.getByRole('button', { name: /Düzelt \/ incele/ })).toBeEnabled()
+  await page.getByRole('button', { name: /Düzelt \/ incele/ }).focus(); await page.keyboard.press('Enter')
+  await expect(page.getByRole('combobox', { name: 'Doğrulanmış test ve birim', exact: true })).toBeFocused()
+  await page.getByRole('combobox', { name: 'İnceleme kararı', exact: true }).selectOption('accepted')
+  await page.getByLabel(/İnceleme gerekçesi/).fill('Sentetik uyarı incelendi')
+  await page.getByLabel('Değişiklik gerekçesi', { exact: true }).fill('Sentetik uzman incelemesi')
+  await page.getByRole('button', { name: 'Düzeltmeyi kaydet' }).click()
+  await expect(page.getByText(/Düzeltme kaydedildi/)).toBeVisible(); expect(writes).toBe(2)
+  await page.getByRole('button', { name: 'Güncel sürümü doğrula' }).click()
+  await expect(page.getByText('Bu içerik sürümü doğrulandı.')).toBeVisible(); expect(writes).toBe(3)
+  await page.getByRole('button', { name: 'Güncel sürüme not yaz' }).click()
+  await page.getByLabel(/Uzman notu · taslak sürüm/).fill('Sentetik uzman notu')
+  await page.getByRole('button', { name: 'Notu ekle', exact: true }).click()
+  await expect(page.getByText('Sentetik uzman notu', { exact: true })).toBeVisible(); expect(writes).toBe(4)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: test.info().outputPath('lab-review-narrow.png'), fullPage: true })
+  expect(data.errors).toEqual([]); expect(data.external).toEqual([])
+})
+
+test('manual creation fits a narrow panel under a dark OS preference and sends a document-free draft', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); await page.emulateMedia({ colorScheme: 'dark' })
+  const data = await fixtures(page); let created = false, posts = 0
+  const manual = labReport({ source: 'manual', document: null, labName: 'Sentetik manuel rapor' })
+  await page.route('**/api/v1/lab-reports', async route => {
+    const request = route.request(); expect(request.method()).toBe('POST')
+    const body = request.postDataJSON(); expect(body.clientId).toBe(labClientId); expect(body.results[0]).toMatchObject({ testName: 'Sentetik manuel test', rawValue: '0', value: 0, unit: null, dateKind: 'unknown' })
+    expect(body).not.toHaveProperty('document'); expect(body.results[0]).not.toHaveProperty('reviewStatus')
+    created = true; posts++; await route.fulfill({ status: 201, json: manual })
+  })
+  await page.route('**/api/v1/lab-reports/**', async route => {
+    if (!created) return route.fallback()
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith(manual.id)) return route.fulfill({ json: manual })
+    if (path.endsWith('/results')) return route.fulfill({ json: { items: [labResult({ testName: 'Sentetik manuel test', rawValue: '0', value: 0, source: 'manual', sourceAnchors: [] })], totalCount: 1 } })
+    return route.fallback()
+  })
+  await page.goto(`/calisma-alani/danisanlar/${labClientId}?bolum=tahliller`)
+  await page.getByRole('button', { name: 'Manuel rapor oluştur' }).click()
+  await page.getByLabel('Test adı', { exact: true }).fill('Sentetik manuel test'); await page.getByLabel('Ham sonuç', { exact: true }).fill('0')
+  await page.getByLabel('Sayısal değer', { exact: true }).fill('0'); expect(posts).toBe(0)
+  await page.getByRole('button', { name: 'Manuel raporu kaydet' }).click()
+  await expect(page.getByRole('button', { name: /Düzelt \/ incele.*Sentetik manuel test/ })).toBeVisible()
+  expect(posts).toBe(1); await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: test.info().outputPath('manual-lab-narrow.png'), fullPage: true })
+  expect(data.errors).toEqual([]); expect(data.external).toEqual([])
+})
+
+test('account keeps the fixed appearance on narrow screens and exposes the source license', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/sifremi-unuttum')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await expect(page.getByRole('combobox', { name: 'Görünüm' })).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  const license = await page.request.get('/licenses/LOINC_short_license.txt')
+  expect(license.status()).toBe(200); expect(await license.text()).toContain('Regenstrief Institute')
+  await page.screenshot({ path: test.info().outputPath('account-narrow.png'), fullPage: true })
 })

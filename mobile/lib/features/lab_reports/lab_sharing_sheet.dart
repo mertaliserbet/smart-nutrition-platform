@@ -162,7 +162,12 @@ class _LabSharingSheetState extends State<LabSharingSheet>
                           : null,
                       child: const Text('Açık onayı geri çek'),
                     ),
-                  ] else if (LabConsentPolicy.syntheticTestsEnabled) ...[
+                  ],
+                  if (c.manualConsent == null &&
+                      LabConsentPolicy.syntheticTestsEnabled) ...[
+                    const Text(
+                      'Yeni onay, bu ilişkideki diyetisyenin sizin adınıza manuel tahlil raporu oluşturmasını ve incelemesini de kapsar. Eski onay bu yetkiyi vermez. Yeni kabul kategori iznini otomatik değiştirmez.',
+                    ),
                     const Text(
                       'YALNIZ SENTETİK TEST — gerçek sağlık verisi kullanmayın. Bu bir hukuki onay metni değildir.',
                     ),
@@ -181,7 +186,7 @@ class _LabSharingSheetState extends State<LabSharingSheet>
                       onPressed: c.canCreateConsent ? c.createConsent : null,
                       child: const Text('Test açık onayını kaydet'),
                     ),
-                  ] else
+                  ] else if (c.consent == null)
                     const Text(
                       'Yayımlanmış açık onay metni henüz sunulmuyor. Yeni onay verilemiyor.',
                     ),
@@ -251,6 +256,15 @@ class _LabSharingSheetState extends State<LabSharingSheet>
                             )
                           : null,
                       child: const Text('Tahlil kategorisine izin ver'),
+                    ),
+                  if (c.permission?.isGranted == true && c.canGrantPermission)
+                    FilledButton.tonal(
+                      onPressed: () => _confirm(
+                        'Yeni onayı kategoriye bağla',
+                        'Mevcut tahlil kategorisi izni yeni kabul ettiğiniz manuel kayıt amacını içeren onaya bağlanacak. Başka kategori veya rapor seçimi değişmez.',
+                        c.grantPermission,
+                      ),
+                      child: const Text('Yeni onayı kategoriye bağla'),
                     ),
                   if (c.reportId != null) ...[
                     const SizedBox(height: 16),

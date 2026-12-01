@@ -56,6 +56,23 @@
 .lab-history > ul .button[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand-primary); }
 .lab-empty { padding: 16px 0; }
 .lab-view-switch { display: none; margin: 10px 0 20px; }
+.lab-review-editor, .lab-insights { border-top: 1px solid var(--border); margin-top: 24px; padding-top: 20px; min-width: 0; }
+.lab-edit-form { display: grid; gap: 16px; margin: 20px 0; }
+.lab-edit-form fieldset { border: 1px solid var(--border); border-radius: var(--radius-small); min-width: 0; padding: 16px; display: grid; gap: 16px; }
+.lab-edit-form legend { color: var(--text-primary); padding: 0 8px; }
+.lab-form-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.lab-edit-form label { display: grid; gap: 8px; color: var(--text-primary); font-size: 13px; line-height: 1.5; }
+.lab-edit-form input, .lab-edit-form textarea, .lab-edit-form select { width: 100%; box-sizing: border-box; min-height: 44px; border: 1px solid var(--border-strong); border-radius: 8px; color: var(--text-primary); background: var(--surface); padding: 10px; font: inherit; }
+.lab-edit-form textarea { resize: vertical; min-height: 100px; }
+.lab-edit-form :is(input, textarea, select):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.lab-edit-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.lab-review-choices { list-style: none; padding: 0; display: grid; gap: 12px; }
+.lab-review-choices li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; background: var(--surface-subtle); border-radius: 8px; overflow-wrap: anywhere; }
+.lab-review-choices li > span { flex: 1 1 200px; }
+.lab-note-list { display: grid; gap: 16px; padding-left: 24px; }
+.lab-note-list > li { border-bottom: 1px solid var(--border); padding: 12px; overflow-wrap: anywhere; }
+.lab-note-list small { display: block; margin-top: 8px; color: var(--text-secondary); }
+.lab-note-list p { white-space: pre-wrap; }
 @media (max-width: 1250px) {
   .lab-review-layout { grid-template-columns: minmax(0, 1fr); }
   .lab-document { position: static; }

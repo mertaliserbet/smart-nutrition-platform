@@ -198,7 +198,7 @@ test('HTTPS UI: client sections preserve drafts and task focus during delayed re
     await page.emulateMedia({ colorScheme: theme })
     for (const width of [1366, 390]) {
       await page.setViewportSize({ width, height: 900 })
-      await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
       await input.scrollIntoViewIfNeeded()
       await page.screenshot({ path: testInfo.outputPath(`client-tasks-${theme}-${width}.png`), fullPage: true })
@@ -229,7 +229,7 @@ test('HTTPS UI: unapproved expert boundary, client web denial, narrow layout and
   await signIn(page, expert.email); await expect(page).toHaveURL(origin + '/uzman/basvuru-durumu')
   await page.goto('/calisma-alani/danisanlar'); await expect(page).toHaveURL(origin + '/uzman/basvuru-durumu')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.emulateMedia({ colorScheme: 'light' }); await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
 })
 

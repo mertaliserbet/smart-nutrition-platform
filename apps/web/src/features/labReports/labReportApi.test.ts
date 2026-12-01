@@ -1,9 +1,20 @@
 import { describe, expect, it, vi } from 'vitest'
-import { getLabAnalysis, getLabDocument, getLabReport, getLabReports, getLabResults, getLabVersion, getLabVersions, parseLabReport, parseLabResult, startLabAnalysis } from './labReportApi'
+import { getLabAnalysis, getLabDocument, getLabReport, getLabReports, getLabResults, getLabVersion, getLabVersions, parseLabReport, parseLabResult, startLabAnalysis, restartLabReview } from './labReportApi'
 import { labClientId, labJob, labJobId, labReport, labReportId, labResult, labVersion, labVersionId, otherLabClientId, syntheticLabPdf } from './labReportFixtures'
 
 const signal = () => new AbortController().signal
 describe('canonical live lab API', () => {
+  it('starts a new review using one version-fenced PATCH after reading every result page', async () => {
+    const first = Array.from({ length: 10 }, (_, i) => labResult({ id: `88888888-8888-4888-8888-${String(i).padStart(12, '0')}`, reviewStatus: 'accepted' }))
+    const last = labResult({ reviewStatus: 'excluded', reviewReason: 'Sentetik eski gerekçe' })
+    const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => init?.method === 'PATCH' ? Response.json(labReport({ versionNumber: 2, verificationStatus: 'stale' }))
+      : Response.json({ items: String(url).includes('page=1&') ? first : [last], totalCount: 11 }))
+    await restartLabReview(labClientId, labReportId, 1, 'Yeni ilişki incelemesi', 'synthetic-csrf', signal())
+    expect(request).toHaveBeenCalledTimes(3)
+    const payload = JSON.parse(request.mock.calls[2]![1]!.body as string)
+    expect(payload).toMatchObject({ expectedVersionNumber: 1, reason: 'Yeni ilişki incelemesi' }); expect(payload.resultChanges).toHaveLength(11)
+    expect(payload.resultChanges[10]).toEqual({ operation: 'update', resultId: last.id, reviewStatus: 'pending_review', reviewReason: null })
+  })
   it('uses only approved cookie/profile paths and CSRF on explicit analysis POST', async () => {
     const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options) => {
       if (String(url).includes('/analyses')) return Response.json(labJob(), { status: options?.method === 'POST' ? 202 : 200 })

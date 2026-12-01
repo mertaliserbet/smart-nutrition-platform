@@ -52,17 +52,24 @@ public sealed class LabReportOptions
 // in an explicitly enabled Development host with synthetic data. Production has no policy.
 public sealed class LabConsentPolicy(IWebHostEnvironment environment, Microsoft.Extensions.Options.IOptions<LabReportOptions> options)
 {
-    internal const string SyntheticVersion = "synthetic-development-v1";
-    private const string SyntheticText = "SYNTHETIC TEST FIXTURE ONLY. Relationship-scoped lab report sharing; no real person or legal consent.";
+    internal const string LegacySyntheticVersion = "synthetic-development-v1";
+    internal const string LegacySyntheticText = "SYNTHETIC TEST FIXTURE ONLY. Relationship-scoped lab report sharing; no real person or legal consent.";
+    internal const string SyntheticVersion = "synthetic-development-v2";
+    internal const string SyntheticText = "SYNTHETIC TEST FIXTURE ONLY. Relationship-scoped lab report sharing and permission for this relationship's dietitian to create and review manual lab reports for the client; no real person or legal consent.";
     public bool Available => environment.IsDevelopment() && options.Value.SyntheticDevelopmentEnabled;
     internal string Version => Available ? SyntheticVersion : "";
-    internal string Hash => Available ? Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(SyntheticText))).ToLowerInvariant() : "";
+    internal string Hash => Available ? TextHash(SyntheticText) : "";
+    internal string LegacyHash => Available ? TextHash(LegacySyntheticText) : "";
+    private static string TextHash(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
     internal void Require() { if (!Available) throw new ResourceOperationException(422); }
+    internal string HashFor(string version) => Available && version == SyntheticVersion ? Hash
+        : Available && version == LegacySyntheticVersion ? LegacyHash : throw new ResourceOperationException(422);
     internal void Validate(CreateConsentRecordRequest request)
     {
         Require();
         if (request.RelationshipId == Guid.Empty || request.ConsentType != "lab_report_sharing" || request.Scope != "relationship" ||
-            !request.Granted || request.PolicyVersion != Version) throw new ResourceOperationException(422);
+            !request.Granted || request.PolicyVersion is null) throw new ResourceOperationException(422);
+        _ = HashFor(request.PolicyVersion);
     }
 }
 
@@ -70,6 +77,7 @@ internal static class LabHttp
 {
     internal const int MaxFile = 20 * 1024 * 1024;
     internal const int MaxEnvelope = MaxFile + 64 * 1024;
+    internal const int MaxJson = 512 * 1024;
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, PropertyNameCaseInsensitive = false };
 
@@ -104,18 +112,29 @@ internal static class LabHttp
         }
         return output.ToArray();
     }
-    internal static async Task<T> Body<T>(HttpRequest request, CancellationToken token) where T : class
+    internal static async Task<T> Body<T>(HttpRequest request, CancellationToken token, int maximum = 4096) where T : class
     {
         if (!request.HasJsonContentType()) throw new ResourceOperationException(415);
-        var bytes = await Bytes(request.Body, 4096, token);
+        var bytes = await Bytes(request.Body, maximum, token);
         try
         {
             using var doc = JsonDocument.Parse(bytes);
-            if (doc.RootElement.ValueKind != JsonValueKind.Object || doc.RootElement.EnumerateObject().GroupBy(p => p.Name, StringComparer.Ordinal).Any(g => g.Count() != 1))
-                throw new JsonException();
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) throw new JsonException();
+            UniqueProperties(doc.RootElement);
             return JsonSerializer.Deserialize<T>(bytes, Json) ?? throw new JsonException();
         }
         catch (JsonException) { throw new ResourceOperationException(400); }
+    }
+    private static void UniqueProperties(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var property in element.EnumerateObject())
+            { if (!names.Add(property.Name)) throw new JsonException(); UniqueProperties(property.Value); }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+            foreach (var item in element.EnumerateArray()) UniqueProperties(item);
     }
     internal static (string? Name, DateTimeOffset? At, DateOnly? Date) Metadata(IReadOnlyDictionary<string, string> fields)
     {

@@ -2,7 +2,7 @@ import { WebSessionError } from '../auth/webSessionApi'
 import { isUuid } from '../relationships/relationshipApi'
 import type { PagedResponse } from '../relationships/relationshipApi'
 
-import type { LabDocumentSummary, LabReportSummaryResponse, LabResultResponse, LabProcessingResponse, LabReportVersionInfo, LabReportVersionResponse } from './labReport.types'
+import type { LabDocumentSummary, LabReportSummaryResponse, LabResultResponse, LabProcessingResponse, LabReportVersionInfo, LabReportVersionResponse, LabInsightResponse, LabReportVerificationResponse, PatchLabReportRequest, CreateManualLabReportRequest } from './labReport.types'
 export type * from './labReport.types'
 export const LAB_PAGE_SIZE = 10
 export const invalidLabResponse = () => new WebSessionError(500, 'Tahlil yanıtı doğrulanamadı. İçerik gösterilmedi; yeniden kontrol edin.')
@@ -74,19 +74,20 @@ function version(value: unknown, reportId: string): LabReportVersionInfo {
   if (!isUuid(row.id) || row.labReportId !== reportId || !positive(row.versionNumber) || !instant(row.createdAt)) throw invalidLabResponse()
   return row as LabReportVersionInfo
 }
-async function request(path: string, signal: AbortSignal, expected = 200, token?: string, expectedVersionNumber?: number) {
+async function request(path: string, signal: AbortSignal, expected: number | number[] = 200, token?: string, expectedVersionNumber?: number, payload?: object, method = 'POST') {
   signal.throwIfAborted()
   let response: Response
   try {
-    response = await fetch(`/api/v1/${path}`, { method: token ? 'POST' : 'GET', signal, credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+    response = await fetch(`/api/v1/${path}`, { method: token ? method : 'GET', signal, credentials: 'same-origin', cache: 'no-store', redirect: 'error',
       headers: { 'X-Profile-Context': 'dietitian', ...(token ? { 'X-CSRF-TOKEN': token, 'Content-Type': 'application/json' } : {}) },
-      ...(token ? { body: JSON.stringify({ expectedVersionNumber }) } : {}) })
+      ...(token ? { body: JSON.stringify(payload ?? { expectedVersionNumber }) } : {}) })
   } catch { signal.throwIfAborted(); throw new WebSessionError(0, 'Tahlil sunucusuna ulaşılamadı. Bağlantınızı kontrol edin.') }
   signal.throwIfAborted()
-  if (response.status !== expected) throw new WebSessionError(response.status,
+  if (!(Array.isArray(expected) ? expected : [expected]).includes(response.status)) throw new WebSessionError(response.status,
     response.status === 401 ? 'Oturumunuz sona erdi. Yeniden giriş yapın.' : response.status === 403 ? 'Tahlil erişimi yok. Danışan kategori iznini, açık onayı ve rapor paylaşımını yönetir.'
       : response.status === 404 ? 'Tahlil kaynağı bulunamadı veya paylaşım erişimi sona erdi.' : response.status === 409 ? 'Rapor sürümü veya belge durumu değişti. Güncel kayıt yeniden okunmalıdır.'
-        : response.status === 429 ? 'Çok fazla istek yapıldı. Bir süre sonra yeniden kontrol edin.' : 'Tahlil işlemi tamamlanamadı. Yeniden kontrol edin.')
+        : response.status === 422 ? 'Alanları, satır inceleme kararlarını ve gerekli gerekçeleri kontrol edin. Manuel oluşturma için ayrıca onaylı amaç/sürüm gerekir.'
+          : response.status === 413 ? 'Tahlil isteği izin verilen boyutu aşıyor.' : response.status === 429 ? 'Çok fazla istek yapıldı. Bir süre sonra yeniden kontrol edin.' : 'Tahlil işlemi tamamlanamadı. Yeniden kontrol edin.')
   return response
 }
 async function json(response: Response): Promise<unknown> { try { return await response.json() } catch { throw invalidLabResponse() } }
@@ -119,6 +120,54 @@ export async function getLabVersion(reportId: string, versionId: string, signal:
   const results = s.results.map(v => parseLabResult(v, reportId))
   if (new Set(results.map(r => r.id)).size !== results.length) throw invalidLabResponse()
   return { ...result, reason, snapshot: { labName: s.labName as string | null, collectedAt: s.collectedAt as string | null, collectedDate: s.collectedDate as string | null, results } }
+}
+export async function createManualLabReport(input: CreateManualLabReportRequest, token: string, signal: AbortSignal) {
+  ids(input.clientId); if (!token) throw invalidLabResponse()
+  return parseLabReport(await json(await request('lab-reports', signal, 201, token, undefined, input)), input.clientId)
+}
+export async function patchLabReport(clientId: string, reportId: string, input: PatchLabReportRequest, token: string, signal: AbortSignal) {
+  ids(clientId, reportId); if (!positive(input.expectedVersionNumber) || !token) throw invalidLabResponse()
+  return parseLabReport(await json(await request(`lab-reports/${reportId}`, signal, 200, token, undefined, input, 'PATCH')), clientId, reportId)
+}
+export async function restartLabReview(clientId: string, reportId: string, expectedVersionNumber: number, reason: string, token: string, signal: AbortSignal) {
+  const resultChanges: PatchLabReportRequest['resultChanges'] = []
+  let total: number | undefined, seen = 0
+  const idsSeen = new Set<string>()
+  for (let page = 1; ; page++) {
+    const response = await getLabResults(reportId, page, expectedVersionNumber, signal)
+    if (response.totalCount > 1000 || total !== undefined && response.totalCount !== total || response.items.some(row => idsSeen.has(row.id))) throw invalidLabResponse()
+    total = response.totalCount
+    for (const row of response.items) {
+      idsSeen.add(row.id)
+      if (row.reviewStatus !== 'pending_review') resultChanges.push({ operation: 'update', resultId: row.id, reviewStatus: 'pending_review', reviewReason: null })
+    }
+    seen += response.items.length
+    if (seen === total) break
+    if (response.items.length === 0 || seen > total) throw invalidLabResponse()
+  }
+  if (!resultChanges.length) throw new WebSessionError(409, 'Satırlar zaten inceleme bekliyor. Güncel sürümü inceleyin.')
+  return patchLabReport(clientId, reportId, { expectedVersionNumber, reason, resultChanges }, token, signal)
+}
+export async function verifyLabReport(reportId: string, expectedVersionNumber: number, dietitianId: string, token: string, signal: AbortSignal): Promise<LabReportVerificationResponse> {
+  ids(reportId, dietitianId); if (!positive(expectedVersionNumber) || !token) throw invalidLabResponse()
+  const row = object(await json(await request(`lab-reports/${reportId}/verifications`, signal, [200, 201], token, expectedVersionNumber)), 'id,labReportId,versionId,versionNumber,dietitianId,createdAt')
+  if (!isUuid(row.id) || row.labReportId !== reportId || !isUuid(row.versionId) || row.versionNumber !== expectedVersionNumber || row.dietitianId !== dietitianId || !instant(row.createdAt)) throw invalidLabResponse()
+  return row as LabReportVerificationResponse
+}
+function insight(value: unknown, reportId: string, versionNumber: number): LabInsightResponse {
+  const row = object(value, 'id,labReportId,versionId,versionNumber,createdAt,summary,method,modelVersion,limitations')
+  if (!isUuid(row.id) || row.labReportId !== reportId || !isUuid(row.versionId) || row.versionNumber !== versionNumber || !instant(row.createdAt) || !text(row.summary, 8000) || !row.summary.trim() ||
+    !code(row.method, ['expert_note', 'reference_rules']) || !nullable(row.modelVersion, v => text(v, 200)) || row.method === 'reference_rules' && row.modelVersion !== null ||
+    !Array.isArray(row.limitations) || row.limitations.some(v => !text(v, 2000))) throw invalidLabResponse()
+  return row as LabInsightResponse
+}
+export async function getLabInsights(reportId: string, versionNumber: number, page: number, signal: AbortSignal) {
+  ids(reportId); pageInput(page); if (!positive(versionNumber)) throw invalidLabResponse()
+  return paged(await json(await request(`lab-reports/${reportId}/insights?page=${page}&pageSize=${LAB_PAGE_SIZE}&versionNumber=${versionNumber}`, signal)), page, value => insight(value, reportId, versionNumber))
+}
+export async function createLabInsight(reportId: string, expectedVersionNumber: number, summary: string, token: string, signal: AbortSignal) {
+  ids(reportId); if (!positive(expectedVersionNumber) || !token || !text(summary, 8000) || !summary.trim()) throw invalidLabResponse()
+  return insight(await json(await request(`lab-reports/${reportId}/insights`, signal, 201, token, undefined, { expectedVersionNumber, summary })), reportId, expectedVersionNumber)
 }
 export async function getLabDocument(reportId: string, document: LabDocumentSummary, signal: AbortSignal): Promise<ArrayBuffer> {
   ids(reportId, document.id)

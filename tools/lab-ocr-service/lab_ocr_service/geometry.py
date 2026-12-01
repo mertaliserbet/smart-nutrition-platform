@@ -31,7 +31,9 @@ def rotation(width, height, angle):
 def prepare(image, options):
     from PIL import Image
     original = image.size
-    ratio = min(1, math.sqrt(MAX_RENDER_PIXELS / (original[0] * original[1])))
+    # Small phone previews need readable glyphs before recognition. This changes
+    # pixels only; the affine map below still returns original source geometry.
+    ratio = min(max(1, 1400 / max(original)), math.sqrt(MAX_RENDER_PIXELS / (original[0] * original[1])))
     resized = (max(1, int(original[0] * ratio)), max(1, int(original[1] * ratio)))
     if image.size != resized:
         image = image.resize(resized, Image.Resampling.LANCZOS)

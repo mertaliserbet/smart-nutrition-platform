@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthPage } from './features/auth/AuthPage'
 import { PasswordResetPage } from './features/auth/PasswordResetPage'
@@ -8,9 +8,10 @@ import { ThemeProvider } from './core/theme/ThemeProvider'
 import { AdminLoginPage } from './features/auth/AdminLoginPage'
 import { DietitianApplicationPage } from './features/dietitians/DietitianApplicationPage'
 import { DietitianStatusPage } from './features/dietitians/DietitianStatusPage'
-import { AdminDietitiansPage } from './features/dietitians/AdminDietitiansPage'
-import { DietitianWorkspace } from './features/workspace/DietitianWorkspace'
 import { MarketingPage } from './features/marketing/MarketingPage'
+
+const AdminDietitiansPage = lazy(() => import('./features/dietitians/AdminDietitiansPage').then(module => ({ default: module.AdminDietitiansPage })))
+const DietitianWorkspace = lazy(() => import('./features/workspace/DietitianWorkspace').then(module => ({ default: module.DietitianWorkspace })))
 
 function RouteFocus() {
   const { pathname } = useLocation()
@@ -37,7 +38,7 @@ export default function App() {
   return (
     <ThemeProvider>
       <a className="skip-link" href="#main-content">İçeriğe geç</a>
-      <Routes>
+      <Suspense fallback={<main id="main-content" className="not-found" aria-busy="true"><h1 tabIndex={-1}>Panel yükleniyor</h1><p role="status">Çalışma alanı hazırlanıyor…</p></main>}><Routes>
         <Route path="/" element={<Navigate to="/nasil-calisir" replace />} />
         <Route path="/nasil-calisir" element={<MarketingPage page="how" />} />
         <Route path="/ozellikler" element={<MarketingPage page="features" />} />
@@ -61,7 +62,7 @@ export default function App() {
             <a className="button button-primary" href="/giris">Giriş ekranına dön</a>
           </main>
         } />
-      </Routes>
+      </Routes></Suspense>
       <RouteFocus />
     </ThemeProvider>
   )

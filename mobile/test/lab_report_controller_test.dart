@@ -200,6 +200,47 @@ void main() {
       d.rows = [DietitianApi.parsePermission(labPermission(granted: true))];
     }
 
+    test(
+      'legacy sharing consent never silently upgrades the manual purpose',
+      () async {
+        final legacy = labConsent();
+        legacy['id'] = labPermissionId;
+        legacy['policyVersion'] = LabConsentPolicy.legacySyntheticVersion;
+        api.records = [ConsentRecordResponse(legacy)];
+        d.rows = [
+          DietitianApi.parsePermission(
+            labPermission(granted: true, consentId: labPermissionId),
+          ),
+        ];
+        await c.load();
+        expect(
+          c.consent?.policyVersion,
+          LabConsentPolicy.legacySyntheticVersion,
+        );
+        expect(c.manualConsent, isNull);
+        expect(api.grants, 0);
+        expect(c.canCreateConsent, isFalse);
+        c.reviewPolicy(true);
+        expect(c.canCreateConsent, LabConsentPolicy.syntheticTestsEnabled);
+        await c.createConsent();
+        expect(api.grants, 0);
+        expect(api.shareWrites, 0);
+        if (LabConsentPolicy.syntheticTestsEnabled) {
+          expect(
+            c.manualConsent?.policyVersion,
+            LabConsentPolicy.syntheticVersion,
+          );
+          expect(api.consentCreates, 1);
+          expect(c.permission?.consentRecordId, labPermissionId);
+          expect(c.canGrantPermission, isTrue);
+          await c.grantPermission();
+          expect(api.grants, 1);
+          expect(c.permission?.consentRecordId, labConsentId);
+          expect(api.shareWrites, 0);
+        }
+      },
+    );
+
     test('loading metadata never grants anything', () async {
       await c.load();
       expect(c.ready, isTrue);

@@ -184,7 +184,7 @@ else:
         cli = subprocess.run([sys.executable, "-B", "-m", "lab_pdf_parser"], input=self.data, cwd=ROOT, capture_output=True)
         self.assertEqual(0, cli.returncode, cli.stderr.decode())
         self.assertEqual(b"", cli.stderr)
-        self.assertIn(b'"parserVersion":"lab-pdf-text/0.1.0"', cli.stdout)
+        self.assertIn(b'"parserVersion":"lab-pdf-text/0.2.0"', cli.stdout)
         unsupported = subprocess.run([sys.executable, "-B", "-m", "lab_pdf_parser"], input=build({"kind": "raster"}), cwd=ROOT, capture_output=True)
         self.assertEqual(1, unsupported.returncode)
         partial = subprocess.run([sys.executable, "-B", "-m", "lab_pdf_parser"], input=build({}, {"kind": "raster"}), cwd=ROOT, capture_output=True)

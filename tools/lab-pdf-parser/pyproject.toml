@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lab-pdf-parser"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local synthetic laboratory PDF text extraction evidence"
 requires-python = "==3.12.14"
 dependencies = ["pdfplumber==0.11.11", "psutil==7.2.2"]

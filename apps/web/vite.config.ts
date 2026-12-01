@@ -34,6 +34,7 @@ const anonymousAuthTarget = certificate ? 'https://localhost:7099' : 'http://127
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: { __LAB_ANALYTE_CATALOG__: readFileSync(resolve(import.meta.dirname, '../../backend/src/SmartNutrition.Api/Features/LabReports/lab-analytes.json'), 'utf8') },
   plugins: [react(), labPdfAssets()],
   server: {
     host: certificate ? 'localhost' : '127.0.0.1', strictPort: true,

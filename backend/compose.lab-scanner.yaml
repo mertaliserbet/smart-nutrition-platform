@@ -1,0 +1,22 @@
+# Local private scanner. Start separately from the application database:
+# docker compose -f backend/compose.lab-scanner.yaml up -d
+# Signature updates require an explicitly reviewed replacement image.
+name: smart-nutrition-lab-scanner
+services:
+  scanner:
+    image: clamav/clamav:1.5.5@sha256:cc5dfc094ba3afcec914ce00a860e9263d24ac6625131fc69c943cdd2bae5f56
+    ports:
+      - "127.0.0.1:3310:3310"
+    environment:
+      CLAMAV_NO_FRESHCLAMD: "true"
+      CLAMAV_NO_MILTERD: "true"
+    mem_limit: 3g
+    cpus: 2
+    pids_limit: 128
+    networks:
+      - scanner-private
+networks:
+  scanner-private:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"

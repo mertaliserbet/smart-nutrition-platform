@@ -206,7 +206,7 @@ public sealed partial class LabReportApiTests
         using (var unknown = Form()) { unknown.Add(new StringContent(p.Client.Id.ToString()), "clientId"); using var result = await owner.PostAsync(Root, unknown); await Status(result, 400); }
         using (var oversized = Form()) { oversized.Add(new StringContent(new string('x', 32769)), "labName"); using var result = await owner.PostAsync(Root, oversized); await Status(result, 413); }
         using (var dates = Form()) { dates.Add(new StringContent("2026-11-29"), "collectedDate"); dates.Add(new StringContent("2026-11-29T00:00:00Z"), "collectedAt"); using var result = await owner.PostAsync(Root, dates); await Status(result, 422); }
-        using var manual = await owner.PostAsJsonAsync(Root, new { clientId = p.Client.Id, results = Array.Empty<object>() }); await Status(manual, 415);
+        using var manual = await owner.PostAsJsonAsync(Root, new { clientId = p.Client.Id, results = Array.Empty<object>() }); await Status(manual, 403);
         using var injected = await owner.PostAsJsonAsync("/api/v1/consent-records", new { relationshipId = p.Relationship.Id, consentType = "lab_report_sharing", scope = "relationship", granted = true, policyVersion = LabConsentPolicy.SyntheticVersion, userId = p.Owner.Id }); await Status(injected, 400);
         using var duplicate = await owner.PostAsync("/api/v1/consent-records", new StringContent("{\"granted\":true,\"granted\":false}", Encoding.UTF8, "application/json")); await Status(duplicate, 400);
         using var invalidPolicy = await owner.PostAsJsonAsync("/api/v1/consent-records", new { relationshipId = p.Relationship.Id, consentType = "lab_report_sharing", scope = "relationship", granted = true, policyVersion = "not-published" }); await Status(invalidPolicy, 422);
@@ -354,11 +354,17 @@ public sealed partial class LabReportApiTests
         var empty = await absent.Content.ReadFromJsonAsync<LabReportShareResponse>(); Assert.Null(empty!.Id); Assert.False(empty.IsGranted); Assert.Null(empty.CreatedAt);
     }
 
-    private static Task<RegistrationApiFactory> Host(TestScanner? scanner = null, Action<IServiceCollection>? services = null, bool web = false,
+    private static Task<RegistrationApiFactory> Host(ILabDocumentScanner? scanner = null, Action<IServiceCollection>? services = null, bool web = false,
         bool enabled = true, bool rollout = true, IInterceptor? interceptor = null) =>
         RegistrationApiFactory.CreateAsync(environment: "Development", webSessions: web, labReports: enabled, labReportSharing: rollout,
             mealLogSharing: true, bodyMeasurementSharing: true, clientTaskSharing: true, waterLogSharing: true, interceptor: interceptor,
-            labServices: s => { if (scanner is not null) { s.RemoveAll<ILabDocumentScanner>(); s.AddSingleton<ILabDocumentScanner>(scanner); } services?.Invoke(s); });
+            labServices: s =>
+            {
+                // Most tests must stay independent of any local developer daemon.
+                s.PostConfigure<LabDocumentScannerOptions>(options => options.Enabled = false);
+                if (scanner is not null) { s.RemoveAll<ILabDocumentScanner>(); s.AddSingleton<ILabDocumentScanner>(scanner); }
+                services?.Invoke(s);
+            });
 
     private static async Task<Pair> Seed(RegistrationApiFactory f, bool dual = false)
     {

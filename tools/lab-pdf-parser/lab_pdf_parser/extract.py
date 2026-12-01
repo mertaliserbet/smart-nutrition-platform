@@ -9,6 +9,7 @@ Comma decimals require the explicit page marker 'Sayı biçimi: virgül'.
 
 from copy import copy
 from io import BytesIO
+import unicodedata
 import pdfplumber
 from pdfplumber.page import Page
 
@@ -20,13 +21,29 @@ class ParseFailure(Exception):
     pass
 
 
-HEADERS = {"kod": "testCode", "test adı": "testName", "sonuç": "rawValue",
-           "birim": "rawUnit", "referans": "rawReference", "bayrak": "sourceFlag",
-           "tarih": "dateRaw", "örnek tarihi": "dateRaw", "sonuç tarihi": "dateRaw"}
+HEADERS = {"kod": "testCode", "test kodu": "testCode", "loinc": "testCode",
+           "test adi": "testName", "test": "testName", "tahlil": "testName", "tetkik adi": "testName",
+           "sonuc": "rawValue", "birim": "rawUnit", "birimi": "rawUnit", "sonuc birimi": "rawUnit",
+           "referans": "rawReference", "referans degeri": "rawReference", "referans degerleri": "rawReference",
+           "referans araligi": "rawReference", "bayrak": "sourceFlag", "isaret": "sourceFlag",
+           "tarih": "dateRaw", "ornek tarihi": "dateRaw", "sonuc tarihi": "dateRaw"}
 
 
 def lower(text):
     return text.replace("İ", "i").replace("I", "ı").lower()
+
+
+def header_key(text):
+    # Only fixed column labels are normalized. Analyte names/units are never
+    # guessed, corrected or mapped by this function.
+    text = lower(text).replace("ı", "i")
+    return " ".join("".join(c for c in unicodedata.normalize("NFKD", text)
+                             if not unicodedata.combining(c)).strip(" :").split())
+
+
+def header_field(text):
+    key = header_key(text)
+    return HEADERS.get(key) or next((field for label, field in HEADERS.items() if label.replace(" ", "") == key.replace(" ", "")), None)
 
 
 def box(items):
@@ -105,30 +122,43 @@ def lines(words):
     return [sorted(group, key=lambda w: w["x0"]) for group in groups]
 
 
-def header(line):
+def header(line, following=None):
     found = []
     index = 0
     kind = "unknown"
     while index < len(line):
         hit = False
-        for count in (2, 1):
+        for count in (3, 2, 1):
             part = line[index:index + count]
-            text = lower(" ".join(w["text"] for w in part))
-            if len(part) == count and text in HEADERS:
-                found.append((part[0]["x0"], HEADERS[text], part))
-                if text == "örnek tarihi":
+            text = header_key(" ".join(w["text"] for w in part))
+            field = header_field(text)
+            if len(part) == count and field:
+                found.append((part[0]["x0"], field, part))
+                if text == "ornek tarihi":
                     kind = "collection"
-                elif text == "sonuç tarihi":
+                elif text == "sonuc tarihi":
                     kind = "result"
                 index += count
                 hit = True
                 break
         if not hit:
             return None
+    used_following = False
+    if following and following[0]["top"] - line[0]["top"] <= 22:
+        tails = {"birimi": "rawUnit", "degeri": "rawReference", "degerleri": "rawReference", "araligi": "rawReference", "adi": "testName"}
+        if all(header_key(w["text"]) in tails for w in following):
+            for word in following:
+                center = (word["x0"] + word["x1"]) / 2
+                nearest = min(range(len(found)), key=lambda n: abs(center - (found[n][2][0]["x0"] + found[n][2][-1]["x1"]) / 2))
+                left, field, parts = found[nearest]
+                if abs(center - (parts[0]["x0"] + parts[-1]["x1"]) / 2) > 30:
+                    return None
+                found[nearest] = (min(left, word["x0"]), tails[header_key(word["text"])], parts + [word])
+            used_following = True
     names = [x[1] for x in found]
     if not {"testName", "rawValue"}.issubset(names) or len(set(names)) != len(names):
         return None
-    return found, kind
+    return found, kind, used_following
 
 
 def extract_page(page, start):
@@ -165,10 +195,16 @@ def extract_page(page, start):
     row_date_kinds = {}
     horizontal = sorted({round(e["top"], 2) for e in base.edges if abs(e["top"] - e["bottom"]) < .5 and e["width"] > 100})
     row_band = None
-    for line in grouped:
-        parsed_header = header(line)
+    clinical = False
+    skip = False
+    for index, line in enumerate(grouped):
+        if skip:
+            skip = False
+            continue
+        parsed_header = header(line, grouped[index + 1] if index + 1 < len(grouped) else None)
         if parsed_header:
-            columns, date_kind = parsed_header
+            columns, date_kind, skip = parsed_header
+            clinical = {key for _, key, _ in columns}.issuperset({"testName", "rawValue", "rawUnit", "rawReference"}) and not any(key == "testCode" for _, key, _ in columns)
             current = None
             continue
         if columns is None:
@@ -176,7 +212,23 @@ def extract_page(page, start):
         raw = " ".join(w["text"] for w in line)
         if lower(raw) == "sayı biçimi: virgül":
             continue
+        if clinical and ("laboratuvar" in header_key(raw) or header_key(raw) in {"hemogram", "tam kan sayimi (hemogram) tam kan"}):
+            current = None
+            continue
         cells = {key: [] for _, key, _ in columns}
+        if clinical and "sourceFlag" not in cells:
+            cells["sourceFlag"] = []
+        # Clinical headers are often centered; values must stay within one
+        # column, while a wrapped analyte label may extend beyond its heading.
+        margins = [min(12, max(3, (columns[i + 1][0] - left) * .1)) if i + 1 < len(columns) else 12
+                   for i, (left, _, _) in enumerate(columns)] if clinical else [3] * len(columns)
+        boundaries = [left - margin for (left, _, _), margin in zip(columns, margins)]
+        if clinical:
+            boundaries[0] = geometry.crop[0]
+            for i, (_, key, parts) in enumerate(columns):
+                if key == "testName" and i > 0:
+                    previous_right = max(w["x1"] for w in columns[i - 1][2])
+                    boundaries[i] = (previous_right + min(w["x0"] for w in parts)) / 2
         unsafe = False
         for word in line:
             glyphs = word["chars"]
@@ -187,16 +239,21 @@ def extract_page(page, start):
                 narrow = min(previous["x1"] - previous["x0"], following["x1"] - following["x0"])
                 if narrow > 0 and overlap > .6 * narrow:
                     unsafe = True
-            candidates = [key for i, (left, key, _) in enumerate(columns)
-                          if word["x0"] >= left - 3 and
-                          (i == len(columns) - 1 or word["x1"] < columns[i + 1][0] - 3)]
+            if clinical and word["text"] in {"*", "H", "L", "N", "H+", "L+"}:
+                cells["sourceFlag"].append(word)
+                continue
+            candidates = [key for i, (_, key, _) in enumerate(columns)
+                          if ((word["x0"] + word["x1"]) / 2 if clinical and key == "testName" else word["x0"]) >= boundaries[i] and
+                          (i == len(columns) - 1 or
+                           ((word["x0"] + word["x1"]) / 2 if clinical and key == "testName" else word["x1"]) < boundaries[i + 1])]
             if len(candidates) != 1:
                 unsafe = True
             else:
                 cells[candidates[0]].append(word)
         texts = {key: " ".join(w["text"] for w in items) or None for key, items in cells.items()}
         anchor = geometry.anchor(line)
-        physical = {"text": raw, "cells": texts, "sourceAnchor": anchor}
+        physical = {"text": raw, "cells": texts, "sourceAnchor": anchor,
+                    "fieldAnchors": {key: geometry.anchor(items) for key, items in cells.items() if items}}
         top = line[0]["top"]
         band = sum(y < top for y in horizontal) if horizontal else None
         starts_row = bool(texts.get("testCode") or texts.get("testName"))
@@ -213,6 +270,7 @@ def extract_page(page, start):
                                      sourceAnchors=[anchor], rawCells=[physical])
             rows.append(current)
             row_date_kinds[current.position] = date_kind
+            current._clinical_locale = clinical
             row_band, last_top = band, top
         else:
             decision["unassociatedEvidence"].append(physical)
@@ -221,7 +279,8 @@ def extract_page(page, start):
                 current.warnings.append("nearby_unassociated_evidence")
             current = None
     for row in rows:
-        parse_fields(row, comma, row_date_kinds[row.position])
+        clinical_locale = vars(row).pop("_clinical_locale", False)
+        parse_fields(row, comma or clinical_locale, row_date_kinds[row.position], ambiguous_grouping=clinical_locale and not comma)
         if not row.testName:
             row.warnings.append("missing_test_name")
         if not row.rawUnit:
