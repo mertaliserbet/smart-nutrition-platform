@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { WorkspaceContext } from './workspaceSession'
 import { LiveDashboardPage } from './LiveDashboardPage'
 import App from '../../App'
+import { loginGreeting } from '../auth/loginGreeting'
 
 const expert = '22222222-2222-4222-8222-222222222222'
 const client = '11111111-1111-4111-8111-111111111111'
@@ -64,7 +65,7 @@ describe('independent dashboard sections', () => {
     render(<MemoryRouter initialEntries={['/calisma-alani']}><App /></MemoryRouter>)
     await screen.findByText('Sentetik danışan')
     await act(async () => finish(new Response(null, { status: 401 })))
-    expect(await screen.findByRole('heading', { name: 'Tekrar hoş geldin' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: loginGreeting() })).toBeVisible()
     expect(screen.queryByText('Sentetik danışan')).not.toBeInTheDocument()
   })
 })

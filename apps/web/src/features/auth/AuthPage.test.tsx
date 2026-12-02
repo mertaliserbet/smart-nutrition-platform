@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../../App'
+import { loginGreeting } from './loginGreeting'
 import { AuthForm } from './AuthPage'
 
 function renderApp(path = '/giris') {
@@ -64,7 +65,7 @@ describe('authentication presentation boundary', () => {
     await user.type(screen.getByLabelText('Şifre', { exact: true }), 'a')
     await user.click(screen.getByRole('button', { name: 'Giriş yap' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Giriş bilgileri doğrulanamadı')
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tekrar hoş geldin')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(loginGreeting())
     expect(screen.getByLabelText('Şifre', { exact: true })).toHaveValue('')
     expect(request).toHaveBeenCalledTimes(2)
     expect(request).toHaveBeenLastCalledWith('/api/v1/auth/web-session', expect.objectContaining({
@@ -102,5 +103,13 @@ describe('authentication presentation boundary', () => {
     expect(screen.getByRole('form')).toHaveAttribute('aria-busy', 'true')
     expect(screen.getByLabelText('E-posta adresi')).toBeDisabled()
     expect(screen.getByRole('button', { name: 'İşlem sürüyor…' })).toBeDisabled()
+  })
+})
+
+describe('loginGreeting', () => {
+  it('greets by local time of day instead of assuming a returning user', () => {
+    const at = (hour: number) => loginGreeting(new Date(2026, 0, 1, hour))
+    expect([at(5), at(11), at(12), at(17), at(18), at(22), at(23), at(4)])
+      .toEqual(['Günaydın', 'Günaydın', 'İyi günler', 'İyi günler', 'İyi akşamlar', 'İyi akşamlar', 'İyi geceler', 'İyi geceler'])
   })
 })

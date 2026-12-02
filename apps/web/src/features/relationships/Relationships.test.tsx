@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../../App'
+import { loginGreeting } from '../auth/loginGreeting'
 
 const expert = '5b74318b-678d-4bf2-9b82-6a0b3d381376'
 const client = '17514097-4a19-4376-819e-045fe3180aae'
@@ -62,7 +63,7 @@ describe('authenticated dietitian workspace', () => {
     const { user } = setup()
     await screen.findByText('Sentetik Danışan')
     await user.click(screen.getByRole('button', { name: 'Listeyi yenile' }))
-    expect(await screen.findByRole('heading', { name: 'Tekrar hoş geldin' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: loginGreeting() })).toBeVisible()
     expect(screen.queryByText('Sentetik Danışan')).not.toBeInTheDocument()
     expect(request).toHaveBeenCalledTimes(5)
   })

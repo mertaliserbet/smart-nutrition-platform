@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../../App'
+import { loginGreeting } from './loginGreeting'
 
 const userAccount = { id: '17e6d4ad-128a-4b08-9f7c-4be6e9aa10b2', displayName: 'Sentetik Danışan',
   email: 'synthetic@example.test', role: 'client', isEmailVerified: true }
@@ -31,7 +32,7 @@ describe('web cookie session', () => {
     await user.click(screen.getByRole('button', { name: 'Giriş yap' }))
     await user.click(await screen.findByRole('link', { name: 'Açık hesabı görüntüle ve çıkış yap' }))
     await user.click(await screen.findByRole('button', { name: 'Çıkış yap' }))
-    expect(await screen.findByRole('heading', { name: 'Tekrar hoş geldin' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: loginGreeting() })).toBeVisible()
     expect(request.mock.calls[4]?.[1]?.method).toBe('DELETE')
   })
 
@@ -80,7 +81,7 @@ describe('web cookie session', () => {
       method: 'DELETE', headers: { 'X-CSRF-TOKEN': 'synthetic-csrf' },
     }))
     await act(async () => finish(new Response(null, { status: 204 })))
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tekrar hoş geldin')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(loginGreeting())
     expect(screen.queryByText(userAccount.email)).not.toBeInTheDocument()
   })
 
@@ -96,7 +97,7 @@ describe('web cookie session', () => {
     expect(request).toHaveBeenCalledTimes(3)
     expect(document.body).not.toHaveTextContent('private transport detail')
     await user.click(screen.getByRole('button', { name: 'Çıkışı tekrar dene' }))
-    expect(await screen.findByRole('heading', { name: 'Tekrar hoş geldin' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: loginGreeting() })).toBeVisible()
     expect(request).toHaveBeenCalledTimes(6)
   })
 
@@ -127,7 +128,7 @@ describe('web cookie session', () => {
   it('returns to login on a server 401 without displaying a stale account', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(csrf()).mockResolvedValueOnce(new Response(null, { status: 401 }))
     page('/hesabim')
-    expect(await screen.findByRole('heading', { name: 'Tekrar hoş geldin' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: loginGreeting() })).toBeVisible()
     expect(screen.queryByText(userAccount.email)).not.toBeInTheDocument()
   })
 
