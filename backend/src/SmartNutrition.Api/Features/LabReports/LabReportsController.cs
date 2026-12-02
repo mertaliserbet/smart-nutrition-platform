@@ -195,4 +195,16 @@ public sealed class DietitianLabReportsController(AppDbContext database, LabRepo
         var rows = await query.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).Skip((page.Page - 1) * page.Size).Take(page.Size).ToListAsync(token);
         return Ok(new PagedResponse<LabReportSummaryResponse>(await LabReportMetadata.Read(database, rows, token), count));
     }
+
+    [HttpGet("result-history"), ProducesResponseType<LabResultHistoryResponse>(200)]
+    public async Task<IActionResult> ResultHistory(Guid clientId, CancellationToken token)
+    {
+        LabHttp.Query(Request, "testCode", "unit", "page", "pageSize", "consistencyToken"); LabHttp.NoBody(Request); var page = LabHttp.Page(Request);
+        string? unit = Request.Query["unit"], expected = Request.Query.ContainsKey("consistencyToken") ? Request.Query["consistencyToken"].ToString() : null;
+        var analyte = LabResultHistory.Analyte(Request.Query["testCode"], unit);
+        if (expected is { Length: 0 or > 64 }) throw new ResourceOperationException(400);
+        await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        var actor = await access.Actor(HttpContext, token); var relationship = await access.ExpertRelationship(actor, clientId, token);
+        return Ok(await LabResultHistory.Read(database, clientId, relationship, analyte, unit!, page, expected, token));
+    }
 }

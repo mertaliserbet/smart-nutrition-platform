@@ -86,3 +86,12 @@
   .lab-document { padding: 10px; }
   .lab-detail-toolbar > .button { width: 100%; }
 }
+.lab-history-compare { padding-bottom: 8px; }
+.lab-history-compare .lab-table-scroll, .lab-history-compare .lab-empty, .lab-history-compare .lab-notice, .lab-history-controls, .lab-history-chart { margin-left: 24px; margin-right: 24px; }
+.lab-history-controls label { display: grid; gap: 8px; max-width: 420px; font-size: 13px; color: var(--text-secondary); }
+.lab-history-chart { margin-top: 16px; margin-bottom: 16px; }
+.lab-history-chart svg { width: 100%; max-width: 640px; height: auto; display: block; }
+.lab-history-chart figcaption { font-size: 12px; color: var(--text-secondary); margin-top: 8px; }
+.lab-chart-axis { stroke: var(--border-strong); stroke-width: 1; }
+.lab-chart-point { fill: var(--brand-primary); }
+.lab-chart-label { fill: var(--text-secondary); font-size: 11px; }
