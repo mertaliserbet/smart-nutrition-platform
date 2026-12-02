@@ -2,7 +2,7 @@ import { WebSessionError } from '../auth/webSessionApi'
 import { isUuid } from '../relationships/relationshipApi'
 import type { PagedResponse } from '../relationships/relationshipApi'
 
-import type { LabDocumentSummary, LabReportSummaryResponse, LabResultResponse, LabProcessingResponse, LabReportVersionInfo, LabReportVersionResponse, LabInsightResponse, LabReportVerificationResponse, PatchLabReportRequest, CreateManualLabReportRequest } from './labReport.types'
+import type { LabDocumentSummary, LabReportSummaryResponse, LabResultResponse, LabResultHistoryItem, LabResultHistoryResponse, LabProcessingResponse, LabReportVersionInfo, LabReportVersionResponse, LabInsightResponse, LabReportVerificationResponse, PatchLabReportRequest, CreateManualLabReportRequest } from './labReport.types'
 export type * from './labReport.types'
 export const LAB_PAGE_SIZE = 10
 export const invalidLabResponse = () => new WebSessionError(500, 'Tahlil yanıtı doğrulanamadı. İçerik gösterilmedi; yeniden kontrol edin.')
@@ -94,6 +94,28 @@ async function json(response: Response): Promise<unknown> { try { return await r
 export async function getLabReports(clientId: string, page: number, signal: AbortSignal) {
   ids(clientId); pageInput(page)
   return paged(await json(await request(`dietitian/clients/${clientId}/lab-reports?page=${page}&pageSize=${LAB_PAGE_SIZE}`, signal)), page, value => parseLabReport(value, clientId))
+}
+export const LAB_HISTORY_PAGE_SIZE = 50
+// The server selects the series (verified current versions, accepted rows, exact code+unit); the client only checks the shape.
+export async function getLabResultHistory(clientId: string, testCode: string, unit: string, page: number, consistencyToken: string | undefined, signal: AbortSignal): Promise<LabResultHistoryResponse> {
+  ids(clientId); if (!positive(page) || (page - 1) * LAB_HISTORY_PAGE_SIZE > 2147483647 || !text(testCode, 200) || !text(unit, 200)) throw invalidLabResponse()
+  const query = new URLSearchParams({ testCode, unit, page: String(page), pageSize: String(LAB_HISTORY_PAGE_SIZE), ...(consistencyToken ? { consistencyToken } : {}) })
+  const row = object(await json(await request(`dietitian/clients/${clientId}/lab-reports/result-history?${query}`, signal)), 'items,page,pageSize,totalCount,consistencyToken,analyteSource')
+  if (row.page !== page || row.pageSize !== LAB_HISTORY_PAGE_SIZE || !Array.isArray(row.items) || row.items.length > LAB_HISTORY_PAGE_SIZE || !Number.isSafeInteger(row.totalCount) ||
+    (row.totalCount as number) < (row.items.length && (page - 1) * LAB_HISTORY_PAGE_SIZE + row.items.length) || !text(row.consistencyToken, 64) || !row.consistencyToken ||
+    consistencyToken && row.consistencyToken !== consistencyToken || !text(row.analyteSource, 200)) throw invalidLabResponse()
+  const items = row.items.map(value => {
+    const r = object(value, 'labReportId,labName,versionId,versionNumber,verifiedAt,resultId,testCode,testName,unit,rawValue,value,comparator,rawReference,referenceLow,referenceHigh,flag,sourceFlag,date,dateAt,dateKind,dateRaw,dateSource,warnings')
+    if (!isUuid(r.labReportId) || !isUuid(r.versionId) || !isUuid(r.resultId) || !positive(r.versionNumber) || !instant(r.verifiedAt) || r.testCode !== testCode || r.unit !== unit ||
+      !text(r.testName, 200) || !nullable(r.labName, v => text(v, 200)) || !['rawValue', 'rawReference', 'sourceFlag', 'dateRaw'].every(k => nullable(r[k], v => text(v, 2000))) ||
+      !['value', 'referenceLow', 'referenceHigh'].every(k => numeric(r[k])) || !nullable(r.comparator, v => code(v, ['equal', 'less_than', 'less_than_or_equal', 'greater_than', 'greater_than_or_equal'])) ||
+      !code(r.flag, ['low', 'normal', 'high', 'unknown']) || !nullable(r.date, day) || !nullable(r.dateAt, instant) || r.date !== null && r.dateAt !== null ||
+      !code(r.dateKind, ['collection', 'result', 'unknown']) || !code(r.dateSource, ['result', 'report', 'none']) || (r.dateSource === 'none') !== (r.date === null && r.dateAt === null) ||
+      !Array.isArray(r.warnings) || r.warnings.some(v => !text(v, 128))) throw invalidLabResponse()
+    return r as LabResultHistoryItem
+  })
+  if (new Set(items.map(x => x.resultId)).size !== items.length) throw invalidLabResponse()
+  return { ...(row as LabResultHistoryResponse), items }
 }
 export async function getLabReport(clientId: string, id: string, signal: AbortSignal) { ids(clientId, id); return parseLabReport(await json(await request(`lab-reports/${id}`, signal)), clientId, id) }
 export async function getLabResults(reportId: string, page: number, versionNumber: number, signal: AbortSignal, maxPages = 20) {
