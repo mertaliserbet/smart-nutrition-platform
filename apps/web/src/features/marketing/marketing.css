@@ -2,12 +2,12 @@
 .marketing-header { display: flex; justify-content: space-between; align-items: center; gap: 30px; margin-bottom: 16px; }
 .marketing-header .brand { font-size: 36px; }
 .marketing-header .brand-logo { width: 202px; }
-.marketing-header > a:first-child { display: flex; margin-left: 16px; }
+.marketing-header > a:first-child { display: flex; }
 .marketing-header .brand-mark { width: 48px; height: 54px; }
-.marketing-header nav { display: flex; align-items: center; gap: 56px; }
+.marketing-header nav { display: flex; align-items: center; gap: 40px; }
 .marketing-header nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; font-size: 22px; font-weight: 800; }
 .marketing-header nav a.active::after { position: absolute; content: ''; bottom: -5px; height: 4px; border-radius: 5px; background: var(--leaf); width: 100%; }
-.marketing-header > div { display: flex; gap: 10px; transform: translateY(-5px); }
+.marketing-header > div { display: flex; gap: 10px; }
 .marketing-header .button { border-radius: 24px; padding: 6px 18px; min-height: 42px; font-size: 20px; }
 .marketing-heading { text-align: center; margin: 14px auto 24px; }
 .marketing-heading h1 { font-size: clamp(30px, 3.3vw, 49px); letter-spacing: -1.4px; font-weight: 800; line-height: 1.1; color: var(--text-primary); }
@@ -19,13 +19,7 @@
 .marketing-card p { font-size: 18px; color: var(--text-secondary); margin-top: 4px; line-height: 1.25; }
 .marketing-icon { width: 48px; height: 48px; display: grid; place-items: center; flex-shrink: 0; border-radius: 50%; background: var(--brand-soft); color: var(--brand-strong); }
 .marketing-icon .icon { width: 28px; height: 28px; }
-.marketing-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 46px; margin: 33px 6px 0; }
-.step-card { position: relative; }
-.step-card > header { padding-inline: 4px; }
-.step-card:not(:last-child)::after { content: '→'; position: absolute; right: -25px; top: 53%; font-size: 28px; color: var(--brand-primary); }
-.step-number { display: grid; place-items: center; flex-shrink: 0; min-width: 64px; height: 46px; padding-inline: 10px; border-radius: 50%; background: var(--brand-soft); font-size: 28px; font-weight: 800; }
 .marketing-food { width: 100%; height: 180px; display: block; object-fit: cover; border-radius: 16px; }
-.step-card > .marketing-food { height: 176px; width: calc(100% - 48px); margin: 22px auto 0; }
 .illustration-options { display: flex; gap: 6px; margin-top: 10px; font-size: 12px; }
 .illustration-options > span { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 7px 8px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface); flex: 1; font-size: clamp(12px, 1.1vw, 17px); font-weight: 650; }
 .illustration-options > .selected, .illustration-food-list > .selected { background: var(--brand-soft); }
@@ -35,20 +29,12 @@
 .illustration-food-list strong { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 750; }
 .illustration-food-list > div > span { font-size: 17px; color: var(--text-primary); }
 .illustration-food-list .icon { color: var(--brand-primary); }
-.how-diary-list > div:nth-child(-n+2) { padding-block: 4px; }
-.how-diary-list .meal-type-illustration { display: grid; place-items: center; flex-shrink: 0; width: 56px; height: 38px; border-radius: 15px; background: var(--brand-soft); }
 .meal-type-illustration .icon { width: 30px; height: 30px; color: var(--leaf); }
 .marketing-card .illustration-note { padding: 10px 12px; margin-top: 12px; border-radius: 9px; background: var(--brand-soft); font-size: 12px; }
 .illustration-meter { height: 10px; border-radius: 10px; background: var(--brand-accent); position: relative; margin: 4px 10px; }
 .illustration-meter::after { content: ''; position: absolute; inset: 0 50% 0 0; border-radius: 10px; background: var(--brand-primary); }
 .marketing-info { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 18px auto 20px; padding: 8px 24px; border-radius: 24px; width: fit-content; background: var(--brand-soft); font-size: 17px; }
 .marketing-info .icon { width: 23px; height: 23px; }
-.marketing-together { display: flex; align-items: center; gap: 54px; border: 1px solid var(--border-strong); border-radius: 20px; margin-top: 20px; padding: 18px 24px; min-height: 140px; }
-.marketing-together h2 { font-size: 29px; margin-bottom: 4px; color: var(--text-primary); letter-spacing: -.7px; }
-.marketing-together p { font-size: 20px; color: var(--text-primary); line-height: 1.3; }
-.marketing-together ul { padding: 0 18px 0 60px; margin: 0 0 0 auto; border-left: 1px solid var(--border); list-style: none; display: grid; gap: 8px; }
-.marketing-together li { display: flex; align-items: center; gap: 16px; font-size: 19px; }
-.marketing-together li .icon { color: var(--brand-primary); width: 17px; }
 .marketing-cta { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 30px; padding: 12px 24px; background: var(--brand-soft); border: 1px solid var(--brand-soft); border-radius: 20px; margin-top: 20px; min-height: 78px; }
 .marketing-cta h2 { font-size: 31px; font-weight: 800; color: var(--text-primary); }
 .marketing-cta .button { border-radius: 28px; min-width: 260px; font-size: 24px; padding-block: 6px; }
@@ -104,8 +90,8 @@
 .marketing-faq p { margin-top: 4px; color: var(--text-secondary); font-size: 17px; }
 .marketing-faq > .button { border-radius: 28px; font-size: 25px; }
 @media (max-width: 1200px) { .marketing-page { padding-inline: 30px; } .marketing-header nav { gap: 20px; } .marketing-header nav a { font-size: 14px; } .marketing-header .button { padding-inline: 14px; } .marketing-hero { gap: 24px; } .marketing-panel-example { grid-template-columns: 115px minmax(0, 1fr); } .marketing-panel-example > aside > span { font-size: 10px; gap: 5px; } .marketing-panel-example .brand { font-size: 18px; } .marketing-panel-example h2 { font-size: 19px; } .mini-panel-row strong { font-size: 12px; } .marketing-card { padding: 16px; } .marketing-card > header { gap: 10px; } .marketing-icon { width: 40px; height: 40px; } .marketing-icon .icon { width: 25px; height: 25px; } }
-@media (max-width: 950px) { .marketing-header { flex-wrap: wrap; gap: 20px; } .marketing-header nav { order: 3; justify-content: center; width: 100%; } .marketing-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .marketing-steps { grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 620px; margin-inline: auto; } .marketing-steps .illustration-options > span { font-size: 16px; } .step-card:not(:last-child)::after { display: none; } .marketing-together { flex-wrap: wrap; } .marketing-together ul { margin: 0; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--border); width: 100%; } .marketing-hero { grid-template-columns: minmax(0, 1fr); } .marketing-hero > div:first-child { max-width: 650px; } .marketing-panel-example { grid-template-columns: 150px minmax(0, 1fr); } .marketing-faq { gap: 24px; grid-template-columns: minmax(0, 1fr) 220px; } }
-@media (max-width: 650px) { .marketing-page { padding: 18px 16px; } .marketing-header { margin-bottom: 26px; gap: 16px; } .marketing-header .brand { font-size: 28px; } .marketing-header .brand-mark { width: 37px; height: 42px; } .marketing-header > div { gap: 6px; } .marketing-header .button { font-size: 11px; padding-inline: 12px; } .marketing-header nav { gap: 20px; justify-content: space-between; } .marketing-header nav a { font-size: 12px; } .marketing-heading { margin-bottom: 24px; } .marketing-heading h1 { font-size: 31px; } .marketing-heading > p { font-size: 16px; } .marketing-steps, .marketing-feature-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 24px; } .marketing-card { padding: 20px; } .marketing-card h2 { font-size: 23px; } .marketing-tabs { width: 100%; } .marketing-tabs button { flex: 1; padding-inline: 12px; font-size: 13px; } .marketing-info { font-size: 11px; align-items: flex-start; } .marketing-together { padding: 20px; gap: 14px; } .marketing-together > div { flex: 1; } .marketing-together h2 { font-size: 22px; } .marketing-together p br { display: none; } .marketing-cta { gap: 18px; padding: 20px; text-align: center; } .marketing-cta h2 { font-size: 23px; } .marketing-cta > .button { width: 100%; } .marketing-footer { flex-wrap: wrap; gap: 12px; } .marketing-footer > span { min-width: 80px; } .marketing-footer p { flex-basis: 100%; order: 3; font-size: 11px; } .marketing-hero h1 { font-size: 36px; } .marketing-hero > div > p { font-size: 18px; } .marketing-panel-example { grid-template-columns: 90px minmax(0, 1fr); padding: 12px; } .marketing-panel-example > aside { padding-right: 8px; } .marketing-panel-example .brand { font-size: 15px; gap: 2px; } .marketing-panel-example .brand-mark { width: 20px; height: 24px; } .marketing-panel-example > aside > span { gap: 5px; font-size: 9px; } .marketing-panel-example > aside .icon { width: 15px; height: 15px; } .marketing-panel-example > div { padding-left: 10px; } .marketing-panel-example h2 { font-size: 18px; } .mini-panel-row { gap: 6px; padding-inline: 7px; } .mini-panel-row strong { font-size: 11px; } .mini-panel-row > .icon:last-child { width: 15px; } .mini-panel-row > img { width: 45px; } .workflow-cta { justify-content: center; } .workflow-cta > h2 { flex-basis: 100%; } .workflow-cta > span { flex-basis: 100%; justify-content: center; } .workflow-cta > .icon { transform: rotate(90deg); } .marketing-faq { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+@media (max-width: 950px) { .marketing-header { flex-wrap: wrap; gap: 20px; } .marketing-header nav { order: 3; justify-content: center; width: 100%; } .marketing-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .marketing-hero { grid-template-columns: minmax(0, 1fr); } .marketing-hero > div:first-child { max-width: 650px; } .marketing-panel-example { grid-template-columns: 150px minmax(0, 1fr); } .marketing-faq { gap: 24px; grid-template-columns: minmax(0, 1fr) 220px; } }
+@media (max-width: 650px) { .marketing-page { padding: 18px 16px; } .marketing-header { margin-bottom: 26px; gap: 16px; } .marketing-header .brand { font-size: 28px; } .marketing-header .brand-mark { width: 37px; height: 42px; } .marketing-header > div { gap: 6px; } .marketing-header .button { font-size: 11px; padding-inline: 12px; } .marketing-header nav { gap: 20px; justify-content: space-between; } .marketing-header nav a { font-size: 12px; } .marketing-heading { margin-bottom: 24px; } .marketing-heading h1 { font-size: 31px; } .marketing-heading > p { font-size: 16px; }.marketing-feature-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 24px; } .marketing-card { padding: 20px; } .marketing-card h2 { font-size: 23px; } .marketing-tabs { width: 100%; } .marketing-tabs button { flex: 1; padding-inline: 12px; font-size: 13px; } .marketing-info { font-size: 11px; align-items: flex-start; } .marketing-cta { gap: 18px; padding: 20px; text-align: center; } .marketing-cta h2 { font-size: 23px; } .marketing-cta > .button { width: 100%; } .marketing-footer { flex-wrap: wrap; gap: 12px; } .marketing-footer > span { min-width: 80px; } .marketing-footer p { flex-basis: 100%; order: 3; font-size: 11px; } .marketing-hero h1 { font-size: 36px; } .marketing-hero > div > p { font-size: 18px; } .marketing-panel-example { grid-template-columns: 90px minmax(0, 1fr); padding: 12px; } .marketing-panel-example > aside { padding-right: 8px; } .marketing-panel-example .brand { font-size: 15px; gap: 2px; } .marketing-panel-example .brand-mark { width: 20px; height: 24px; } .marketing-panel-example > aside > span { gap: 5px; font-size: 9px; } .marketing-panel-example > aside .icon { width: 15px; height: 15px; } .marketing-panel-example > div { padding-left: 10px; } .marketing-panel-example h2 { font-size: 18px; } .mini-panel-row { gap: 6px; padding-inline: 7px; } .mini-panel-row strong { font-size: 11px; } .mini-panel-row > .icon:last-child { width: 15px; } .mini-panel-row > img { width: 45px; } .workflow-cta { justify-content: center; } .workflow-cta > h2 { flex-basis: 100%; } .workflow-cta > span { flex-basis: 100%; justify-content: center; } .workflow-cta > .icon { transform: rotate(90deg); } .marketing-faq { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
 
 .wide-food { max-width: 368px; margin-inline: auto; object-fit: cover; }
 .marketing-feature-grid > .marketing-card { min-height: 232px; }
@@ -159,31 +145,15 @@
 @media (max-width: 1200px) { .marketing-header nav { gap: 24px; } .marketing-header .brand-logo { width: 170px; } .energy-example > div:first-child { font-size: 15px; } .macro-illustration > span { font-size: 12px; } .example-time { font-size: 13px; padding-inline: 8px; } .mini-meal .marketing-food { width: 70px; } .mini-meal strong { font-size: 15px; } .appointment-example { gap: 10px; } .appointment-example > div { padding: 10px; font-size: 14px; gap: 7px; } }
 @media (max-width: 650px) { .marketing-header .brand-logo { width: 120px; } .marketing-card p { font-size: 14px; } .marketing-tabs button { font-size: 15px; padding-inline: 14px; } .marketing-feature-grid > .marketing-card { min-height: 0; } .marketing-header nav a { font-size: 12px; } .features-cta > span { border-left: 0; padding-left: 0; } .marketing-panel-example .brand-logo { width: 68px; } .macro-illustration > span { font-size: 14px; } .energy-example > div:first-child { font-size: 16px; flex-wrap: wrap; } .features-cta h2 { font-size: 18px; } }
 
-.how-heading { margin-top: 20px; }
-.how-food-list > div:not(.illustration-meter) { min-height: 50px; padding: 5px 12px; }
 .food-symbol { display: grid; place-items: center; width: 80px; height: 34px; flex-shrink: 0; }
 .food-symbol img { width: 72px; height: 38px; object-fit: contain; }
-.how-example-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 32px; font-size: 17px; }
-.how-example-actions > span { display: flex; align-items: center; gap: 5px; padding: 9px 12px; border-radius: 24px; background: var(--brand-soft); white-space: nowrap; }
-.how-example-actions > span:first-child { background: var(--tone-amber-bg); }
-.how-example-actions > .example-confirm { border-radius: 10px; background: var(--brand-primary); color: var(--on-brand); padding-inline: 22px; }
-.how-example-actions .icon { width: 15px; height: 15px; }
-.how-diary-list b { color: var(--brand-primary); font-size: 18px; }
-.how-diary-list > div:not(.illustration-meter) { min-height: 48px; }
-.how-diary-list > div:nth-child(3) { border: 0; padding-bottom: 0; }
-.how-diary-list > div:nth-child(3) b { font-size: 17px; color: var(--text-primary); }
-.how-diary-list .illustration-meter { height: 14px; min-height: 0; margin: 6px 28px 18px; }
-.marketing-card .planned-feature-label { font-size: 13px; margin-top: 8px; }
-@media (max-width: 650px) { .how-heading { margin-top: 20px; } .how-example-actions { flex-wrap: wrap; } .how-example-actions > span { padding-inline: 10px; } }
 
-.marketing-together > .marketing-icon { width: 225px; height: 100px; background: var(--brand-soft); flex-shrink: 0; border-radius: 50%; }
-.marketing-together > .marketing-icon .icon { width: 85px; height: 85px; stroke-width: 1.4; }
-.marketing-card .how-diary-list { gap: 6px; }
-.marketing-card .how-food-list { gap: 7px; margin-top: 16px; }
+.marketing-card .planned-feature-label { font-size: 13px; margin-top: 8px; }
+
 .dietitian-feature-grid > .marketing-card { min-height: 242px; }
-@media (min-width: 1300px) { .step-card { min-height: 376px; } .marketing-feature-grid:not(.dietitian-feature-grid) { margin-top: 18px; } .marketing-feature-grid:not(.dietitian-feature-grid) > .marketing-card { min-height: 232px; } .marketing-feature-grid:not(.dietitian-feature-grid) > .marketing-card:nth-child(-n+3) { min-height: 254px; } }
-@media (max-width: 1200px) { .marketing-hero { margin-inline: 0; gap: 24px; } .marketing-together { gap: 24px; } .marketing-together > .marketing-icon { width: 100px; } .marketing-together p { font-size: 16px; } .marketing-together ul { padding-left: 20px; } .marketing-together li { font-size: 16px; } .marketing-steps { gap: 22px; } .step-number { min-width: 44px; height: 38px; font-size: 23px; } .marketing-cta .button { font-size: 18px; } .marketing-hero > div > p { font-size: 22px; } .hero-actions .button { font-size: 17px; } }
-@media (max-width: 650px) { .marketing-steps { margin-inline: 0; } .step-card > .marketing-food { width: 100%; margin-top: 16px; } .marketing-together { gap: 18px; } .marketing-together > .marketing-icon { width: 64px; height: 64px; } .marketing-together > .marketing-icon .icon { width: 42px; height: 42px; } .marketing-together ul { padding-left: 0; } .marketing-faq { margin-inline: 0; } .marketing-card h2 { color: var(--text-primary); } .marketing-hero { margin-inline: 0; } .marketing-card p { color: var(--text-secondary); } }
+@media (min-width: 1300px) { .marketing-feature-grid:not(.dietitian-feature-grid) { margin-top: 18px; } .marketing-feature-grid:not(.dietitian-feature-grid) > .marketing-card { min-height: 232px; } .marketing-feature-grid:not(.dietitian-feature-grid) > .marketing-card:nth-child(-n+3) { min-height: 254px; } }
+@media (max-width: 1200px) { .marketing-hero { margin-inline: 0; gap: 24px; } .marketing-cta .button { font-size: 18px; } .marketing-hero > div > p { font-size: 22px; } .hero-actions .button { font-size: 17px; } }
+@media (max-width: 650px) { .marketing-faq { margin-inline: 0; } .marketing-card h2 { color: var(--text-primary); } .marketing-hero { margin-inline: 0; } .marketing-card p { color: var(--text-secondary); } }
 
 .marketing-feature-grid > .marketing-card { padding: 14px 22px; }
 .dietitian-feature-grid > .marketing-card { padding: 12px 20px; }
@@ -197,43 +167,21 @@
 .mini-panel-action { display: flex; align-items: center; justify-content: space-between; gap: 20px; border: 1px solid var(--border-strong); border-radius: 14px; padding: 3px 12px; min-width: 114px; font-size: 16px; font-weight: 800; }
 .marketing-heading > p { position: relative; }
 .marketing-heading > p::after { content: ''; position: absolute; right: 35%; bottom: -18px; width: 140px; height: 10px; border-top: 4px solid var(--brand-accent); border-radius: 50%; transform: rotate(3deg); }
-.how-heading > p::before { content: ''; position: absolute; right: 36%; bottom: -22px; width: 100px; height: 8px; border-top: 3px solid var(--brand-accent); border-radius: 50%; transform: rotate(-4deg); }
-@media (min-width: 1300px) { .marketing-header nav { transform: translate(42px, -7px); } .marketing-heading:not(.how-heading) h1 { font-size: 47px; } .features-cta { margin-top: 27px; } }
+
+@media (min-width: 1300px) { .marketing-heading:not(.how-heading) h1 { font-size: 47px; } .features-cta { margin-top: 27px; } }
 @media (max-width: 650px) { .marketing-feature-grid > .marketing-card { padding: 20px; } .mini-panel-action { gap: 4px; min-width: 0; padding: 3px 5px; font-size: 10px; } .mini-panel-action .icon { width: 14px; } .dietitian-feature-grid .marketing-card h2 { font-size: 23px; } }
 
 @media (max-width: 650px) { .illustration-options > span { min-width: 0; padding-inline: 6px; gap: 5px; font-size: 14px; } .illustration-options .icon { width: 18px; height: 18px; } }
 
-@media (min-width: 1300px) { .dietitian-feature-grid > .marketing-card:nth-child(-n+3) { min-height: 242px; } .step-card { padding-bottom: 8px; } }
+@media (min-width: 1300px) { .dietitian-feature-grid > .marketing-card:nth-child(-n+3) { min-height: 242px; } }
 
 @media (max-width: 650px) { .workflow-cta > h2 { font-size: 23px; } }
 
-.tracking-illustration { display: flex; align-items: center; justify-content: center; position: relative; background: var(--brand-soft); border-radius: 50%; width: 225px; height: 100px; flex-shrink: 0; }
-.how-photo { height: 176px; margin: 22px 6px 0 26px; position: relative; }
-.how-photo .marketing-food { width: 100%; height: 100%; }
-.how-photo::before { content: ''; position: absolute; width: 5px; height: 16px; top: -15px; left: -14px; border-radius: 4px; background: var(--yellow); transform: rotate(-35deg); box-shadow: 13px -6px 0 -1px var(--yellow), -10px 7px 0 -1px var(--yellow); }
-.photo-camera { display: grid; place-items: center; position: absolute; right: 14px; bottom: 12px; width: 54px; height: 54px; border-radius: 50%; background: var(--surface); color: var(--brand-primary); box-shadow: 0 3px 5px #18281922; }
-.photo-camera .icon { width: 31px; height: 31px; }
 .marketing-footer { position: relative; }
 .marketing-footer .brand-logo { width: 136px; }
-.marketing-footer > .brand { margin-left: 8px; margin-right: -22px; }
-.marketing-footer > span { margin-right: 18px; }
-.how-footer { padding-right: 124px; }
-.footer-mascot { position: absolute; bottom: -8px; right: 0; width: 100px; height: 86px; object-fit: contain; }
-@media (max-width: 1200px) { .tracking-illustration { width: 100px; } .food-symbol { width: 54px; } .food-symbol img { width: 50px; } }
-@media (max-width: 650px) { .tracking-illustration { width: 78px; height: 72px; } .how-photo { margin: 16px 0 0; } .how-footer { padding-right: 0; } .footer-mascot { display: none; } .marketing-footer > .brand { margin-right: 0; margin-left: 0; } .marketing-footer > span { margin-right: 0; } }
+@media (max-width: 1200px) { .food-symbol { width: 54px; } .food-symbol img { width: 50px; } }
 
 @media (min-width: 1300px) {
- .marketing-together { position: relative; display: grid; grid-template-columns: 250px minmax(0, 1fr) 540px; gap: 56px; margin-inline: -3px; }
- .marketing-together::before { content: ''; position: absolute; left: 274px; top: 19px; bottom: 19px; width: 1px; background: var(--border); }
- .tracking-illustration { justify-self: center; }
- .marketing-together > div { min-width: 0; }
- .marketing-together h2 { font-size: 31px; font-weight: 800; }
- .marketing-together p { font-size: 19px; }
- .marketing-together ul { position: relative; margin: 0; padding: 0 18px 0 32px; border: 0; gap: 0; }
- .marketing-together ul::before { content: ''; position: absolute; left: -33px; top: 0; bottom: 0; width: 1px; background: var(--border); }
- .marketing-together li { gap: 24px; font-size: 20px; }
- .marketing-together li + li { border-top: 1px solid var(--border); padding-top: 6px; }
- .marketing-together li .icon { width: 24px; height: 24px; border: 1px solid var(--leaf); border-radius: 50%; padding: 2px; background: var(--brand-soft); }
  .marketing-faq details:last-child { margin-bottom: 0; }
  .marketing-page:has(.marketing-hero) .marketing-footer { margin-top: 11px; }
 }
@@ -243,6 +191,97 @@
 .workflow-cta > span { padding: 6px 12px; border-radius: 30px; background: #ffffff9a; font-size: 18px; font-weight: 650; }
 @media (min-width: 1300px) { .marketing-feature-grid:not(.dietitian-feature-grid) { margin-top: 17px; row-gap: 19px; } .marketing-feature-grid:not(.dietitian-feature-grid) .marketing-card > header { margin-bottom: 7px; } .features-cta { min-height: 71px; padding-block: 10px; } .marketing-hero { margin-top: 22px; } .workflow-cta { min-height: 70px; padding-block: 10px; } }
 
-.tracking-illustration > .icon { width: 74px; height: 74px; }
-.tracking-person { display: grid; place-items: center; position: absolute; right: 25px; bottom: 5px; width: 46px; height: 46px; border-radius: 50%; background: var(--yellow); }
-.tracking-person .icon { width: 28px; height: 28px; }
+/* Nasıl çalışır sayfası: bölüm aralıkları 56px, bölüm içi 24px ölçeğini izler. */
+.marketing-page:has(.how-heading) { max-width: 1360px; padding: 20px 40px 32px; }
+.how-heading { margin-top: 40px; }
+.how-heading > p::before { content: ''; position: absolute; right: 36%; bottom: -22px; width: 100px; height: 8px; border-top: 3px solid var(--brand-accent); border-radius: 50%; transform: rotate(-4deg); }
+.marketing-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin-top: 56px; }
+.step-card { position: relative; display: flex; flex-direction: column; padding: 24px; }
+.step-card > header { margin-bottom: 20px; }
+.step-card:not(:last-child)::after { content: '→'; position: absolute; right: -34px; top: 50%; transform: translateY(-50%); font-size: 28px; color: var(--brand-primary); }
+.step-number { display: grid; place-items: center; flex-shrink: 0; min-width: 64px; height: 46px; padding-inline: 10px; border-radius: 50%; background: var(--brand-soft); font-size: 28px; font-weight: 800; }
+.how-photo { position: relative; flex: 1; min-height: 176px; }
+.how-photo .marketing-food { width: 100%; height: 100%; }
+.how-photo::before { content: ''; position: absolute; top: -28px; left: -26px; width: 32px; height: 32px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M33 17 29 4m-4 19-12-10m8 19-16-1' fill='none' stroke='%23F5D96A' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.step-card > .illustration-options { margin-top: 16px; }
+.marketing-card .how-food-list { gap: 8px; }
+.how-food-list > div:not(.illustration-meter) { min-height: 50px; padding: 5px 12px; }
+.how-example-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 24px; font-size: 17px; }
+.how-example-buttons { display: flex; gap: 8px; margin-left: auto; }
+.how-example-actions span:not(.icon) { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 8px 16px; border-radius: 24px; background: var(--brand-soft); white-space: nowrap; }
+.how-example-actions > span:first-child { background: var(--tone-amber-bg); }
+.how-example-actions span.example-confirm { background: var(--brand-primary); color: var(--on-brand); padding-inline: 24px; }
+.how-example-actions .icon { width: 15px; height: 15px; }
+.marketing-card .how-diary-list { gap: 8px; }
+.how-diary-list > div:not(.illustration-meter) { min-height: 48px; }
+.how-diary-list > div:nth-child(-n+2) { padding-block: 4px; }
+.how-diary-list .meal-type-illustration { display: grid; place-items: center; flex-shrink: 0; width: 56px; height: 38px; border-radius: 15px; background: var(--brand-soft); }
+.how-diary-list b { color: var(--brand-primary); font-size: 18px; }
+.how-diary-list > div:nth-child(3) { border: 0; padding-bottom: 0; }
+.how-diary-list > div:nth-child(3) b { font-size: 17px; color: var(--text-primary); }
+.how-diary-list .illustration-meter { height: 14px; min-height: 0; margin: 4px 12px 16px; }
+.marketing-steps + .marketing-info { margin: 32px auto 0; }
+.marketing-together { display: grid; grid-template-columns: 160px minmax(0, 1fr) minmax(0, 420px); align-items: center; gap: 40px; margin-top: 56px; padding: 32px 40px; border: 1px solid var(--border-strong); border-radius: 20px; }
+.marketing-together > div { min-width: 0; padding-left: 40px; border-left: 1px solid var(--border); }
+.marketing-together h2 { font-size: 29px; font-weight: 800; letter-spacing: -.7px; line-height: 1.15; text-wrap: balance; color: var(--text-primary); }
+.marketing-together p { margin-top: 8px; font-size: 19px; line-height: 1.4; color: var(--text-secondary); }
+.marketing-together ul { display: grid; margin: 0; padding: 0 0 0 40px; border-left: 1px solid var(--border); list-style: none; }
+.marketing-together li { display: flex; align-items: center; gap: 16px; padding-block: 10px; font-size: 19px; line-height: 1.3; }
+.marketing-together li + li { border-top: 1px solid var(--border); }
+.marketing-together li .icon { width: 24px; height: 24px; padding: 2px; border: 1px solid var(--leaf); border-radius: 50%; background: var(--brand-soft); }
+.tracking-illustration { position: relative; display: flex; align-items: center; justify-content: center; width: 160px; height: 100px; border-radius: 50%; background: var(--brand-soft); }
+.tracking-illustration > .icon { width: 64px; height: 64px; }
+.tracking-person { position: absolute; display: grid; place-items: center; right: 18px; bottom: 6px; width: 42px; height: 42px; border-radius: 50%; background: var(--yellow); }
+.tracking-person .icon { width: 26px; height: 26px; }
+.how-cta { justify-content: space-between; gap: 24px 40px; margin-top: 56px; padding: 28px 40px; }
+.how-cta > div { display: grid; gap: 6px; }
+.how-cta h2 { font-size: 29px; line-height: 1.15; }
+.how-cta p { font-size: 18px; color: var(--text-secondary); }
+.how-cta .button { min-width: 0; min-height: 52px; gap: 10px; padding: 10px 28px; font-size: 20px; }
+.how-footer { margin-top: 48px; }
+.footer-mascot { flex-shrink: 0; width: 88px; height: 76px; object-fit: contain; }
+.marketing-footer .marketing-footer-links details + details { border-left: 0; }
+.marketing-footer .marketing-footer-links details + details::before { content: ''; position: absolute; left: 0; top: 50%; width: 1px; height: 16px; transform: translateY(-50%); background: var(--border-strong); }
+@media (max-width: 1200px) {
+ .marketing-steps { gap: 32px; }
+ .step-card:not(:last-child)::after { right: -30px; }
+ .step-number { min-width: 44px; height: 38px; font-size: 23px; }
+ .marketing-together { grid-template-columns: 100px minmax(0, 1fr) minmax(0, 300px); gap: 24px; padding: 28px 32px; }
+ .marketing-together > div, .marketing-together ul { padding-left: 24px; }
+ .marketing-together p, .marketing-together li { font-size: 16px; }
+ .tracking-illustration { width: 100px; }
+ .tracking-illustration > .icon { width: 52px; height: 52px; }
+ .tracking-person { right: 0; width: 36px; height: 36px; }
+}
+@media (max-width: 950px) {
+ .marketing-steps { grid-template-columns: minmax(0, 1fr); gap: 24px; max-width: 620px; margin: 40px auto 0; }
+ .marketing-steps .illustration-options > span { font-size: 16px; }
+ .step-card:not(:last-child)::after { display: none; }
+ .marketing-together { grid-template-columns: 100px minmax(0, 1fr); margin-top: 40px; }
+ .marketing-together ul { grid-column: 1 / -1; padding: 8px 0 0; border-left: 0; border-top: 1px solid var(--border); }
+ .how-cta { margin-top: 40px; }
+ .footer-mascot { display: none; }
+ .marketing-footer .marketing-footer-links { display: grid; grid-template-columns: repeat(2, auto); justify-content: center; gap: 4px 32px; }
+ .marketing-footer .marketing-footer-links details + details { padding-left: 0; }
+ .marketing-footer .marketing-footer-links details + details::before { display: none; }
+}
+@media (max-width: 650px) {
+ .marketing-page:has(.how-heading) { padding: 18px 16px; }
+ .how-heading { margin-top: 24px; }
+ .marketing-steps { gap: 20px; margin-top: 32px; }
+ .step-card { padding: 20px; }
+ .how-photo::before { left: -20px; }
+ .marketing-steps + .marketing-info { margin-top: 24px; }
+ .marketing-together { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 32px; padding: 24px 20px; }
+ .marketing-together > div { padding-left: 0; border-left: 0; }
+ .marketing-together h2 { font-size: 22px; }
+ .tracking-illustration { width: 78px; height: 72px; }
+ .tracking-illustration > .icon { width: 42px; height: 42px; }
+ .tracking-person { width: 32px; height: 32px; }
+ .tracking-person .icon { width: 20px; height: 20px; }
+ .how-cta { margin-top: 32px; padding: 24px 20px; }
+ .how-cta > div { justify-items: center; }
+ .how-cta h2 { font-size: 23px; }
+ .how-cta p { font-size: 16px; }
+ .how-footer { margin-top: 32px; }
+}
