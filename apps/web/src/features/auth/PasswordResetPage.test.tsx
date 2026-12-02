@@ -4,6 +4,7 @@ import { BrowserRouter, MemoryRouter, useLocation, useNavigate } from 'react-rou
 import type { Location, NavigateFunction } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../../App'
+import { loginGreeting } from './loginGreeting'
 import { passwordResetNotice, requestPasswordReset, resetPassword, resetPasswordError } from './passwordResetApi'
 
 const token = 'A'.repeat(43), nextToken = 'B'.repeat(43), password = ' Yeni parola 🔑 '
@@ -134,7 +135,7 @@ describe('email-link password form', () => {
     expect(screen.getByLabelText('Yeni şifre tekrarı')).toBeDisabled()
     expect(JSON.parse(String(request.mock.calls[0]![1]!.body))).toEqual({ token, password })
     await act(async () => finish!(new Response(null, { status: 204 })))
-    expect(await screen.findByRole('heading', { name: 'Tekrar hoş geldin' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: loginGreeting() })).toBeInTheDocument()
     expect(page.location().pathname).toBe('/giris'); expect(page.location().state).toEqual({ passwordResetComplete: true })
     expect(screen.getByRole('status')).toHaveTextContent('MFA doğrulaması devam eder')
     expect(request).toHaveBeenCalledTimes(1); expect(store).not.toHaveBeenCalled()

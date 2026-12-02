@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../../App'
+import { loginGreeting } from './loginGreeting'
 
 const syntheticToken = 'A'.repeat(43)
 
@@ -111,7 +112,7 @@ describe('email verification', () => {
     await user.click(screen.getByRole('link', { name: 'Giriş ekranına dön' }))
     expect(signal?.aborted).toBe(true)
     await act(async () => finish(new Response(null, { status: 204 })))
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tekrar hoş geldin')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(loginGreeting())
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 })

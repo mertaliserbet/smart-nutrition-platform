@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../../core/components/Icon'
 import { getDietitianStatus } from '../dietitians/dietitianApi'
 import { AuthLayout } from './AuthLayout'
+import { loginGreeting } from './loginGreeting'
 import { login, WebSessionError } from './webSessionApi'
 import { passwordResetNotice, requestPasswordReset } from './passwordResetApi'
 import './login.css'
@@ -144,7 +145,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     <AuthLayout isLogin={isLogin}
       secondary={isLogin ? <LoginOptions /> : undefined}
       badge={isLogin ? 'Hesap girişi' : 'Şifre sıfırlama'}
-      title={isLogin ? 'Tekrar hoş geldin' : 'Şifrenizi mi unuttunuz?'}
+      title={isLogin ? loginGreeting() : 'Şifrenizi mi unuttunuz?'}
       description={isLogin ? 'Çalışma alanına kaldığın yerden devam et.' : 'Hesabınızın e-posta adresiyle şifre sıfırlama bağlantısı isteyebilirsiniz.'}>
       {isLogin && location.state?.passwordResetComplete === true && <p className="form-message" role="status">Şifreniz yenilendi. Yeni şifrenizle giriş yapın. Yönetici girişinde MFA doğrulaması devam eder.</p>}
       {!isLogin && <p className="auth-description">Bağlantıyı açtıktan sonra sayfayı yenilediyseniz e-postadaki bağlantıyı yeniden açın veya yeni bağlantı isteyin.</p>}
