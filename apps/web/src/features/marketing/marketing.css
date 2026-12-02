@@ -1,7 +1,8 @@
 .marketing-page { max-width: 1600px; margin-inline: auto; padding: 12px 56px 18px; }
 .marketing-header { display: flex; justify-content: space-between; align-items: center; gap: 30px; margin-bottom: 16px; }
 .marketing-header .brand { font-size: 36px; }
-.marketing-header .brand-logo { width: 202px; }
+/* Logo kutusu ortalanınca "limely" yazısının gövdesi menü yazısıyla aynı hizaya gelsin. */
+.marketing-header .brand-logo { width: 150px; translate: 0 -11%; }
 .marketing-header > a:first-child { display: flex; }
 .marketing-header .brand-mark { width: 48px; height: 54px; }
 .marketing-header nav { display: flex; align-items: center; gap: 40px; }
@@ -142,8 +143,8 @@
 .features-cta > span { border-left: 1px solid var(--border-strong); padding-left: 20px; font-size: 16px; }
 .features-cta .button { font-size: 23px; min-width: 320px; }
 .feature-availability { margin-block: 9px; font-size: 15px; }
-@media (max-width: 1200px) { .marketing-header nav { gap: 24px; } .marketing-header .brand-logo { width: 170px; } .energy-example > div:first-child { font-size: 15px; } .macro-illustration > span { font-size: 12px; } .example-time { font-size: 13px; padding-inline: 8px; } .mini-meal .marketing-food { width: 70px; } .mini-meal strong { font-size: 15px; } .appointment-example { gap: 10px; } .appointment-example > div { padding: 10px; font-size: 14px; gap: 7px; } }
-@media (max-width: 650px) { .marketing-header .brand-logo { width: 120px; } .marketing-card p { font-size: 14px; } .marketing-tabs button { font-size: 15px; padding-inline: 14px; } .marketing-feature-grid > .marketing-card { min-height: 0; } .marketing-header nav a { font-size: 12px; } .features-cta > span { border-left: 0; padding-left: 0; } .marketing-panel-example .brand-logo { width: 68px; } .macro-illustration > span { font-size: 14px; } .energy-example > div:first-child { font-size: 16px; flex-wrap: wrap; } .features-cta h2 { font-size: 18px; } }
+@media (max-width: 1200px) { .marketing-header nav { gap: 24px; } .marketing-header .brand-logo { width: 130px; } .energy-example > div:first-child { font-size: 15px; } .macro-illustration > span { font-size: 12px; } .example-time { font-size: 13px; padding-inline: 8px; } .mini-meal .marketing-food { width: 70px; } .mini-meal strong { font-size: 15px; } .appointment-example { gap: 10px; } .appointment-example > div { padding: 10px; font-size: 14px; gap: 7px; } }
+@media (max-width: 650px) { .marketing-header .brand-logo { width: 104px; } .marketing-card p { font-size: 14px; } .marketing-tabs button { font-size: 15px; padding-inline: 14px; } .marketing-feature-grid > .marketing-card { min-height: 0; } .marketing-header nav a { font-size: 12px; } .features-cta > span { border-left: 0; padding-left: 0; } .marketing-panel-example .brand-logo { width: 68px; } .macro-illustration > span { font-size: 14px; } .energy-example > div:first-child { font-size: 16px; flex-wrap: wrap; } .features-cta h2 { font-size: 18px; } }
 
 .food-symbol { display: grid; place-items: center; width: 80px; height: 34px; flex-shrink: 0; }
 .food-symbol img { width: 72px; height: 38px; object-fit: contain; }
@@ -351,4 +352,52 @@
  .features-heading ~ .features-cta { align-items: stretch; gap: 20px; padding: 20px; }
  .features-heading ~ .features-cta .button { width: 100%; padding-inline: 16px; font-size: 17px; }
  .features-heading ~ .feature-availability { width: 100%; padding: 10px 16px; border-radius: 16px; }
+}
+
+/* Diyetisyenler için sayfası: bölüm aralıkları 40px, bölüm içi 24px ölçeğini izler. */
+.marketing-page:has(.workflow-cta) { max-width: 1360px; padding: 20px 40px 32px; }
+.marketing-page:has(.workflow-cta) .marketing-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 40px; margin: 40px 0 0; min-height: 0; }
+.marketing-page:has(.workflow-cta) .marketing-hero h1 { font-size: clamp(30px, 2.8vw, 40px); }
+.marketing-page:has(.workflow-cta) .marketing-hero > div > p { margin-top: 16px; }
+.marketing-page:has(.workflow-cta) .marketing-hero small { margin-top: 12px; }
+@media (min-width: 951px) { .marketing-page:has(.workflow-cta) .mini-panel-row strong { white-space: nowrap; } }
+.marketing-page:has(.workflow-cta) .dietitian-feature-grid { margin-top: 40px; gap: 24px; }
+.marketing-page:has(.workflow-cta) .dietitian-feature-grid > .marketing-card:nth-child(n) { display: flex; flex-direction: column; min-height: 0; padding: 24px; }
+/* Başlık alanı boşluğu yutar; örnekler her kartta dibe hizalanır. */
+.marketing-page:has(.workflow-cta) .dietitian-feature-grid .marketing-card > header { margin-bottom: auto; padding-bottom: 16px; }
+.marketing-page:has(.workflow-cta) .dietitian-meal-example .illustration-note, .marketing-page:has(.workflow-cta) .dietitian-feature-grid .illustration-food-list strong { overflow-wrap: normal; }
+.marketing-page:has(.workflow-cta) .workflow-cta { justify-content: space-between; gap: 16px 24px; margin-top: 40px; min-height: 0; padding: 16px 24px; }
+/* Ok ikonları da span olduğundan adım rozeti stilini almamalı. */
+.marketing-page:has(.workflow-cta) .workflow-cta > .icon { flex-basis: auto; width: 20px; height: 20px; padding: 0; border-radius: 0; background: none; }
+.marketing-page:has(.workflow-cta) .marketing-faq { grid-template-columns: minmax(0, 1fr) auto; gap: 40px; margin: 40px 0 0; }
+.marketing-page:has(.workflow-cta) .marketing-faq details { margin-bottom: 12px; }
+.marketing-page:has(.workflow-cta) .marketing-faq details:last-child { margin-bottom: 0; }
+.marketing-page:has(.workflow-cta) .marketing-faq > .button { gap: 10px; padding: 8px 32px; }
+.marketing-page:has(.workflow-cta) .marketing-footer { margin-top: 40px; }
+/* Bant tek satıra sığmadığında başlık üstte, adımlar altta ortalanır. */
+@media (max-width: 1360px) {
+ .marketing-page:has(.workflow-cta) .workflow-cta { justify-content: center; padding: 24px; }
+ .marketing-page:has(.workflow-cta) .workflow-cta > h2 { flex-basis: 100%; justify-content: center; }
+}
+@media (max-width: 950px) {
+ .marketing-page:has(.workflow-cta) .marketing-hero { grid-template-columns: minmax(0, 1fr); margin-top: 32px; }
+ .marketing-page:has(.workflow-cta) .dietitian-feature-grid, .marketing-page:has(.workflow-cta) .workflow-cta, .marketing-page:has(.workflow-cta) .marketing-faq, .marketing-page:has(.workflow-cta) .marketing-footer { margin-top: 32px; }
+ .marketing-page:has(.workflow-cta) .dietitian-feature-grid > .marketing-card:last-child { grid-column: 1 / -1; }
+ .marketing-page:has(.workflow-cta) .workflow-cta { gap: 16px 12px; }
+ .marketing-page:has(.workflow-cta) .marketing-faq { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+ .marketing-page:has(.workflow-cta) .marketing-faq > .button { justify-self: center; }
+}
+/* Adımlar tek satıra sığmadığında alt alta dizilir. */
+@media (max-width: 800px) {
+ .marketing-page:has(.workflow-cta) .workflow-cta > span:not(.icon) { flex-basis: 100%; justify-content: center; }
+ .marketing-page:has(.workflow-cta) .workflow-cta > .icon { transform: rotate(90deg); }
+}
+@media (max-width: 650px) {
+ .marketing-page:has(.workflow-cta) { padding: 18px 16px; }
+ .marketing-page:has(.workflow-cta) .marketing-hero { margin-top: 24px; }
+ .marketing-page:has(.workflow-cta) .marketing-hero h1 { font-size: 28px; }
+ .marketing-page:has(.workflow-cta) .dietitian-feature-grid { gap: 20px; }
+ .marketing-page:has(.workflow-cta) .dietitian-feature-grid > .marketing-card:nth-child(n) { padding: 20px; }
+ .marketing-page:has(.workflow-cta) .workflow-cta { gap: 12px; padding: 20px; }
+ .marketing-page:has(.workflow-cta) .marketing-faq > .button { justify-self: stretch; }
 }
