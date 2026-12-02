@@ -285,3 +285,70 @@
  .how-cta p { font-size: 16px; }
  .how-footer { margin-top: 32px; }
 }
+
+/* Özellikler sayfası: bölüm aralıkları 40px, bölüm içi 24px ölçeğini izler. */
+.marketing-page:has(.features-heading) { max-width: 1360px; padding: 20px 40px 32px; }
+.marketing-page:has(.features-heading) .marketing-footer { margin-top: 40px; }
+.features-heading { margin: 40px auto 40px; }
+.marketing-heading.features-heading h1 { font-size: clamp(28px, 2.8vw, 40px); }
+/* Mobilde başlık iki satıra bölünür; ışınlar ilk satırın sağ üstüne geçer. */
+.features-heading .features-rays-mobile, .features-heading .features-heading-break { display: none; }
+.features-heading ~ .marketing-tabs { margin: 0 auto 32px; }
+.features-heading ~ .marketing-tabs [aria-pressed='true'] .icon > .icon-normal { display: none; }
+.features-heading ~ .marketing-tabs [aria-pressed='true'] .icon > .icon-inverse { display: block; }
+.features-heading ~ .marketing-feature-grid { margin-top: 0; gap: 24px; }
+.features-heading ~ .marketing-feature-grid > .marketing-card:nth-child(n) { display: flex; flex-direction: column; min-height: 0; padding: 24px; }
+/* Başlık alanı boşluğu yutar; örnekler her kartta dibe hizalanır. */
+.features-heading ~ .marketing-feature-grid .marketing-card > header { gap: 16px; margin-bottom: auto; padding-bottom: 16px; }
+.features-heading ~ .marketing-feature-grid .marketing-card > header p { margin-top: 6px; }
+.features-heading ~ .marketing-feature-grid .illustration-options { margin-top: 12px; }
+.features-heading ~ .marketing-feature-grid .macro-illustration, .features-heading ~ .marketing-feature-grid .measurement-example { margin-top: 12px; }
+.features-heading ~ .marketing-feature-grid .mini-meal + .mini-meal { margin-top: 12px; }
+.features-heading ~ .marketing-feature-grid .marketing-chat-example { padding-inline: 0; }
+.features-heading ~ .marketing-feature-grid .marketing-chat-example .marketing-bubble { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px auto; }
+.features-heading ~ .marketing-feature-grid .marketing-chat-example .marketing-bubble.reply { margin: 0 auto 12px 0; }
+.features-heading ~ .marketing-feature-grid .marketing-chat-example .marketing-bubble small { position: static; }
+.features-heading ~ .marketing-feature-grid .marketing-message-field { gap: 12px; padding: 6px 6px 6px 14px; }
+.features-heading ~ .marketing-feature-grid .marketing-message-field > .icon { flex: none; }
+.features-heading ~ .marketing-feature-grid .marketing-message-field > span:nth-of-type(2) { flex: 1; }
+.features-heading ~ .marketing-feature-grid .appointment-example { align-items: start; gap: 24px; margin-top: 0; }
+.features-heading ~ .dietitian-feature-grid .illustration-food-list + .text-link, .features-heading ~ .dietitian-feature-grid .marketing-food + .text-link { margin-top: 12px; }
+.features-heading ~ .features-cta { justify-content: space-between; gap: 16px 24px; margin-top: 40px; min-height: 0; padding: 16px 24px; }
+.features-cta-points { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.features-cta-points > span { display: flex; align-items: center; gap: 8px; padding-left: 20px; border-left: 1px solid var(--border-strong); font-size: 16px; }
+.features-heading ~ .features-cta .button { min-width: 0; min-height: 48px; gap: 10px; padding: 8px 24px; font-size: 20px; }
+.features-heading ~ .feature-availability { margin: 24px auto 0; }
+/* Bant tek satıra sığmadığında maddeler üstte, buton altta ortalanır. */
+@media (max-width: 1360px) {
+ .features-heading ~ .features-cta { flex-direction: column; padding: 24px; }
+}
+@media (max-width: 1200px) {
+ .features-heading ~ .marketing-feature-grid > .marketing-card:nth-child(n) { padding: 20px; }
+}
+@media (max-width: 950px) {
+ .features-heading { margin-block: 32px; }
+ .features-heading ~ .marketing-tabs { margin-bottom: 24px; }
+ .features-heading ~ .features-cta { margin-top: 32px; }
+ .features-cta-points { display: grid; grid-template-columns: repeat(3, auto); justify-content: center; }
+ .features-cta-points > h2 { grid-column: 1 / -1; justify-self: center; }
+ .features-cta-points > h2 + span { padding-left: 0; border-left: 0; }
+ .marketing-page:has(.features-heading) .marketing-footer { margin-top: 32px; }
+}
+@media (max-width: 650px) {
+ .marketing-page:has(.features-heading) { padding: 18px 16px; }
+ .marketing-page:has(.features-heading) .marketing-header nav { justify-content: center; gap: 24px; }
+ .features-heading { margin-block: 24px 32px; }
+ .marketing-heading.features-heading h1 { font-size: 28px; }
+ .features-heading .features-rays-mobile { display: inline-block; }
+ .features-heading .features-rays-mobile::after { top: -44px; left: 6px; }
+ .features-heading .features-heading-break { display: inline; }
+ .features-heading .features-rays-desktop { display: none; }
+ .features-heading ~ .marketing-tabs button { gap: 6px; padding-inline: 10px; font-size: 14px; white-space: nowrap; }
+ .features-heading ~ .marketing-tabs .icon { width: 20px; height: 20px; }
+ .features-heading ~ .marketing-feature-grid { gap: 20px; }
+ .features-cta-points { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+ .features-cta-points > span { justify-content: center; padding-left: 0; border-left: 0; }
+ .features-heading ~ .features-cta { align-items: stretch; gap: 20px; padding: 20px; }
+ .features-heading ~ .features-cta .button { width: 100%; padding-inline: 16px; font-size: 17px; }
+ .features-heading ~ .feature-availability { width: 100%; padding: 10px 16px; border-radius: 16px; }
+}
