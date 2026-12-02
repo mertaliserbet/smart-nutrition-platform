@@ -6,6 +6,7 @@ import { getLabReports } from './labReportApi'
 import { LabPanelScope, useLabRead, useLabRefresh } from './labPanelScope'
 import { LabReportDetails } from './LabReportDetails'
 import { LabPagination } from './LabPagination'
+import { LabResultHistory } from './LabResultHistory'
 import { ManualLabReportForm } from './ManualLabReportForm'
 import { labDate, processingLabels, verificationLabels } from './labReportLabels'
 import './labReports.css'
@@ -51,6 +52,7 @@ function LabReports({ clientId }: { clientId: string }) {
         <small>Sürüm {report.versionNumber} · {report.processingStatus ? processingLabels[report.processingStatus] : 'Analiz başlatılmadı'} · {verificationLabels[report.verificationStatus]}</small></button></li>)}</ul>}
         <LabPagination page={page} total={state.data.totalCount} label="Rapor listesi" onPage={next => { setSelected(undefined); setPage(next) }} /></>}
     </section>
+    <LabResultHistory clientId={clientId} onOpenReport={setSelected} />
     {selected && <LabReportDetails key={selected} clientId={clientId} reportId={selected} />}
   </>
 }

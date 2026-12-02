@@ -1,5 +1,8 @@
 export const processingLabels = { queued: 'Kuyrukta', processing: 'İşleniyor', succeeded: 'Çıkarım tamamlandı', failed: 'Başarısız', cancelled: 'İptal edildi' }
 export const verificationLabels = { unverified: 'Uzman doğrulaması yok', verified: 'Güncel sürüm doğrulandı', stale: 'Önceki doğrulama güncel değil' }
+export const flagLabels = { low: 'Düşük', normal: 'Referans aralığında', high: 'Yüksek', unknown: 'Değerlendirilemedi' }
+export const comparatorLabels = { equal: '=', less_than: '<', less_than_or_equal: '≤', greater_than: '>', greater_than_or_equal: '≥' }
+export const dateKindLabels = { collection: 'Örnek alma tarihi', result: 'Sonuç tarihi', unknown: 'Tarih anlamı bilinmiyor' }
 export const documentLabels = { quarantined: 'Güvenlik taraması bekleniyor', clean: 'Güvenlik taraması tamamlandı', rejected: 'Belge reddedildi', pending_deletion: 'Silinmesi bekleniyor', deleted: 'Belge silindi' }
 const warnings: Record<string, string> = {
   missing_test_name: 'Test adı çıkarılamadı.', missing_unit: 'Birim eksik.', missing_value: 'Sonuç değeri eksik.', missing_reference: 'Referans bilgisi eksik.',

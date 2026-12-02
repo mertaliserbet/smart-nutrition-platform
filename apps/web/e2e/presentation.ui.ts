@@ -75,7 +75,7 @@ async function fits(page: Page) {
       return rect.width && (rect.left < bounds.left - 1 || rect.right > bounds.right + 1) ? [node.textContent] : []
     })
   }))).toEqual([])
-  const escapedCards = await page.locator('.marketing-card .illustration-food-list > div, .marketing-card .illustration-options > span, .marketing-card .how-example-actions > span').evaluateAll(nodes => nodes.flatMap(node => {
+  const escapedCards = await page.locator('.marketing-card .illustration-food-list > div, .marketing-card .illustration-options > span, .marketing-card .how-example-actions span:not(.icon)').evaluateAll(nodes => nodes.flatMap(node => {
     const card = node.closest('.marketing-card')!.getBoundingClientRect(), content = node.getBoundingClientRect()
     return content.left < card.left - 1 || content.right > card.right + 1 ? [node.textContent] : []
   }))
