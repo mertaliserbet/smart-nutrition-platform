@@ -5,7 +5,7 @@ const assets = {
   grid: 'grid-2x2',
   user: 'user-round',
   users: 'users',
-  link: null,
+  link: 'link',
   plan: 'clipboard-list',
   layers: 'layers',
   chart: 'chart-column',
@@ -44,7 +44,7 @@ const assets = {
   scale: 'body-scale',
   bell: 'bell',
   refresh: 'rotate-ccw',
-  download: null,
+  download: 'download',
   database: null,
 } as const
 export type IconName = keyof typeof assets
