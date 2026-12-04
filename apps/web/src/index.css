@@ -72,8 +72,9 @@ button.text-link { border: 0; padding: 0; background: transparent; text-align: s
 
 .workspace { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100dvh; }
 .sidebar { position: sticky; top: 0; height: 100dvh; background: var(--page-wash), var(--surface-page); border-right: 1px solid var(--border); padding: 26px 8px 22px 12px; display: flex; flex-direction: column; z-index: 35; }
-.sidebar-brand { padding: 0 18px 36px; }
-.sidebar-brand .brand-logo { width: 156px; }
+.sidebar-brand { padding: 0 12px 32px; }
+/* Mürekkep alanı: sol kenar menü ikonlarıyla, yazı merkezi sayfa başlığıyla hizalanır. */
+.sidebar-brand .brand-logo { width: 132px; translate: -3% -15%; }
 .sidebar-content { min-width: 0; width: 100%; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; gap: 8px; }
 .nav-heading { font-size: 10px; font-weight: 650; letter-spacing: .9px; color: var(--text-muted); padding: 0 14px; margin-bottom: 8px; }
 .sidebar nav { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; width: 100%; gap: 8px; }
@@ -171,7 +172,7 @@ button.text-link { border: 0; padding: 0; background: transparent; text-align: s
 .search-field:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .search-field input:focus-visible { outline: none; }
 .search-field input::placeholder { color: var(--text-muted); }
-.inline-note { display: flex; align-items: flex-start; gap: 10px; color: var(--text-secondary); padding: 18px 4px; font-size: 12px; max-width: 820px; }
+.inline-note { display: flex; align-items: center; gap: 10px; color: var(--text-secondary); padding: 18px 0; font-size: 12px; max-width: 820px; }
 .inline-note .icon { color: var(--brand-primary); }
 .mobile-menu { display: none; }
 @media (max-width: 1150px) {
@@ -192,6 +193,7 @@ button.text-link { border: 0; padding: 0; background: transparent; text-align: s
   .sidebar .brand { font-size: 26px; }
   .sidebar .brand-mark { width: 36px; height: 40px; }
   .sidebar .brand small { display: none; }
+  .sidebar-brand .brand-logo { width: 120px; translate: -3% -9%; }
   .mobile-menu { display: grid; }
   .sidebar-content { display: none; }
   .sidebar-content.is-open { display: flex; padding-top: 16px; max-height: calc(100dvh - 80px); overflow-y: auto; }

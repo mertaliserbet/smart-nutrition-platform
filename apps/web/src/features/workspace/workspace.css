@@ -126,7 +126,7 @@
 .dashboard-workflow { padding: 20px; }
 .dashboard-workflow h2 { font-size: 21px; margin-bottom: 16px; }
 .dashboard-workflow a { display: flex; align-items: center; gap: 12px; padding: 14px 0; min-height: 60px; border-top: 1px solid var(--border); }
-.dashboard-workflow a > span { flex: 1; min-width: 0; font-weight: 600; }
+.dashboard-workflow a > span:not(.icon) { flex: 1; min-width: 0; font-weight: 600; }
 .dashboard-workflow small { display: block; color: var(--text-secondary); font-size: 12px; font-weight: 400; margin-top: 3px; }
 @media (max-width: 1200px) { .clients-layout { grid-template-columns: minmax(0, 1fr); } .client-guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-content: start; min-height: 0; } .client-guide h2 { grid-column: 1 / -1; margin: 0; } .client-guide > div { margin: 0; } }
 @media (max-width: 1050px) { .live-dashboard-columns { grid-template-columns: minmax(0, 1fr); } }
@@ -161,7 +161,11 @@
   .client-section-navigation a { flex: 1 1 auto; justify-content: center; padding: 9px 12px; }
 }
 
-.live-workspace .workspace-main { padding-top: 12px; }
+.live-workspace .workspace-main { padding-top: 24px; }
+/* Panel ana başlıkları: 34px (mobilde 26px); masaüstünde 44px satır, kenar çubuğu logosuyla hizayı korur. */
+.live-workspace .page-heading h1 { font-size: 34px; }
+@media (min-width: 901px) { .live-workspace .page-heading h1 { line-height: 44px; } }
+@media (max-width: 600px) { .live-workspace .page-heading h1 { font-size: 26px; } }
 .sidebar-profile { margin-top: 0; }
 .sidebar-profile .workspace-avatar { display: flex; width: 100%; min-height: 64px; height: auto; gap: 10px; padding: 9px; border-radius: 14px; background: var(--surface); text-align: left; font-weight: 500; box-shadow: 0 2px 3px #15251e0b; }
 .profile-initials { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; background: var(--brand-soft); color: var(--brand-strong); font-size: 16px; font-weight: 800; }
@@ -461,4 +465,181 @@
  .report-summary-grid { grid-template-columns: minmax(0, 1.94fr) minmax(0, 1fr); gap: 14px; }
  .settings-profile { padding-top: 14px; }
  .settings-identity { margin-block: 18px; }
+}
+
+/* Genel bakış: tek tip 24px blok aralığı, 1360px kap ve 40px alt boşluk. */
+.live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals)) { display: grid; gap: 24px; align-content: start; max-width: 1360px; padding: 24px 24px 40px; }
+.workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 20px; }
+.workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading > .page-heading { display: contents; }
+.workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading h1 { grid-column: 1; margin: 0; }
+.workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading > .button { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+.workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading p { grid-column: 1; margin-top: 8px; }
+.workspace-main:has(> .dashboard-quick-actions) > .live-metrics { margin: 0; gap: 24px; }
+.workspace-main:has(> .dashboard-quick-actions) :is(.dashboard-quick-actions, .metric-card, .dashboard-workflow, .request-strip) { padding: 24px; }
+.workspace-main:has(> .dashboard-quick-actions) .live-dashboard-columns { gap: 24px; }
+.workspace-main:has(> .dashboard-quick-actions) .dashboard-primary { display: grid; gap: 24px; }
+.workspace-main:has(> .dashboard-quick-actions) .request-strip { margin: 0; }
+.workspace-main:has(> .dashboard-quick-actions) .card-header { padding: 20px 24px; flex-wrap: nowrap; }
+.workspace-main:has(> .dashboard-quick-actions) .card-header > .text-link { flex-shrink: 0; white-space: nowrap; }
+.workspace-main:has(> .dashboard-quick-actions) .live-client-row { padding: 16px 24px; flex-wrap: nowrap; }
+.workspace-main:has(> .dashboard-quick-actions) .dashboard-workflow a > .icon { flex-shrink: 0; }
+@media (max-width: 900px) { .live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals)) { padding: 20px 22px 40px; } }
+@media (max-width: 600px) {
+  .live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals)) { padding: 20px 16px 40px; }
+  .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading { margin: 0; }
+  .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading > .button { grid-row: 1; }
+  .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading p { grid-column: 1 / -1; font-size: 15px; }
+  .workspace-main:has(> .dashboard-quick-actions) :is(.dashboard-quick-actions, .metric-card, .dashboard-workflow, .request-strip) { padding: 20px; }
+  .workspace-main:has(> .dashboard-quick-actions) .card-header { padding: 18px 20px; }
+  .workspace-main:has(> .dashboard-quick-actions) .live-client-row { padding: 16px 20px; }
+}
+
+/* Danışanlar: 24px blok aralığı; 1500px altında rehber kartı tablonun altına, 900px altında tablo kart görünümüne geçer. */
+.workspace-main:has(> .clients-heading) > .clients-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 20px; margin: 0; }
+.workspace-main:has(> .clients-heading) > .clients-heading > .page-heading { display: contents; }
+.workspace-main:has(> .clients-heading) > .clients-heading h1 { grid-column: 1; margin: 0; }
+.workspace-main:has(> .clients-heading) > .clients-heading p { grid-column: 1; margin-top: 8px; }
+.workspace-main:has(> .clients-heading) > .clients-heading > .client-page-actions { grid-column: 2; grid-row: 1 / span 2; margin: 0; align-self: center; }
+.workspace-main:has(> .clients-heading) > .client-summary-strip { transform: none; margin: 0; }
+.workspace-main:has(> .clients-heading) > .inline-note { padding: 0; }
+.workspace-main:has(> .clients-heading) .clients-layout { gap: 24px; }
+.workspace-main:has(> .clients-heading) .clients-layout > div:first-child { display: grid; gap: 24px; min-width: 0; }
+.workspace-main:has(> .clients-heading) :is(.client-list-status, .client-filter-row) { margin: 0; }
+.workspace-main:has(> .clients-heading) .client-guide { padding: 24px; margin-top: 70px; }
+.workspace-main:has(> .clients-heading) .client-pagination { padding: 16px 24px; }
+.workspace-main:has(> .clients-heading) .client-table :is(th, td):first-child { padding-left: 24px; }
+.workspace-main:has(> .clients-heading) .client-table :is(th, td):last-child { padding-right: 24px; }
+.workspace-main:has(> .clients-heading) .client-table :is(.table-detail-link, .access-badge) { white-space: nowrap; }
+@media (max-width: 1500px) {
+  .workspace-main:has(> .clients-heading) .clients-layout { grid-template-columns: minmax(0, 1fr); }
+  .workspace-main:has(> .clients-heading) .client-guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-content: start; min-height: 0; margin: 0; }
+  .workspace-main:has(> .clients-heading) .client-guide h2 { grid-column: 1 / -1; margin: 0; }
+  .workspace-main:has(> .clients-heading) .client-guide > div { margin: 0; }
+}
+@media (max-width: 1300px) {
+  .workspace-main:has(> .clients-heading) > .clients-heading > .client-page-actions { grid-column: 1 / -1; grid-row: 3; margin-top: 20px; }
+}
+@media (max-width: 900px) {
+  .workspace-main:has(> .clients-heading) .client-table-scroll { padding: 0; }
+  .workspace-main:has(> .clients-heading) .client-list-card .client-table, .workspace-main:has(> .clients-heading) .client-list-card .client-table tbody { display: block; min-width: 0; width: 100%; }
+  .workspace-main:has(> .clients-heading) .client-list-card .client-table thead { display: none; }
+  .workspace-main:has(> .clients-heading) .client-list-card .client-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 16px; padding: 20px 24px; border-bottom: 1px solid var(--border); }
+  .workspace-main:has(> .clients-heading) .client-list-card .client-table td { display: block; width: auto; min-width: 0; height: auto; padding: 0; border: 0; font-size: 14px; text-align: left; background-image: none; }
+  .workspace-main:has(> .clients-heading) .client-list-card .client-table td::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 10px; font-weight: 650; color: var(--text-secondary); text-transform: uppercase; }
+  .workspace-main:has(> .clients-heading) .client-list-card .client-table :is(td:first-child, td:last-child) { grid-column: 1 / -1; }
+  .workspace-main:has(> .clients-heading) .client-list-card .client-table :is(td:first-child, td:last-child)::before { display: none; }
+  .workspace-main:has(> .clients-heading) .client-list-card .table-client strong { font-size: 17px; }
+  .workspace-main:has(> .clients-heading) .client-list-card .table-profile-link { width: 100%; justify-content: center; }
+}
+@media (min-width: 601px) and (max-width: 900px) {
+  .workspace-main:has(> .clients-heading) .client-list-card .client-table tr { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .workspace-main:has(> .clients-heading) > .clients-heading p { grid-column: 1 / -1; font-size: 15px; }
+  .workspace-main:has(> .clients-heading) .client-page-actions > .button { width: 100%; }
+  .workspace-main:has(> .clients-heading) > .client-summary-strip { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 10px; padding: 16px 20px; font-size: 14px; }
+  .workspace-main:has(> .clients-heading) > .client-summary-strip > .summary-divider { display: none; }
+  .workspace-main:has(> .clients-heading) .client-filter-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .workspace-main:has(> .clients-heading) .client-filter-row > label:last-child { grid-column: 1 / -1; }
+  .workspace-main:has(> .clients-heading) .client-guide { grid-template-columns: minmax(0, 1fr); padding: 20px; }
+  .workspace-main:has(> .clients-heading) .client-list-card .client-table tr { padding: 20px; }
+  .workspace-main:has(> .clients-heading) .client-pagination { padding: 16px 20px; }
+}
+
+/* Raporlar: tek ızgara; başlık + CSV, dönem + danışan seçimi, sonra kartlar. Eski mutlak konumlar ve negatif kenar boşlukları sıfırlanır. */
+.reference-reports { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px 12px; align-items: center; }
+.reference-reports :is(.feature-client-content, .reports-overview, .reports-controls) { display: contents; }
+.reference-reports > *, .reference-reports :is(.feature-client-content, .reports-overview) > * { grid-column: 1 / -1; min-width: 0; }
+.reference-reports > .dashboard-heading, .reference-reports > .dashboard-heading > .page-heading { margin: 0; }
+.reference-reports > .feature-client-toolbar { position: static; margin: 0; }
+.reference-reports .reports-controls > div { position: static; }
+.reference-reports :is(.report-metrics, .report-chart-grid, .report-summary-grid) { margin: 0; gap: 24px; }
+.reference-reports .reports-overview > .inline-note { padding: 0; }
+.reference-reports .report-metrics .metric-card { padding: 24px; gap: 16px; }
+.reference-reports .report-metrics h2 { font-size: 16px; }
+.reference-reports .report-metrics .metric-value { font-size: 26px; }
+.reference-reports .report-chart-card { padding: 24px; }
+.reference-reports .report-chart-card > header { margin-bottom: 16px; }
+.reference-reports .report-chart-card h2 { font-size: 22px; letter-spacing: 0; }
+.reference-reports .program-status-bars { margin-top: 8px; }
+.reference-reports .program-status-bars > div > span:first-child { min-width: 120px; font-size: 16px; }
+.reference-reports .report-highlights p { font-size: 16px; }
+.reference-reports .report-summary-grid .expert-pagination { margin-top: 24px; gap: 12px; }
+.reference-reports .report-summary-grid .expert-pagination > .button { flex: 1 1 100%; }
+@media (min-width: 901px) {
+  .reference-reports { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .reference-reports > .dashboard-heading { grid-column: 1 / 3; grid-row: 1; }
+  .reference-reports .reports-controls > div { grid-column: 3; grid-row: 1; }
+  .reference-reports .reports-controls > .report-period { grid-column: 1; grid-row: 2; width: auto; }
+  .reference-reports > .feature-client-toolbar { grid-column: 2 / -1; grid-row: 2; gap: 12px; }
+}
+@media (max-width: 600px) {
+  .reference-reports .report-chart-card { padding: 20px; }
+  .reference-reports .report-chart-card h2 { font-size: 20px; }
+  .reference-reports :is(.report-chart-grid, .report-summary-grid) > .card { min-height: 0; }
+  .reference-reports .weekly-record-chart svg { height: auto; }
+  .reference-reports .report-summary-grid .client-table { min-width: 0; }
+  .reference-reports .report-summary-grid .client-table th { font-size: 12px; }
+  .reference-reports .report-summary-grid .table-client strong { font-size: 16px; }
+  .reference-reports .report-summary-grid :is(td, th) { padding-inline: 8px; }
+  .reference-reports .report-summary-grid td:first-child { min-width: 0; width: auto; }
+  .reference-reports .report-summary-grid .client-avatar { display: none; }
+  .reference-reports .report-metrics { gap: 12px; }
+  .reference-reports .report-metrics .metric-card { padding: 16px; gap: 10px; }
+  .reference-reports .report-metrics h2 { font-size: 12px; }
+  .reference-reports .report-metrics .metric-value { font-size: 22px; }
+}
+.reference-reports .reports-controls > .report-period { min-height: 46px; }
+.reference-reports .reports-controls > div > .button { min-height: 46px; font-size: 18px; }
+.reference-reports .report-summary-grid .table-client strong { font-size: 16px; }
+@media (min-width: 601px) and (max-width: 900px) {
+  .reference-reports { grid-template-columns: minmax(0, 1fr) auto; }
+  .reference-reports .reports-controls > .report-period { grid-column: 1; }
+  .reference-reports .reports-controls > div { grid-column: 2; }
+}
+
+/* Öğün incelemeleri: tek ızgara; eski mutlak konumlar ve negatif kenar boşlukları sıfırlanır. */
+.reference-meals { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 24px 16px; align-items: center; position: static; }
+.reference-meals :is(.feature-client-content, .meal-log-panel) { display: contents; }
+.reference-meals > *, .reference-meals :is(.feature-client-content, .meal-log-panel) > * { grid-column: 1 / -1; min-width: 0; margin: 0; }
+.reference-meals > .dashboard-heading > .page-heading { margin: 0; }
+.reference-meals > .meal-review-status { position: static; }
+.reference-meals > .feature-client-toolbar { grid-column: 1; width: auto; margin: 0; }
+.reference-meals .meal-log-panel > .meal-date-dropdown { grid-column: 2 / 4; justify-self: start; width: 335px; margin: 0; }
+.reference-meals .meal-review-layout { margin: 0; gap: 24px; align-items: stretch; }
+.reference-meals .meal-review-detail { gap: 16px; }
+.reference-meals .meal-review-detail .record-header { padding: 24px 24px 16px; }
+.reference-meals .meal-review-detail .record-header h3 { font-size: 22px; }
+.reference-meals .meal-log-panel > .meal-preview-pagination { grid-column: 1 / 4; justify-self: end; padding: 0; font-size: 13px; }
+.reference-meals .meal-log-panel > .panel-actions { grid-column: 4; padding: 0; }
+/* 1250px altında "Danışan profilini aç" görünür; arama, danışan ve tarih aynı satırda kalsın diye bağlantı filtrelerin altına iner. */
+@media (max-width: 1250px) {
+  .reference-meals > .feature-client-toolbar { display: contents; }
+  .reference-meals > .feature-client-toolbar > * { grid-row: 3; }
+  .reference-meals > .feature-client-toolbar > .text-link { grid-row: 4; grid-column: 1 / -1; justify-self: start; }
+  .reference-meals .meal-log-panel > .meal-date-dropdown { grid-row: 3; grid-column: 3 / -1; width: min(100%, 335px); }
+  /* Dar detay kartında özet satırı bölünmesin: alt alta, ayırıcısız. */
+  .reference-meals .meal-review-detail .meal-record-summary { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .reference-meals .meal-review-detail .meal-record-summary > span + span { border-left: 0; padding-left: 0; }
+}
+@media (max-width: 1000px) {
+  .reference-meals .meal-log-panel > .meal-preview-pagination { grid-column: 1 / -1; justify-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .reference-meals .meal-log-panel > .panel-actions { grid-column: 1 / -1; }
+  .reference-meals .meal-log-panel > .panel-actions > .button { width: 100%; }
+}
+@media (max-width: 600px) {
+  .reference-meals { grid-template-columns: auto minmax(0, 1fr); }
+  .reference-meals > .feature-client-toolbar > .feature-client-select { width: 100%; }
+  .reference-meals .meal-log-panel > .meal-date-dropdown { grid-row: 4; }
+  .reference-meals > .feature-client-toolbar > .text-link { grid-row: 5; }
+  .reference-meals .meal-log-panel > .meal-date-dropdown { grid-column: 1 / -1; width: 100%; }
+  .reference-meals > .dashboard-heading > .button { width: 100%; }
+  .reference-meals > .meal-review-status { gap: 12px; }
+  .reference-meals > .meal-review-status span { flex: 1; padding: 10px 12px; font-size: 15px; white-space: nowrap; text-align: center; }
+  .reference-meals .meal-review-detail .record-header { padding: 20px 20px 12px; }
+  .reference-meals .meal-review-detail .record-header :is(time, .meal-type-caption) { font-size: 14px; }
+  .reference-meals .meal-review-detail .meal-record-summary { margin-inline: 20px; padding: 12px 16px; font-size: 15px; }
+  .reference-meals .meal-log-panel > .meal-preview-pagination { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-self: stretch; text-align: center; }
+  .reference-meals .meal-log-panel > .meal-preview-pagination > p { grid-column: 1 / -1; grid-row: 1; }
+  .reference-meals .meal-log-panel > .meal-preview-pagination > .button { font-size: 14px; padding-inline: 8px; }
 }
