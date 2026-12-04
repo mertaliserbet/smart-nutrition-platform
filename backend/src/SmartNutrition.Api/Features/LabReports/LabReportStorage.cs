@@ -8,6 +8,9 @@ namespace SmartNutrition.Api.Features.LabReports;
 
 public interface ILabDocumentStorage
 {
+    bool IsConfigured => true;
+    // The approved deployment provider owns encryption, restore and retention readiness.
+    Task<bool> IsReadyForRealDataAsync(CancellationToken token) => Task.FromResult(false);
     Task<string> StoreAsync(byte[] bytes, CancellationToken token);
     Task<Stream> OpenAsync(string key, CancellationToken token);
     Task DeleteAsync(string key, CancellationToken token);
@@ -18,15 +21,24 @@ public interface ILabDocumentStorage
 public sealed class LocalLabDocumentStorage : ILabDocumentStorage
 {
     private readonly string? _root;
+    public bool IsConfigured => _root is not null;
     public LocalLabDocumentStorage(IOptions<LabReportOptions> options, IWebHostEnvironment environment)
     {
         var settings = options.Value;
-        if (!settings.SyntheticDevelopmentEnabled || !environment.IsDevelopment()) return;
+        if (!environment.IsDevelopment() ||
+            !settings.SyntheticDevelopmentEnabled && !Directory.Exists(settings.LocalStoragePath)) return;
         if (!Path.IsPathFullyQualified(settings.LocalStoragePath)) throw new InvalidOperationException("A private synthetic document directory is required.");
         var root = Path.GetFullPath(settings.LocalStoragePath).TrimEnd(Path.DirectorySeparatorChar);
         var source = new DirectoryInfo(environment.ContentRootPath);
-        while (source.Parent is not null && !Directory.Exists(Path.Combine(source.FullName, ".git"))) source = source.Parent;
-        if (Within(root, source.FullName) || environment.WebRootPath is { Length: > 0 } web && Within(root, web))
+        for (var ancestor = source; ancestor is not null; ancestor = ancestor.Parent)
+        {
+            var git = Path.Combine(ancestor.FullName, ".git");
+            if (!Directory.Exists(git) && !File.Exists(git)) continue;
+            source = ancestor;
+            break;
+        }
+        if (Within(root, source.FullName) || Within(source.FullName, root) ||
+            environment.WebRootPath is { Length: > 0 } web && (Within(root, web) || Within(web, root)))
             throw new InvalidOperationException("Synthetic document storage must be outside the repository and webroot.");
         // Reject links in every existing ancestor before creating or opening anything.
         CheckAncestors(root);

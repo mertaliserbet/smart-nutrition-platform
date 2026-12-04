@@ -14,7 +14,7 @@ namespace SmartNutrition.Api.Features.LabReports;
 [ApiController, Route("api/v1/lab-reports")]
 [Authorize(AuthenticationSchemes = WebSessionAuthentication.AccountScheme, Roles = "client,dietitian")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class LabReviewsController(AppDbContext database, LabReportAccess access, LabConsentPolicy policy, TimeProvider clock) : ControllerBase
+public sealed class LabReviewsController(AppDbContext database, LabReportAccess access, LabReportAvailability availability, TimeProvider clock) : ControllerBase
 {
     private async Task<ProfileIdentity> Expert(CancellationToken token, bool mutation = false)
     {
@@ -42,9 +42,9 @@ public sealed class LabReviewsController(AppDbContext database, LabReportAccess 
         LabHttp.Query(Request); var actor = await Expert(token, mutation: true);
         var input = await LabHttp.Body<CreateManualLabReportRequest>(Request, token, LabHttp.MaxJson);
         if (input.ClientId == Guid.Empty || input.Results is null || input.Results.Length is < 1 or > 1000) throw new ResourceOperationException(422);
+        await availability.RequireWriteAsync(token, sharing: true);
         await using var tx = await database.Database.BeginTransactionAsync(token);
         var relationship = await access.LockExpertClient(actor, input.ClientId, token);
-        policy.Require();
         await access.RequireGrant(relationship, input.ClientId, token, manualCreation: true);
         var now = RecordTime.Normalize(clock.GetUtcNow());
         var report = new LabReport { ClientId = input.ClientId, CreatedByUserId = actor.UserId, Source = "manual", CreatedAt = now, UpdatedAt = now };

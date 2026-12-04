@@ -11,6 +11,7 @@ import 'package:smart_nutrition_mobile/features/lab_reports/lab_report_models.da
 import 'package:smart_nutrition_mobile/features/lab_reports/lab_reports_api.dart';
 import 'package:smart_nutrition_mobile/features/lab_reports/lab_reports_page.dart';
 import 'package:smart_nutrition_mobile/features/lab_reports/lab_relationship_sheet.dart';
+import 'package:smart_nutrition_mobile/features/lab_reports/lab_sharing_sheet.dart';
 import 'lab_history_test_support.dart';
 import 'lab_report_test_support.dart';
 
@@ -101,6 +102,27 @@ void main() {
       },
     );
   }
+  testWidgets('consent management can open during a pending history request', (
+    tester,
+  ) async {
+    final pending =
+        Completer<({List<LabReportSummaryResponse> items, int totalCount})>();
+    api.pendingList = pending.future;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LabReportHistoryPage(api: api, dietitianApi: dietitians),
+      ),
+    );
+    await tester.tap(find.text('Tahlil izni ve açık onay'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aktif diyetisyen bağlantısı'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LabSharingSheet), findsOneWidget);
+    expect(api.consentReads, 1);
+    pending.complete((items: <LabReportSummaryResponse>[], totalCount: 0));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('history loading, error retry, empty state and account switch', (
     tester,
   ) async {
@@ -172,29 +194,27 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('PDF seç'));
       await tester.pumpAndSettle();
-      if (LabConsentPolicy.syntheticTestsEnabled) {
-        api.failure = const LabApiException('lost', uncertain: true);
-        await see(tester, find.text('Belgeyi yükle'));
-        await tester.tap(find.text('Belgeyi yükle'));
-        await tester.pumpAndSettle();
-        await see(tester, find.text('Belge geçmişini kontrol et'));
-        await tester.tap(find.text('Belge geçmişini kontrol et'));
-        await tester.pumpAndSettle();
-        expect(
-          find.textContaining('Önceki yüklemenin yanıtı alınamadı'),
-          findsOneWidget,
-        );
-        expect(api.uploads, 1);
-        expect(api.lists, 2);
-        expect(
-          tester
-              .widget<FilledButton>(
-                find.widgetWithText(FilledButton, 'Yeni belge yükle'),
-              )
-              .onPressed,
-          isNull,
-        );
-      }
+      api.failure = const LabApiException('lost', uncertain: true);
+      await see(tester, find.text('Belgeyi yükle'));
+      await tester.tap(find.text('Belgeyi yükle'));
+      await tester.pumpAndSettle();
+      await see(tester, find.text('Belge geçmişini kontrol et'));
+      await tester.tap(find.text('Belge geçmişini kontrol et'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Önceki yüklemenin yanıtı alınamadı'),
+        findsOneWidget,
+      );
+      expect(api.uploads, 1);
+      expect(api.lists, 2);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Yeni belge yükle'),
+            )
+            .onPressed,
+        isNull,
+      );
       await tester.pumpWidget(const SizedBox());
     },
   );

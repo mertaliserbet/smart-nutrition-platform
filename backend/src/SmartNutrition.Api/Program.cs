@@ -84,6 +84,7 @@ builder.Services.AddScoped<FoodAnalysisMatchingService>();
 builder.Services.AddScoped<FoodAnalysisMealService>();
 builder.Services.AddOptions<LabReportOptions>().Bind(builder.Configuration.GetSection("LabReports"));
 builder.Services.AddSingleton<LabConsentPolicy>();
+builder.Services.AddSingleton<LabReportAvailability>();
 builder.Services.AddScoped<LabReportAccess>();
 builder.Services.AddSingleton<ILabDocumentStorage, LocalLabDocumentStorage>();
 builder.Services.AddSingleton<LabDocumentInspectionService>();

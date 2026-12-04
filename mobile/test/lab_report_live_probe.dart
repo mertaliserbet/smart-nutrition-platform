@@ -10,7 +10,6 @@ import 'package:smart_nutrition_mobile/features/auth/auth_session.dart';
 import 'package:smart_nutrition_mobile/features/auth/refresh_token_store.dart';
 import 'package:smart_nutrition_mobile/features/dietitians/dietitian_api.dart';
 import 'package:smart_nutrition_mobile/features/lab_reports/lab_document_picker.dart';
-import 'package:smart_nutrition_mobile/features/lab_reports/lab_report_models.dart';
 import 'package:smart_nutrition_mobile/features/lab_reports/lab_reports_api.dart';
 import 'package:smart_nutrition_mobile/features/lab_reports/lab_reports_page.dart';
 import 'package:smart_nutrition_mobile/features/lab_reports/lab_sharing_sheet.dart';
@@ -53,8 +52,7 @@ Future<void> main() async {
 
   try {
     check(
-      const bool.fromEnvironment('M12_ISOLATED_PROBE') &&
-          LabConsentPolicy.syntheticTestsEnabled,
+      const bool.fromEnvironment('M12_ISOLATED_PROBE'),
       'isolated_probe_opt_in_required',
     );
     await session.initialize();

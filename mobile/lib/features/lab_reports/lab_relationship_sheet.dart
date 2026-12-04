@@ -16,7 +16,7 @@ class _LabRelationshipSheetState extends State<LabRelationshipSheet>
   late final _owner = widget.api.session.user?.id;
   bool _expired = false, _foreground = true, _loading = false;
   int _page = 1, _total = 0, _revision = 0;
-  String? _error;
+  String? _activeError, _historyError;
   List<RelationshipResponse> _rows = [];
   RelationshipResponse? _active;
   bool get _authorized =>
@@ -64,27 +64,33 @@ class _LabRelationshipSheetState extends State<LabRelationshipSheet>
         mounted && _authorized && _foreground && revision == _revision;
     setState(() {
       _loading = true;
-      _error = null;
+      _activeError = null;
+      _historyError = null;
       _rows = [];
       _active = null;
     });
     try {
       final active = await widget.api.relationships(status: 'active');
       if (!current()) return;
+      setState(() => _active = active.items.firstOrNull);
+    } catch (_) {
+      if (!current()) return;
+      setState(() => _activeError = 'Aktif bağlantı yüklenemedi.');
+    }
+    try {
       final ended = await widget.api.relationships(
         status: 'ended',
         page: target,
       );
       if (!current()) return;
       setState(() {
-        _active = active.items.firstOrNull;
         _rows = ended.items;
         _total = ended.totalCount;
         _page = target;
       });
     } catch (_) {
       if (current()) {
-        setState(() => _error = 'Diyetisyen bağlantıları yüklenemedi.');
+        setState(() => _historyError = 'Sona ermiş bağlantılar yüklenemedi.');
       }
     } finally {
       if (current()) setState(() => _loading = false);
@@ -117,17 +123,18 @@ class _LabRelationshipSheetState extends State<LabRelationshipSheet>
               'Sona ermiş bağlantılarda yeni erişim açılamaz; mevcut seçimler ve onay geri çekilebilir.',
             ),
             if (_loading) const LinearProgressIndicator(),
-            if (_error != null) Text(_error!),
+            if (_activeError != null) Text(_activeError!),
+            if (_historyError != null) Text(_historyError!),
             TextButton(
               onPressed: _loading ? null : _load,
               child: const Text('Bağlantıları yenile'),
             ),
-            if (!_loading && _error == null) ...[
-              if (_active != null)
-                ListTile(
-                  title: const Text('Aktif diyetisyen bağlantısı'),
-                  onTap: () => Navigator.pop(context, _active),
-                ),
+            if (_active != null)
+              ListTile(
+                title: const Text('Aktif diyetisyen bağlantısı'),
+                onTap: () => Navigator.pop(context, _active),
+              ),
+            if (!_loading && _historyError == null) ...[
               for (var i = 0; i < _rows.length; i++)
                 ListTile(
                   title: Text(
@@ -138,7 +145,7 @@ class _LabRelationshipSheetState extends State<LabRelationshipSheet>
                   ),
                   onTap: () => Navigator.pop(context, _rows[i]),
                 ),
-              if (_active == null && _rows.isEmpty)
+              if (_active == null && _activeError == null && _rows.isEmpty)
                 const Text('Bu sayfada diyetisyen bağlantısı yok.'),
               Wrap(
                 spacing: 8,

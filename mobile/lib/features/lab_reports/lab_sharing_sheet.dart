@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_tokens.dart';
 import '../dietitians/dietitian_api.dart';
-import 'lab_report_models.dart';
 import 'lab_reports_api.dart';
 import 'lab_sharing_controller.dart';
 
@@ -39,6 +38,8 @@ class _LabSharingSheetState extends State<LabSharingSheet>
     with WidgetsBindingObserver {
   LabSharingController get c => widget.controller;
   bool _foreground = true;
+  bool _reloadOnResume = false;
+  int _visibility = 0;
   @override
   void initState() {
     super.initState();
@@ -48,14 +49,20 @@ class _LabSharingSheetState extends State<LabSharingSheet>
   }
 
   void _changed() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    if (_reloadOnResume && _foreground && !c.busy) {
+      _reloadOnResume = false;
+      unawaited(c.load());
+    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
+    _visibility++;
+    _reloadOnResume = _foreground;
     c.setForeground(_foreground);
-    if (_foreground && !c.busy) unawaited(c.load());
   }
 
   @override
@@ -72,6 +79,7 @@ class _LabSharingSheetState extends State<LabSharingSheet>
     Future<void> Function() action,
   ) async {
     if (!c.available) return;
+    final visibility = _visibility;
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -89,7 +97,9 @@ class _LabSharingSheetState extends State<LabSharingSheet>
         ],
       ),
     );
-    if (mounted && yes == true && c.available) await action();
+    if (mounted && yes == true && c.available && visibility == _visibility) {
+      await action();
+    }
   }
 
   @override
@@ -142,53 +152,66 @@ class _LabSharingSheetState extends State<LabSharingSheet>
                 ),
                 if (c.ready) ...[
                   Text(c.accessLabel),
+                  if (c.relationshipError != null) Text(c.relationshipError!),
+                  if (c.capabilityError != null) Text(c.capabilityError!),
                   const Divider(),
                   Text(
                     '1. Tahlile özel açık onay',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  if (c.consent != null) ...[
+                  if (c.consent case final consent?) ...[
                     const Text(
                       'Geri çekilmemiş onay kaydı mevcut. Bu kayıt tek başına belge erişimi vermez.',
                     ),
-                    Text('Onay sürümü: ${c.consent!.policyVersion}'),
+                    Text('Onay sürümü: ${consent.policyVersion}'),
                     OutlinedButton(
                       onPressed: c.available
                           ? () => _confirm(
                               'Açık onayı geri çek',
                               'Seçili onay kaydı geri çekilecek. Bu onaya bağlı tahlil kategorisi izni sunucuda kapatılır. Diğer kategoriler etkilenmez.',
-                              c.withdrawConsent,
+                              () => c.withdrawConsent(consentId: consent.id),
                             )
                           : null,
                       child: const Text('Açık onayı geri çek'),
                     ),
                   ],
-                  if (c.manualConsent == null &&
-                      LabConsentPolicy.syntheticTestsEnabled) ...[
-                    const Text(
-                      'Yeni onay, bu ilişkideki diyetisyenin sizin adınıza manuel tahlil raporu oluşturmasını ve incelemesini de kapsar. Eski onay bu yetkiyi vermez. Yeni kabul kategori iznini otomatik değiştirmez.',
-                    ),
-                    const Text(
-                      'YALNIZ SENTETİK TEST — gerçek sağlık verisi kullanmayın. Bu bir hukuki onay metni değildir.',
-                    ),
-                    const Text(LabConsentPolicy.syntheticText),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: c.policyReviewed,
-                      onChanged: c.available && c.activeRelationship
-                          ? (v) => c.reviewPolicy(v ?? false)
-                          : null,
-                      title: const Text(
-                        'Sentetik test onay metnini okudum ve yalnız test verisiyle bu ilişki için onay veriyorum.',
+                  if (c.capabilities?.policy case final policy?) ...[
+                    if (c.capabilities!.isSynthetic)
+                      const Text(
+                        'YALNIZ SENTETİK TEST — gerçek sağlık verisi kullanmayın.',
                       ),
-                    ),
-                    FilledButton(
-                      onPressed: c.canCreateConsent ? c.createConsent : null,
-                      child: const Text('Test açık onayını kaydet'),
-                    ),
-                  ] else if (c.consent == null)
-                    const Text(
-                      'Yayımlanmış açık onay metni henüz sunulmuyor. Yeni onay verilemiyor.',
+                    Text('Güncel metin sürümü ${policy.version}'),
+                    SelectableText(policy.text),
+                    if (c.manualConsent == null &&
+                        c.activeRelationship &&
+                        c.capabilities!.canCreateConsent) ...[
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: c.policyReviewed,
+                        onChanged: c.available
+                            ? (v) => c.reviewPolicy(v ?? false)
+                            : null,
+                        title: const Text(
+                          'Metni okudum ve bu diyetisyen bağlantısı için açık onay veriyorum.',
+                        ),
+                      ),
+                      FilledButton(
+                        onPressed: c.canCreateConsent ? c.createConsent : null,
+                        child: Text(
+                          c.capabilities!.isSynthetic
+                              ? 'Test açık onayını kaydet'
+                              : 'Açık onay ver',
+                        ),
+                      ),
+                    ] else if (c.manualConsent == null && c.activeRelationship)
+                      const Text('Yeni açık onay şu anda kaydedilemiyor.'),
+                  ] else if (c.manualConsent == null)
+                    Text(
+                      !c.relationshipVerified
+                          ? 'Açık onay vermek için bağlantı durumunu yenileyin.'
+                          : !c.activeRelationship
+                          ? 'Yeni açık onay için aktif bir diyetisyen bağlantısı gerekir.'
+                          : 'Güncel açık onay metni sunulmadığı için yeni onay verilemiyor.',
                     ),
                   if (c.consents.isNotEmpty)
                     ExpansionTile(
@@ -235,6 +258,13 @@ class _LabSharingSheetState extends State<LabSharingSheet>
                         ? 'Tahlil kategorisi izni açık.'
                         : 'Tahlil kategorisi izni kapalı.',
                   ),
+                  if (c.activeRelationship &&
+                      c.permission?.isGranted != true &&
+                      c.manualConsent == null &&
+                      c.capabilities?.canShare == true)
+                    const Text(
+                      'Kategori iznini açmak için önce güncel açık onayı verin.',
+                    ),
                   if (c.permission?.isGranted == true)
                     OutlinedButton(
                       onPressed: c.available
@@ -272,12 +302,15 @@ class _LabSharingSheetState extends State<LabSharingSheet>
                       '3. Bu belgenin paylaşımı',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    Text(
-                      c.share?.granted == true
-                          ? 'Bu belge için paylaşım seçimi açık. Erişim için aktif ilişki, kategori izni ve geçerli onay da gerekir.'
-                          : 'Bu belge için paylaşım kapalı.',
-                    ),
-                    if (c.report?.document?.status != 'clean')
+                    if (c.documentError != null) Text(c.documentError!),
+                    if (c.shareReady)
+                      Text(
+                        c.share?.granted == true
+                            ? 'Bu belge için paylaşım seçimi açık. Erişim için aktif ilişki, kategori izni ve geçerli onay da gerekir.'
+                            : 'Bu belge için paylaşım kapalı.',
+                      ),
+                    if (c.report?.document case final document?
+                        when document.status != 'clean')
                       const Text(
                         'Belge güvenlik kontrolünden geçmeden paylaşılamaz.',
                       ),
@@ -292,14 +325,11 @@ class _LabSharingSheetState extends State<LabSharingSheet>
                             : null,
                         child: const Text('Belge paylaşımını kapat'),
                       )
-                    else ...[
+                    else if (c.shareReady) ...[
                       CheckboxListTile(
                         contentPadding: EdgeInsets.zero,
                         value: c.documentReviewed,
-                        onChanged:
-                            c.available &&
-                                c.activeRelationship &&
-                                c.report?.document?.status == 'clean'
+                        onChanged: c.canReviewDocument
                             ? (v) => c.reviewDocument(v ?? false)
                             : null,
                         title: const Text(

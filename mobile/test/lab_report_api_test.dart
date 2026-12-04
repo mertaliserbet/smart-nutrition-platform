@@ -80,20 +80,19 @@ void main() {
     session.dispose();
     await server.close(force: true);
   });
-  test(
-    'no production upload or new consent without published policy',
-    () async {
-      if (LabConsentPolicy.syntheticTestsEnabled) return;
-      await expectLater(
-        api.upload(
-          ApiDocumentUpload(Uint8List.fromList([1]), 'application/pdf'),
-        ),
-        throwsA(isA<LabApiException>()),
-      );
-      expect(() => api.consent(labRelationId), throwsA(isA<LabApiException>()));
-      expect(resourceCalls, 0);
-    },
-  );
+  test('disabled capabilities are read from the authenticated API', () async {
+    resource = (r) async {
+      expect(r.uri.toString(), '/api/v1/consent-records/policy');
+      expect(r.headers.value('X-Profile-Context'), 'client');
+      await reply(r, 200, labCapabilities(enabled: false));
+    };
+    final result = await api.capabilities();
+    expect(result.policy, isNull);
+    expect(result.canUpload, isFalse);
+    expect(result.canCreateConsent, isFalse);
+    expect(result.canShare, isFalse);
+    expect(resourceCalls, 1);
+  });
   test(
     'history uses canonical paginated metadata and strict summaries',
     () async {
@@ -252,7 +251,6 @@ void main() {
   test(
     'one multipart document, original bytes, metadata, progress, no invented idempotency header',
     () async {
-      if (!LabConsentPolicy.syntheticTestsEnabled) return;
       final bytes = Uint8List.fromList('%PDF-1.4 synthetic'.codeUnits);
       final progress = <double>[];
       resource = (r) async {
@@ -290,7 +288,6 @@ void main() {
     },
   );
   test('upload 401 recovers auth but never replays bytes', () async {
-    if (!LabConsentPolicy.syntheticTestsEnabled) return;
     resource = (r) async {
       await r.drain<void>();
       await reply(r, 401, {});
@@ -305,7 +302,6 @@ void main() {
   });
   for (final status in [400, 403, 409, 413, 415, 422, 429, 500]) {
     test('safe upload error $status', () async {
-      if (!LabConsentPolicy.syntheticTestsEnabled) return;
       resource = (r) async {
         await r.drain<void>();
         await reply(r, status, {
@@ -327,7 +323,6 @@ void main() {
     });
   }
   test('document redirects are not followed', () async {
-    if (!LabConsentPolicy.syntheticTestsEnabled) return;
     resource = (r) async {
       await r.drain<void>();
       r.response.statusCode = 307;
@@ -387,16 +382,19 @@ void main() {
   test(
     'consent and category are separate POSTs; withdrawal has no body',
     () async {
-      if (!LabConsentPolicy.syntheticTestsEnabled) return;
       resource = (r) async {
         switch (r.uri.path) {
           case '/api/v1/consent-records':
+            expect(
+              r.headers.value(HttpHeaders.ifMatchHeader),
+              '"$labPolicyHash"',
+            );
             expect(jsonDecode(await utf8.decoder.bind(r).join()), {
               'relationshipId': labRelationId,
               'consentType': 'lab_report_sharing',
               'scope': 'relationship',
               'granted': true,
-              'policyVersion': LabConsentPolicy.syntheticVersion,
+              'policyVersion': labPolicyVersion,
             });
             await reply(r, 201, labConsent());
           case '/api/v1/data-sharing-permissions':
@@ -416,7 +414,10 @@ void main() {
             await reply(r, 204, null);
         }
       };
-      final consent = await api.consent(labRelationId);
+      final consent = await api.consent(
+        labRelationId,
+        LabReportCapabilities(labCapabilities()).policy!,
+      );
       expect(resourceCalls, 1);
       await api.setPermission(labRelationId, true, consentId: consent.id);
       expect(resourceCalls, 2);

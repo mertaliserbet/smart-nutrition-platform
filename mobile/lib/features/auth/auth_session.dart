@@ -109,6 +109,17 @@ class AuthSession extends ChangeNotifier {
     document: document,
   );
 
+  Future<JsonApiResponse> authorizedPolicyConsent(
+    Map<String, Object?> payload,
+    String policyTextHash,
+  ) => _authorizedRequest(
+    path: '/api/v1/consent-records',
+    method: 'POST',
+    profileContext: 'client',
+    payload: payload,
+    ifMatch: '"$policyTextHash"',
+  );
+
   Future<JsonApiResponse> authorizedDocumentDownload(
     ApiDocumentDownload download,
   ) => _authorizedRequest(
@@ -123,6 +134,7 @@ class AuthSession extends ChangeNotifier {
     String? profileContext,
     String? method,
     int maxResponseBytes = 65536,
+    String? ifMatch,
     ApiImageUpload? image,
     ApiDocumentUpload? document,
     ApiDocumentDownload? download,
@@ -181,6 +193,7 @@ class AuthSession extends ChangeNotifier {
               timeout: _api.timeout,
               onUnauthorized: unauthorized,
               maxResponseBytes: maxResponseBytes,
+              ifMatch: ifMatch,
             );
       if (!_current(generation)) {
         throw const LoginApiException(

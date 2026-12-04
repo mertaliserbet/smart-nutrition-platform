@@ -69,8 +69,14 @@ class _LabReportHistoryPageState extends State<LabReportHistoryPage>
     if (_foreground && !_away) unawaited(_controller?.load());
   }
 
-  Future<void> _route(Future<void> Function() open) async {
-    if (!c.available || _away) return;
+  bool get _canManageConsent =>
+      c.authorized && _foreground && !_away && c.deleting == null;
+
+  Future<void> _route(
+    Future<void> Function() open, {
+    bool needsDocumentHistory = true,
+  }) async {
+    if (!_canManageConsent || (needsDocumentHistory && !c.available)) return;
     _away = true;
     c.setForeground(false);
     try {
@@ -113,7 +119,7 @@ class _LabReportHistoryPageState extends State<LabReportHistoryPage>
       relationship: relationship,
       reportId: reportId,
     );
-  });
+  }, needsDocumentHistory: reportId != null);
   Future<void> _remove(LabReportSummaryResponse row) async {
     if (!c.available || c.pendingDelete != null) return;
     final confirmed = await showDialog<bool>(
@@ -173,7 +179,7 @@ class _LabReportHistoryPageState extends State<LabReportHistoryPage>
                     label: const Text('Yeni belge yükle'),
                   ),
                   OutlinedButton.icon(
-                    onPressed: c.available && !_away ? () => _sharing() : null,
+                    onPressed: _canManageConsent ? () => _sharing() : null,
                     icon: const Icon(Icons.verified_user_outlined),
                     label: const Text('Tahlil izni ve açık onay'),
                   ),
@@ -188,10 +194,6 @@ class _LabReportHistoryPageState extends State<LabReportHistoryPage>
                       child: const Text('Kayıtları kontrol ettim'),
                     ),
                   ],
-                  if (LabConsentPolicy.syntheticTestsEnabled)
-                    const Text(
-                      'YALNIZ SENTETİK TEST — gerçek sağlık verisi kullanmayın.',
-                    ),
                   if (c.loading)
                     const LinearProgressIndicator(
                       semanticsLabel: 'Belge geçmişi yükleniyor',

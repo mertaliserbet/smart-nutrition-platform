@@ -166,7 +166,8 @@ public sealed class GeminiLabExtractionTests
         { localCalls++; return Task.FromResult(Ok(LabAnalysisTests.EvidenceFor(document).ToJsonString())); })),
             Options.Create(new LabAnalysisOptions { Enabled = true, ServiceAddress = "http://127.0.0.1:8097", ServiceKey = new string('a', 64) }));
         var external = Client(new Reply((_, _) => { geminiCalls++; return Task.FromResult(Ok(Envelope(Output()))); }));
-        var router = new LabExtractionRouter(local, external, Options.Create(new LabGeminiOptions()));
+        var router = new LabExtractionRouter(local, external, Options.Create(Settings()),
+            new LabConsentPolicy(new TestEnvironment("Production"), Options.Create(new LabReportOptions())));
         Assert.Single((await router.ExtractAsync(bytes, document, default)).Results);
         Assert.Equal(1, localCalls); Assert.Equal(0, geminiCalls);
     }

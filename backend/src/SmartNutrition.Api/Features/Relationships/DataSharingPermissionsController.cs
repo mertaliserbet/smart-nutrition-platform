@@ -32,12 +32,12 @@ public sealed class UpdateDataSharingPermissionRequest
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class DataSharingPermissionsController(AppDbContext database, RelationshipAccessService access,
     RelationshipService relationships, TimeProvider clock, IConfiguration configuration, IWebHostEnvironment environment,
-    LabReportAccess labAccess, LabConsentPolicy labPolicy) : ControllerBase
+    LabReportAccess labAccess, LabReportAvailability labAvailability) : ControllerBase
 {
     // Keep new category rows out of legacy mobile lists until the coordinated client rollout.
     private bool CategoryEnabled(string? category) => category switch
     {
-        "lab_reports" => labPolicy.Available && configuration.GetValue<bool>("Relationships:Sharing:LabReportsEnabled"),
+        "lab_reports" => labAvailability.SharingEnabled,
         "meal_logs" => configuration.GetValue<bool>("Relationships:Sharing:MealLogsEnabled"),
         "client_tasks" => configuration.GetValue<bool>("Relationships:Sharing:ClientTasksEnabled"),
         "water_logs" => configuration.GetValue<bool>("Relationships:Sharing:WaterLogsEnabled"),
@@ -77,6 +77,7 @@ public sealed class DataSharingPermissionsController(AppDbContext database, Rela
         if (!DataSharingPermission.IsSupportedCategory(request.Category) || request.Category != "lab_reports" && request.ConsentRecordId is not null ||
             !CategoryEnabled(request.Category)) return StatusCode(422, ApiErrors.Create(HttpContext, 422));
         var actor = request.Category == "lab_reports" ? await labAccess.Actor(HttpContext, token, ownerOnly: true) : await access.RequireAsync(User, token, Request);
+        if (request.Category == "lab_reports") await labAvailability.RequireWriteAsync(token, sharing: true);
         await using var transaction = await database.Database.BeginTransactionAsync(token);
         await WritableRelationship(actor, request.RelationshipId, token, lab: request.Category == "lab_reports");
         if (request.Category == "lab_reports") await ValidateLabConsent(actor, request.RelationshipId, request.IsGranted, request.ConsentRecordId, token);
@@ -98,7 +99,11 @@ public sealed class DataSharingPermissionsController(AppDbContext database, Rela
         var candidate = await database.DataSharingPermissions.AsNoTracking().SingleOrDefaultAsync(x => x.Id == dataSharingPermissionId, token)
             ?? throw new ResourceOperationException(404);
         if (candidate.Category != "lab_reports" && request.ConsentRecordId is not null) return StatusCode(422, ApiErrors.Create(HttpContext, 422));
-        if (candidate.Category == "lab_reports") actor = await labAccess.Actor(HttpContext, token, ownerOnly: true);
+        if (candidate.Category == "lab_reports")
+        {
+            actor = await labAccess.Actor(HttpContext, token, ownerOnly: true);
+            if (request.IsGranted) await labAvailability.RequireWriteAsync(token, sharing: true);
+        }
         await using var transaction = await database.Database.BeginTransactionAsync(token);
         await WritableRelationship(actor, candidate.RelationshipId, token, allowEnded: candidate.Category == "lab_reports" && !request.IsGranted, lab: candidate.Category == "lab_reports");
         var row = await database.DataSharingPermissions.SingleAsync(x => x.Id == dataSharingPermissionId, token);

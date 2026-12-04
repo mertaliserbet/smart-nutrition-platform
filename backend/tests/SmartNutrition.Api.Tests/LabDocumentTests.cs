@@ -88,7 +88,7 @@ public sealed class LabDocumentTests
         var options = Options.Create(new LabReportOptions { SyntheticDevelopmentEnabled = true });
         var policy = new LabConsentPolicy(new LabEnvironment("Production"), options);
         Assert.False(policy.Available);
-        Assert.Throws<ResourceOperationException>(() => policy.Validate(new CreateConsentRecordRequest { PolicyVersion = LabConsentPolicy.SyntheticVersion }));
+        Assert.Throws<ResourceOperationException>(() => policy.Validate(new CreateConsentRecordRequest { PolicyVersion = LabConsentPolicy.SyntheticVersion }, default));
     }
 
     [Fact]

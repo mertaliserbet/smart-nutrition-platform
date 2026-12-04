@@ -94,11 +94,12 @@ void main() {
     late LabDietitianFake d;
     late LabTestApi api;
     late LabUploadController c;
-    setUp(() {
+    setUp(() async {
       s = LabSession();
       d = LabDietitianFake(s);
       api = LabTestApi(s, d);
       c = LabUploadController(api, d);
+      await c.loadCapabilities();
     });
     tearDown(() {
       c.dispose();
@@ -111,17 +112,29 @@ void main() {
       expect(c.document, isNull);
     });
     test(
+      'a newly closed server capability blocks bytes before upload',
+      () async {
+        c.select(selectedLab());
+        expect(c.canUpload, isTrue);
+        api.capabilityResponse = LabReportCapabilities(
+          labCapabilities(enabled: false),
+        );
+        await c.upload();
+        expect(api.uploads, 0);
+        expect(c.canUpload, isFalse);
+        expect(c.error, contains('durumu değişti'));
+      },
+    );
+    test(
       'upload without dietitian creates no consent/category/share',
       () async {
         d.active = false;
         await c.loadRelationship();
         c.select(selectedLab());
         await c.upload();
-        expect(api.uploads, LabConsentPolicy.syntheticTestsEnabled ? 1 : 0);
-        if (LabConsentPolicy.syntheticTestsEnabled) {
-          expect(c.uploaded, isNotNull);
-          expect(c.message, contains('paylaşım izni vermez'));
-        }
+        expect(api.uploads, 1);
+        expect(c.uploaded, isNotNull);
+        expect(c.message, contains('paylaşım izni vermez'));
         expect(api.consentCreates, 0);
         expect(api.grants, 0);
         expect(api.shareWrites, 0);
@@ -133,13 +146,22 @@ void main() {
       await c.upload();
       await c.upload();
       c.select(selectedLab(mime: 'image/png'));
-      if (LabConsentPolicy.syntheticTestsEnabled) {
-        expect(api.uploads, 1);
-        expect(c.uncertain, isTrue);
-        expect(c.document!.mediaType, 'application/pdf');
-      } else {
-        expect(api.uploads, 0);
-      }
+      expect(api.uploads, 1);
+      expect(c.uncertain, isTrue);
+      expect(c.document!.mediaType, 'application/pdf');
+    });
+    test('upload does not wait for the relationship lookup', () async {
+      final pending = Completer<DietitianPage<RelationshipResponse>>();
+      d.pending = pending.future;
+      final loading = c.loadRelationship();
+      c.select(selectedLab());
+      await c.upload();
+      expect(c.loading, isTrue);
+      expect(api.uploads, 1);
+      pending.complete((items: <RelationshipResponse>[], totalCount: 0));
+      await loading;
+      expect(c.loading, isFalse);
+      expect(c.ready, isTrue);
     });
     test('double click and response wait never show early success', () async {
       c.select(selectedLab());
@@ -147,18 +169,13 @@ void main() {
       api.pendingUpload = future.future;
       final saving = c.upload();
       await c.upload();
-      if (LabConsentPolicy.syntheticTestsEnabled) {
-        expect(api.uploads, 1);
-        expect(c.progress, .5);
-        expect(c.uploaded, isNull);
-        future.complete(LabReportSummaryResponse(labSummary()));
-        await saving;
-        await c.upload();
-        expect(api.uploads, 1);
-      } else {
-        future.complete(LabReportSummaryResponse(labSummary()));
-        await saving;
-      }
+      expect(api.uploads, 1);
+      expect(c.progress, .5);
+      expect(c.uploaded, isNull);
+      future.complete(LabReportSummaryResponse(labSummary()));
+      await saving;
+      await c.upload();
+      expect(api.uploads, 1);
     });
     test('owner change clears a pending document', () async {
       c.select(selectedLab());
@@ -173,10 +190,8 @@ void main() {
         c.select(selectedLab());
         c.metadata(name: 'Sentetik Laboratuvar', date: DateTime(2026, 11, 30));
         await c.upload();
-        if (LabConsentPolicy.syntheticTestsEnabled) {
-          expect(api.lastUpload!.labName, 'Sentetik Laboratuvar');
-          expect(api.lastUpload!.collectedDate, '2026-11-30');
-        }
+        expect(api.lastUpload!.labName, 'Sentetik Laboratuvar');
+        expect(api.lastUpload!.collectedDate, '2026-11-30');
       },
     );
   });
@@ -203,9 +218,12 @@ void main() {
     test(
       'legacy sharing consent never silently upgrades the manual purpose',
       () async {
+        api.capabilityResponse = LabReportCapabilities(
+          labCapabilities(synthetic: true),
+        );
         final legacy = labConsent();
         legacy['id'] = labPermissionId;
-        legacy['policyVersion'] = LabConsentPolicy.legacySyntheticVersion;
+        legacy['policyVersion'] = legacyLabPolicyVersion;
         api.records = [ConsentRecordResponse(legacy)];
         d.rows = [
           DietitianApi.parsePermission(
@@ -213,31 +231,23 @@ void main() {
           ),
         ];
         await c.load();
-        expect(
-          c.consent?.policyVersion,
-          LabConsentPolicy.legacySyntheticVersion,
-        );
+        expect(c.consent?.policyVersion, legacyLabPolicyVersion);
         expect(c.manualConsent, isNull);
         expect(api.grants, 0);
         expect(c.canCreateConsent, isFalse);
         c.reviewPolicy(true);
-        expect(c.canCreateConsent, LabConsentPolicy.syntheticTestsEnabled);
+        expect(c.canCreateConsent, isTrue);
         await c.createConsent();
         expect(api.grants, 0);
         expect(api.shareWrites, 0);
-        if (LabConsentPolicy.syntheticTestsEnabled) {
-          expect(
-            c.manualConsent?.policyVersion,
-            LabConsentPolicy.syntheticVersion,
-          );
-          expect(api.consentCreates, 1);
-          expect(c.permission?.consentRecordId, labPermissionId);
-          expect(c.canGrantPermission, isTrue);
-          await c.grantPermission();
-          expect(api.grants, 1);
-          expect(c.permission?.consentRecordId, labConsentId);
-          expect(api.shareWrites, 0);
-        }
+        expect(c.manualConsent?.policyVersion, labPolicyVersion);
+        expect(api.consentCreates, 1);
+        expect(c.permission?.consentRecordId, labPermissionId);
+        expect(c.canGrantPermission, isTrue);
+        await c.grantPermission();
+        expect(api.grants, 1);
+        expect(c.permission?.consentRecordId, labConsentId);
+        expect(api.shareWrites, 0);
       },
     );
 
@@ -256,10 +266,7 @@ void main() {
         expect(api.consentCreates, 0);
         c.reviewPolicy(true);
         await c.createConsent();
-        expect(
-          api.consentCreates,
-          LabConsentPolicy.syntheticTestsEnabled ? 1 : 0,
-        );
+        expect(api.consentCreates, 1);
         expect(api.grants, 0);
         expect(api.shareWrites, 0);
       },
@@ -278,7 +285,7 @@ void main() {
       api.records = [ConsentRecordResponse(labConsent())];
       await c.load();
       await c.grantPermission();
-      expect(api.grants, LabConsentPolicy.syntheticTestsEnabled ? 1 : 0);
+      expect(api.grants, 1);
       expect(api.shareWrites, 0);
     });
     test(
@@ -299,7 +306,7 @@ void main() {
       expect(api.shareWrites, 0);
       c.reviewDocument(true);
       await c.setDocumentSharing(true);
-      expect(api.shareWrites, LabConsentPolicy.syntheticTestsEnabled ? 1 : 0);
+      expect(api.shareWrites, 1);
     });
     test(
       'permission revocation works after relationship ends and clears no other category',
@@ -339,25 +346,49 @@ void main() {
       expect(api.withdrawals, 0);
     });
     test(
+      'report metadata failure still permits closing verified sharing',
+      () async {
+        existing();
+        api.sharingState = LabReportShareResponse(labShare(granted: true));
+        api.reportReadFails = true;
+        await c.load();
+        expect(c.shareReady, isTrue);
+        expect(c.canShare, isFalse);
+        await c.setDocumentSharing(false);
+        expect(c.share!.granted, isFalse);
+        expect(api.shareWrites, 1);
+      },
+    );
+    test(
+      'report sharing read failure still permits withdrawing consent',
+      () async {
+        existing();
+        api.shareReadFails = true;
+        await c.load();
+        expect(c.shareReady, isFalse);
+        expect(c.documentError, isNotNull);
+        await c.withdrawConsent();
+        expect(api.withdrawals, 1);
+        expect(c.permission!.isGranted, isFalse);
+        expect(api.shareWrites, 0);
+      },
+    );
+    test(
       'lost consent response is reconciled by reads, never auto POST',
       () async {
         await c.load();
         c.reviewPolicy(true);
         api.failure = const LabApiException('Ağ', uncertain: true);
         await c.createConsent();
-        if (LabConsentPolicy.syntheticTestsEnabled) {
-          expect(c.uncertain, isTrue);
-          await c.load();
-          expect(c.uncertain, isFalse);
-          expect(c.available, isTrue);
-          expect(c.message, contains('önceki işlem doğrulanmadı'));
-          expect(api.consentCreates, 1);
-          api.records = [ConsentRecordResponse(labConsent())];
-          await c.load();
-          expect(c.uncertain, isFalse);
-        } else {
-          expect(api.consentCreates, 0);
-        }
+        expect(c.uncertain, isTrue);
+        await c.load();
+        expect(c.uncertain, isFalse);
+        expect(c.available, isTrue);
+        expect(c.message, contains('önceki işlem doğrulanmadı'));
+        expect(api.consentCreates, 1);
+        api.records = [ConsentRecordResponse(labConsent())];
+        await c.load();
+        expect(c.uncertain, isFalse);
       },
     );
     test(

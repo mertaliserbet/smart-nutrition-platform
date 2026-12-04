@@ -16,13 +16,14 @@ namespace SmartNutrition.Api.Features.LabReports;
 [ApiController, Route("api/v1/lab-reports")]
 [Authorize(AuthenticationSchemes = WebSessionAuthentication.AccountScheme, Roles = "client,dietitian")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class LabReportsController(AppDbContext database, LabReportAccess access, LabConsentPolicy policy,
+public sealed class LabReportsController(AppDbContext database, LabReportAccess access, LabReportAvailability availability,
     ILabDocumentStorage storage, LabDocumentInspectionService inspector, LabUploadCapacity capacity, TimeProvider clock) : ControllerBase
 {
     [HttpPost, Consumes("multipart/form-data"), RequestSizeLimit(LabHttp.MaxEnvelope), LabDisableFormBinding, ProducesResponseType<LabReportSummaryResponse>(201)]
     public async Task<IActionResult> Upload(CancellationToken token)
     {
-        LabHttp.Query(Request); var actor = await access.Actor(HttpContext, token, ownerOnly: true); policy.Require();
+        LabHttp.Query(Request); var actor = await access.Actor(HttpContext, token, ownerOnly: true);
+        await availability.RequireWriteAsync(token);
         using var uploadSlot = await capacity.Acquire(token);
         var upload = await LabDocumentMultipart.ReadAsync(Request, token);
         var inspection = await inspector.InspectAsync(upload.Bytes, token);
@@ -103,11 +104,12 @@ public sealed class LabReportsController(AppDbContext database, LabReportAccess 
         LabHttp.Query(Request); var actor = await access.Actor(HttpContext, token, ownerOnly: true);
         var request = await LabHttp.Body<UpdateLabReportShareRequest>(Request, token);
         if (request.RelationshipId == Guid.Empty) throw new ResourceOperationException(422);
+        if (request.IsGranted) await availability.RequireWriteAsync(token, sharing: true);
         await using var transaction = await database.Database.BeginTransactionAsync(token);
         await access.LockReport(actor, id, token); await access.OwnRelationship(actor, request.RelationshipId, token, active: request.IsGranted);
         if (request.IsGranted)
         {
-            policy.Require(); await access.RequireGrant(request.RelationshipId, actor.ClientId!.Value, token);
+            await access.RequireGrant(request.RelationshipId, actor.ClientId!.Value, token);
             var doc = await database.LabReportDocuments.SingleOrDefaultAsync(x => x.LabReportId == id, token);
             if (doc is not null && doc.Status != "clean") throw new ResourceOperationException(409);
         }

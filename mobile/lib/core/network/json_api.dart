@@ -59,6 +59,7 @@ Future<JsonApiResponse> requestJson({
   Uri? baseUri,
   required Duration timeout,
   int maxResponseBytes = 65536,
+  String? ifMatch,
   void Function()? onUnauthorized,
   void Function()? onRequestSending,
 }) async {
@@ -89,6 +90,9 @@ Future<JsonApiResponse> requestJson({
         );
       }
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      if (ifMatch != null) {
+        request.headers.set(HttpHeaders.ifMatchHeader, ifMatch);
+      }
       if (profileContext != null) {
         if (profileContext != 'client' && profileContext != 'dietitian') {
           throw const FormatException('Invalid profile context.');

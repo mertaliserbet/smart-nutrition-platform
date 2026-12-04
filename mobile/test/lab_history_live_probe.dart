@@ -58,11 +58,7 @@ Future<void> main() async {
   }
 
   try {
-    check(
-      const bool.fromEnvironment('M13_ISOLATED_PROBE') &&
-          LabConsentPolicy.syntheticTestsEnabled,
-      'isolated_opt_in',
-    );
+    check(const bool.fromEnvironment('M13_ISOLATED_PROBE'), 'isolated_opt_in');
     await session.initialize();
     check(
       await session.signIn(

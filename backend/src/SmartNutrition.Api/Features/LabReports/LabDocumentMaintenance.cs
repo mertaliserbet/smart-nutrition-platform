@@ -8,6 +8,7 @@ namespace SmartNutrition.Api.Features.LabReports;
 public enum LabDocumentScanResult { Unavailable, Clean, Rejected }
 public interface ILabDocumentScanner
 {
+    Task<bool> IsReadyAsync(CancellationToken token) => Task.FromResult(false);
     Task<LabDocumentScanResult> ScanAsync(Stream content, CancellationToken token);
 }
 // Intentionally no synthetic success implementation in application code. A reviewed private
@@ -45,10 +46,15 @@ public sealed class LabDocumentMaintenance(AppDbContext database, ILabDocumentSt
             catch (Exception) when (!token.IsCancellationRequested) { database.ChangeTracker.Clear(); logger.LogError("Lab report cleanup requires retry for resource {ResourceId}.", id); }
         }
         // Includes upload failures and process crashes before the report transaction commits.
-        await storage.SweepTemporaryAsync(clock.GetUtcNow(), token);
-        if (storage is LocalLabDocumentStorage local)
-            foreach (var key in local.OrphansOlderThan(clock.GetUtcNow()))
-                if (!await database.LabReportDocuments.AnyAsync(x => x.StorageKey == key, token)) await storage.DeleteAsync(key, token);
+        try
+        {
+            await storage.SweepTemporaryAsync(clock.GetUtcNow(), token);
+            if (storage is LocalLabDocumentStorage local)
+                foreach (var key in local.OrphansOlderThan(clock.GetUtcNow()))
+                    if (!await database.LabReportDocuments.AnyAsync(x => x.StorageKey == key, token)) await storage.DeleteAsync(key, token);
+        }
+        catch (Exception) when (!token.IsCancellationRequested)
+        { logger.LogWarning("Lab temporary document cleanup requires retry."); }
         // Cleanup has priority over new scans. One slow scanner cannot postpone a later
         // cleanup pass indefinitely; each pass and scanner call have independent bounds.
         var scans = await database.LabReportDocuments.AsNoTracking().Where(x => x.Status == "quarantined" && x.DeletedAt == null)
@@ -138,14 +144,13 @@ public sealed class LabDocumentMaintenance(AppDbContext database, ILabDocumentSt
     }
 }
 
-internal sealed class LabDocumentMaintenanceWorker(IServiceScopeFactory scopes, LabConsentPolicy policy,
+internal sealed class LabDocumentMaintenanceWorker(IServiceScopeFactory scopes, ILabDocumentStorage storage,
     ILogger<LabDocumentMaintenanceWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        // Cleanup/scan is only configured for the synthetic adapter. Production provider,
-        // retention policy, restore reconciliation and operational SLA remain release gates.
-        if (!policy.Available) return;
+        // Keep draining durable tombstones even when issuance or intake is paused.
+        if (!storage.IsConfigured) return;
         using var timer = new PeriodicTimer(TimeSpan.FromMinutes(5));
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {

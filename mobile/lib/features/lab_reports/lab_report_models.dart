@@ -236,13 +236,53 @@ class ConsentRecordResponse {
   bool get active => granted && withdrawnAt == null;
 }
 
-/// The backend currently has only this synthetic fixture, no published real
-/// consent policy endpoint. No invented legal text/version is accepted here.
-abstract final class LabConsentPolicy {
-  static const legacySyntheticVersion = 'synthetic-development-v1';
-  static const syntheticVersion = 'synthetic-development-v2';
-  static const syntheticText =
-      "SYNTHETIC TEST FIXTURE ONLY. Relationship-scoped lab report sharing and permission for this relationship's dietitian to create and review manual lab reports for the client; no real person or legal consent.";
-  static bool get syntheticTestsEnabled =>
-      kDebugMode && const bool.fromEnvironment('LAB_SYNTHETIC_TESTS');
+class LabConsentPolicy {
+  LabConsentPolicy(Object? value) {
+    final json = LabJson.object(value, [
+      'policyVersion',
+      'policyText',
+      'policyTextHash',
+    ]);
+    version = LabJson.text(json['policyVersion'], max: 100);
+    text = LabJson.text(json['policyText'], max: 32 * 1024);
+    textHash = LabJson.text(json['policyTextHash'], max: 64);
+    if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(textHash)) LabJson.invalid();
+  }
+
+  late final String version, text, textHash;
+}
+
+class LabReportCapabilities {
+  LabReportCapabilities(Object? value) {
+    final json = LabJson.object(value, [
+      'policy',
+      'isSynthetic',
+      'legacyPolicyVersion',
+      'canUpload',
+      'canCreateConsent',
+      'canShare',
+    ]);
+    policy = json['policy'] == null ? null : LabConsentPolicy(json['policy']);
+    isSynthetic = _flag(json['isSynthetic']);
+    final legacy = json['legacyPolicyVersion'];
+    legacyPolicyVersion = legacy == null
+        ? null
+        : LabJson.text(legacy, max: 100);
+    final upload = _flag(json['canUpload']);
+    final createConsent = _flag(json['canCreateConsent']);
+    final share = _flag(json['canShare']);
+    if (policy == null && (upload || createConsent || share || isSynthetic) ||
+        !isSynthetic && legacy != null) {
+      LabJson.invalid();
+    }
+    final allowed = !isSynthetic || kDebugMode;
+    canUpload = allowed && upload;
+    canCreateConsent = allowed && createConsent;
+    canShare = allowed && share;
+  }
+
+  static bool _flag(Object? value) => value is bool ? value : LabJson.invalid();
+  late final LabConsentPolicy? policy;
+  late final String? legacyPolicyVersion;
+  late final bool isSynthetic, canUpload, canCreateConsent, canShare;
 }

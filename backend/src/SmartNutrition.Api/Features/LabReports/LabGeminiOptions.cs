@@ -56,8 +56,8 @@ public sealed class LabSyntheticDocumentPolicy(IWebHostEnvironment environment)
 
 // A single route keeps all existing U11 authorization/scan/version/cancellation logic.
 public sealed class LabExtractionRouter(LabExtractionClient local, GeminiLabExtractionClient gemini,
-    Microsoft.Extensions.Options.IOptions<LabGeminiOptions> options) : ILabExtractionClient
+    Microsoft.Extensions.Options.IOptions<LabGeminiOptions> options, LabConsentPolicy policy) : ILabExtractionClient
 {
     public Task<LabExtraction> ExtractAsync(byte[] bytes, LabReportDocument document, CancellationToken token) =>
-        options.Value.Enabled ? gemini.ExtractAsync(bytes, document, token) : local.ExtractAsync(bytes, document, token);
+        policy.IsSynthetic && options.Value.Enabled ? gemini.ExtractAsync(bytes, document, token) : local.ExtractAsync(bytes, document, token);
 }

@@ -21,6 +21,15 @@ class LabReportsApi {
   static const root = '/api/v1/lab-reports';
   static const pageSize = 10;
 
+  Future<LabReportCapabilities> capabilities() => _call(
+    () => session.authorizedRequest(
+      path: '/api/v1/consent-records/policy',
+      profileContext: 'client',
+      maxResponseBytes: 256 * 1024,
+    ),
+    LabReportCapabilities.new,
+  );
+
   Future<({List<LabReportSummaryResponse> items, int totalCount})> list({
     int page = 1,
   }) {
@@ -78,6 +87,7 @@ class LabReportsApi {
     T Function(Object?) parse, {
     int expected = 200,
     bool mutation = false,
+    String? unprocessableMessage,
   }) async {
     final owner = session.user?.id;
     try {
@@ -102,10 +112,12 @@ class LabReportsApi {
             404 => 'Belge veya diyetisyen bağlantısı bulunamadı.',
             409 =>
               'Belge henüz paylaşıma uygun değil veya bağlantı durumu değişti. Durumu yenileyin.',
+            412 =>
+              'Açık onay metni veya sürümü değişti. Durumu yenileyip güncel metni okuyun.',
             413 => 'Belge en fazla 20 MiB olabilir.',
             415 => 'Yalnız PDF, JPEG veya PNG belgeleri kullanılabilir.',
             422 =>
-              'Belge ya da paylaşım koşulları doğrulanamadı. PDF sayfa sınırını, dosyayı ve onay hizmetinin kullanılabilirliğini kontrol edin.',
+              unprocessableMessage ?? 'İşlem sunucu tarafından kabul edilmedi.',
             429 => 'Yükleme kapasitesi dolu. Bir süre sonra yeniden deneyin.',
             _ => 'Belge işlemi tamamlanamadı. Durumu kontrol edin.',
           },
@@ -149,11 +161,6 @@ class LabReportsApi {
   }
 
   Future<LabReportSummaryResponse> upload(ApiDocumentUpload upload) async {
-    if (!LabConsentPolicy.syntheticTestsEnabled) {
-      throw const LabApiException(
-        'Belge yükleme hizmeti henüz gerçek kullanıma açılmadı.',
-      );
-    }
     return _call(
       () => session.authorizedDocumentUpload(upload),
       (v) {
@@ -167,6 +174,8 @@ class LabReportsApi {
       },
       expected: 201,
       mutation: true,
+      unprocessableMessage:
+          'Sunucu belgeyi kabul etmedi. Dosya sınırlarını ve yükleme hizmetinin durumunu kontrol edin.',
     );
   }
 
@@ -227,6 +236,8 @@ class LabReportsApi {
         return r;
       },
       mutation: true,
+      unprocessableMessage:
+          'Belge paylaşım seçimi kaydedilemedi. Paylaşım durumunu yenileyin.',
     );
   }
 
@@ -270,37 +281,32 @@ class LabReportsApi {
     }
   }
 
-  Future<ConsentRecordResponse> consent(String relationship) {
+  Future<ConsentRecordResponse> consent(
+    String relationship,
+    LabConsentPolicy policy,
+  ) {
     LabJson.id(relationship);
-    if (!LabConsentPolicy.syntheticTestsEnabled) {
-      throw const LabApiException(
-        'Yayımlanmış onay metni henüz sunulmuyor. Yeni paylaşım onayı verilemiyor.',
-      );
-    }
     return _call(
-      () => session.authorizedRequest(
-        path: '/api/v1/consent-records',
-        method: 'POST',
-        profileContext: 'client',
-        payload: {
-          'relationshipId': relationship,
-          'consentType': 'lab_report_sharing',
-          'scope': 'relationship',
-          'granted': true,
-          'policyVersion': LabConsentPolicy.syntheticVersion,
-        },
-      ),
+      () => session.authorizedPolicyConsent({
+        'relationshipId': relationship,
+        'consentType': 'lab_report_sharing',
+        'scope': 'relationship',
+        'granted': true,
+        'policyVersion': policy.version,
+      }, policy.textHash),
       (v) {
         final r = ConsentRecordResponse(v);
         if (r.relationshipId != relationship ||
             !r.active ||
-            r.policyVersion != LabConsentPolicy.syntheticVersion) {
+            r.policyVersion != policy.version) {
           LabJson.invalid();
         }
         return r;
       },
       expected: 201,
       mutation: true,
+      unprocessableMessage:
+          'Sunucu bu açık onayı kabul etmedi. Kullanılabilir onay sürümünü kontrol edip durumu yenileyin.',
     );
   }
 
@@ -366,6 +372,9 @@ class LabReportsApi {
       },
       expected: current == null ? 201 : 200,
       mutation: true,
+      unprocessableMessage: granted
+          ? 'Kategori izni açılamadı. Güncel açık onayı ve tahlil paylaşım hizmetinin durumunu kontrol edin.'
+          : 'Kategori izni geri alınamadı. Durumu yenileyip tekrar deneyin.',
     );
   }
 }

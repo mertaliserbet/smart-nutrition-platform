@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:smart_nutrition_mobile/features/auth/auth_session.dart';
 import 'package:smart_nutrition_mobile/features/lab_reports/lab_document_picker.dart';
-import 'package:smart_nutrition_mobile/features/lab_reports/lab_report_models.dart';
 import 'package:smart_nutrition_mobile/features/lab_reports/lab_reports_page.dart';
 import 'package:smart_nutrition_mobile/features/lab_reports/lab_sharing_controller.dart';
 import 'package:smart_nutrition_mobile/features/lab_reports/lab_sharing_sheet.dart';
@@ -181,6 +180,11 @@ void main() {
           LabDocumentSource.pdf,
           LabDocumentSource.gallery,
         ]);
+        await reveal(find.text('Fotoğraf çek'), -200);
+        await tester.tap(find.text('Fotoğraf çek'));
+        await tester.pumpAndSettle();
+        expect(picker.sources.last, LabDocumentSource.camera);
+        await reveal(find.text('Seçilen belgeyi kaldır'), 200);
         expect(api.uploads, 0);
         await tester.tap(find.text('Seçilen belgeyi kaldır'));
         await tester.pumpAndSettle();
@@ -206,33 +210,26 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.consentCreates, 0);
       expect(api.grants, 0);
-      if (LabConsentPolicy.syntheticTestsEnabled) {
-        await tester.scrollUntilVisible(
-          find.text('Test açık onayını kaydet'),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        expect(
-          tester
-              .widget<FilledButton>(
-                find.widgetWithText(FilledButton, 'Test açık onayını kaydet'),
-              )
-              .onPressed,
-          isNull,
-        );
-        await tester.tap(find.byType(CheckboxListTile).first);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Test açık onayını kaydet'));
-        await tester.pumpAndSettle();
-        expect(api.consentCreates, 1);
-        expect(api.grants, 0);
-        expect(api.shareWrites, 0);
-      } else {
-        expect(
-          find.textContaining('Yayımlanmış açık onay metni'),
-          findsOneWidget,
-        );
-      }
+      await tester.scrollUntilVisible(
+        find.text('Açık onay ver'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Açık onay ver'),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.byType(CheckboxListTile).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Açık onay ver'));
+      await tester.pumpAndSettle();
+      expect(api.consentCreates, 1);
+      expect(api.grants, 0);
+      expect(api.shareWrites, 0);
       await tester.pumpWidget(const SizedBox());
     },
   );

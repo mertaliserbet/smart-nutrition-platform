@@ -26,8 +26,9 @@ public sealed class LabAnalysisService(AppDbContext database, LabReportAccess ac
             await tx.CommitAsync(token); return existing;
         }
         policy.Require();
-        if (!options.Value.Enabled && !gemini.Value.Enabled) throw new ResourceOperationException(500);
-        if (gemini.Value.Enabled)
+        var useGemini = policy.IsSynthetic && gemini.Value.Enabled;
+        if (!options.Value.Enabled && !useGemini) throw new ResourceOperationException(500);
+        if (useGemini)
         {
             if (!synthetic.Allows(document) || document.SizeBytes > gemini.Value.MaximumFileBytes || (document.PageCount ?? 1) > gemini.Value.MaximumPages)
                 throw new ResourceOperationException(422);

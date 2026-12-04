@@ -20,7 +20,9 @@ class LabUploadController extends ChangeNotifier {
   LabReportSummaryResponse? uploaded;
   RelationshipResponse? relationship;
   bool loading = false, uploading = false, uncertain = false, ready = false;
-  String? error, message;
+  bool checkingCapabilities = false;
+  LabReportCapabilities? capabilities;
+  String? error, message, relationshipError;
   double progress = 0;
   String labName = '';
   DateTime? collectedDate;
@@ -34,14 +36,12 @@ class LabUploadController extends ChangeNotifier {
       session.isAuthenticated &&
       session.user?.id == owner;
   bool get canEdit =>
-      authorized &&
-      _foreground &&
-      !loading &&
-      !uploading &&
-      !uncertain &&
-      uploaded == null;
+      authorized && _foreground && !uploading && !uncertain && uploaded == null;
   bool get canUpload =>
-      canEdit && document != null && LabConsentPolicy.syntheticTestsEnabled;
+      canEdit &&
+      document != null &&
+      capabilities?.canUpload == true &&
+      !checkingCapabilities;
   bool _current(int r) => !_disposed && authorized && r == _revision;
   void _emit() {
     if (!_disposed) notifyListeners();
@@ -55,6 +55,7 @@ class LabUploadController extends ChangeNotifier {
       document = null;
       uploaded = null;
       relationship = null;
+      capabilities = null;
       labName = '';
       collectedDate = null;
       ready = false;
@@ -65,7 +66,28 @@ class LabUploadController extends ChangeNotifier {
 
   void setForeground(bool value) {
     _foreground = value;
+    if (!value) capabilities = null;
     _emit();
+  }
+
+  Future<void> loadCapabilities() async {
+    if (!authorized || !_foreground || checkingCapabilities || uploading) {
+      return;
+    }
+    checkingCapabilities = true;
+    capabilities = null;
+    _emit();
+    try {
+      final current = await api.capabilities();
+      if (authorized && _foreground) capabilities = current;
+    } on LabApiException {
+      // Keep upload disabled when the server is old or unavailable.
+    } finally {
+      if (authorized) {
+        checkingCapabilities = false;
+        _emit();
+      }
+    }
   }
 
   void select(LabSelectedDocument? value) {
@@ -86,25 +108,25 @@ class LabUploadController extends ChangeNotifier {
 
   Future<void> loadRelationship() async {
     if (!authorized || !_foreground || loading || uploading) return;
-    final revision = ++_revision;
     loading = true;
     ready = false;
-    error = null;
+    relationship = null;
+    relationshipError = null;
     _emit();
     try {
       final active = await dietitians.relationships(status: 'active');
-      if (_current(revision)) {
+      if (authorized) {
         relationship = active.items.firstOrNull;
         ready = true;
       }
     } catch (e) {
-      if (_current(revision)) {
-        error = e is DietitianApiException
+      if (authorized) {
+        relationshipError = e is DietitianApiException
             ? e.message
             : 'Diyetisyen bağlantısı okunamadı.';
       }
     } finally {
-      if (_current(revision)) {
+      if (authorized) {
         loading = false;
         _emit();
       }
@@ -140,6 +162,15 @@ class LabUploadController extends ChangeNotifier {
       },
     );
     try {
+      final fresh = await api.capabilities();
+      if (!_current(revision) || !_foreground) return;
+      final previous = capabilities;
+      capabilities = fresh;
+      if (!fresh.canUpload || previous?.isSynthetic != fresh.isSynthetic) {
+        throw const LabApiException(
+          'Yükleme hizmetinin durumu değişti. Ekrandaki bilgileri kontrol edin.',
+        );
+      }
       final result = await api.upload(_upload!);
       if (_current(revision)) {
         uploaded = result;

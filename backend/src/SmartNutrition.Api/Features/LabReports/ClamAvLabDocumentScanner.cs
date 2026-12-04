@@ -19,13 +19,38 @@ public sealed class LabDocumentScannerOptions
 // public scanning API, provider response text or health content are logged.
 public sealed class ClamAvLabDocumentScanner(IOptions<LabDocumentScannerOptions> options) : ILabDocumentScanner
 {
+    private static IPAddress? Address(LabDocumentScannerOptions settings) =>
+        settings.Enabled && settings.Port is >= 1 and <= 65535 && settings.TimeoutSeconds is >= 1 and <= 8 &&
+        IPAddress.TryParse(settings.Address, out var address) && IPAddress.IsLoopback(address) ? address : null;
+
+    public async Task<bool> IsReadyAsync(CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        var settings = options.Value;
+        var address = Address(settings);
+        if (address is null) return false;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(Math.Min(settings.TimeoutSeconds, 2)));
+        try
+        {
+            using var client = new TcpClient(address.AddressFamily);
+            await client.ConnectAsync(address, settings.Port, timeout.Token);
+            await using var socket = client.GetStream();
+            await socket.WriteAsync("zPING\0"u8.ToArray(), timeout.Token);
+            var reply = new byte[5];
+            await socket.ReadExactlyAsync(reply, timeout.Token);
+            return reply.AsSpan().SequenceEqual("PONG\0"u8);
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested) { return false; }
+        catch (Exception ex) when (ex is SocketException or IOException) { return false; }
+    }
+
     public async Task<LabDocumentScanResult> ScanAsync(Stream content, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var settings = options.Value;
-        if (!settings.Enabled || !IPAddress.TryParse(settings.Address, out var address) || !IPAddress.IsLoopback(address) ||
-            settings.Port is < 1 or > 65535 || settings.TimeoutSeconds is < 1 or > 8 || !content.CanRead)
-            return LabDocumentScanResult.Unavailable;
+        var address = Address(settings);
+        if (address is null || !content.CanRead) return LabDocumentScanResult.Unavailable;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
         try

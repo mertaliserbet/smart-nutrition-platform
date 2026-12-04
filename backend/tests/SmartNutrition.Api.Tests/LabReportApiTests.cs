@@ -32,6 +32,65 @@ public sealed partial class LabReportApiTests
     private sealed record Pair(User Owner, ClientProfile Client, User Expert, DietitianProfile Dietitian, DietitianClientRelationship Relationship);
 
     [PostgresFact]
+    public async Task PolicyRequiresClientIdentityAndRealConsentPinsThePublishedText()
+    {
+        const string version = "integration-policy-v3";
+        const string text = "Synthetic integration fixture. This is not a legal consent text.";
+        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
+        var scanner = new TestScanner(); var storage = new FailingDeleteStorage();
+        await using var f = await Host(scanner, services =>
+        {
+            services.PostConfigure<LabReportOptions>(options =>
+            {
+                options.RealDataEnabled = true;
+                options.PolicyVersion = version;
+                options.PolicyText = text;
+                options.PolicyTextHash = hash;
+            });
+            services.RemoveAll<ILabDocumentStorage>(); services.AddSingleton<ILabDocumentStorage>(storage);
+        }, enabled: false);
+        var pair = await Seed(f);
+        using var owner = Bearer(f, pair.Owner, "client");
+        using var expert = Bearer(f, pair.Expert, "dietitian");
+        using var anonymous = f.Client(false);
+        const string endpoint = "/api/v1/consent-records/policy";
+        using var denied = await expert.GetAsync(endpoint); await Status(denied, 403);
+        using var unauthenticated = await anonymous.GetAsync(endpoint); await Status(unauthenticated, 401);
+        using var badQuery = await owner.GetAsync(endpoint + "?version=fake"); await Status(badQuery, 400);
+        using var closed = await owner.GetAsync(endpoint); await Status(closed, 200);
+        var unavailable = (await closed.Content.ReadFromJsonAsync<LabReportCapabilitiesResponse>())!;
+        Assert.Equal(new LabConsentPolicyResponse(version, text, hash), unavailable.Policy);
+        Assert.False(unavailable.IsSynthetic); Assert.False(unavailable.CanUpload); Assert.False(unavailable.CanCreateConsent); Assert.False(unavailable.CanShare);
+
+        var input = new { relationshipId = pair.Relationship.Id, consentType = "lab_report_sharing", scope = "relationship", granted = true, policyVersion = version };
+        async Task Post(string? tag, int status, string? selectedVersion = null)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/consent-records")
+            { Content = JsonContent.Create(input with { policyVersion = selectedVersion ?? version }) };
+            if (tag is not null) request.Headers.TryAddWithoutValidation("If-Match", tag);
+            using var response = await owner.SendAsync(request); await Status(response, status);
+        }
+        await Post($"\"{hash}\"", 422);
+        storage.ReadyForRealData = true;
+        await Post($"\"{hash}\"", 422);
+        scanner.Ready = true;
+        using var opened = await owner.GetAsync(endpoint); await Status(opened, 200);
+        var available = (await opened.Content.ReadFromJsonAsync<LabReportCapabilitiesResponse>())!;
+        Assert.True(available.CanUpload && available.CanCreateConsent && available.CanShare);
+        await Post(null, 412);
+        await Post("*", 412);
+        await Post($"W/\"{hash}\"", 412);
+        await Post($"\"{hash}\", \"{hash}\"", 412);
+        await Post($"\"{new string('f', 64)}\"", 412);
+        await Post($"\"{hash}\"", 412, "integration-policy-old");
+        await using var database = f.Database(); Assert.Empty(await database.ConsentRecords.ToListAsync());
+        await Post($"\"{hash}\"", 201);
+        var record = await database.ConsentRecords.SingleAsync();
+        Assert.Equal(hash, record.PolicyTextHash); Assert.Equal(version, record.PolicyVersion);
+        Assert.Empty(await database.DataSharingPermissions.ToListAsync());
+    }
+
+    [PostgresFact]
     public async Task UploadCreatesOnlyQuarantinedVersionOneAndMetadataHasExactApprovedFields()
     {
         await using var f = await Host(); var pair = await Seed(f); using var owner = Bearer(f, pair.Owner, "client");
@@ -414,6 +473,8 @@ public sealed partial class LabReportApiTests
     }
     private sealed class TestScanner : ILabDocumentScanner
     {
+        internal bool Ready;
+        public Task<bool> IsReadyAsync(CancellationToken token) => Task.FromResult(Ready);
         internal LabDocumentScanResult Outcome = LabDocumentScanResult.Clean;
         internal bool Pause, Throw;
         internal TaskCompletionSource Entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -423,6 +484,8 @@ public sealed partial class LabReportApiTests
     }
     private sealed class FailingDeleteStorage : ILabDocumentStorage
     {
+        internal bool ReadyForRealData;
+        public Task<bool> IsReadyForRealDataAsync(CancellationToken token) => Task.FromResult(ReadyForRealData);
         internal ILabDocumentStorage Inner = null!; internal bool Fail;
         public Task<string> StoreAsync(byte[] bytes, CancellationToken token) => Inner.StoreAsync(bytes, token);
         public Task<Stream> OpenAsync(string key, CancellationToken token) => Inner.OpenAsync(key, token);

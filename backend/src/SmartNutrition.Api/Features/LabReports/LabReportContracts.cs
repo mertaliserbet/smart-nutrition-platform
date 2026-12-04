@@ -45,31 +45,71 @@ public sealed class CreateConsentRecordRequest
 public sealed class LabReportOptions
 {
     public bool SyntheticDevelopmentEnabled { get; set; }
+    public bool RealDataEnabled { get; set; }
     public string LocalStoragePath { get; set; } = "";
+    public string PolicyVersion { get; set; } = "";
+    public string PolicyText { get; set; } = "";
+    public string PolicyTextHash { get; set; } = "";
 }
 
-// There is no published legal policy in this repository. This fixture can only be used
-// in an explicitly enabled Development host with synthetic data. Production has no policy.
+public sealed record LabConsentPolicyResponse(string PolicyVersion, string PolicyText, string PolicyTextHash)
+{
+    public override string ToString() => nameof(LabConsentPolicyResponse);
+}
+
+public sealed record LabReportCapabilitiesResponse(LabConsentPolicyResponse? Policy, bool IsSynthetic,
+    string? LegacyPolicyVersion, bool CanUpload, bool CanCreateConsent, bool CanShare);
+
 public sealed class LabConsentPolicy(IWebHostEnvironment environment, Microsoft.Extensions.Options.IOptions<LabReportOptions> options)
 {
     internal const string LegacySyntheticVersion = "synthetic-development-v1";
     internal const string LegacySyntheticText = "SYNTHETIC TEST FIXTURE ONLY. Relationship-scoped lab report sharing; no real person or legal consent.";
     internal const string SyntheticVersion = "synthetic-development-v2";
     internal const string SyntheticText = "SYNTHETIC TEST FIXTURE ONLY. Relationship-scoped lab report sharing and permission for this relationship's dietitian to create and review manual lab reports for the client; no real person or legal consent.";
-    public bool Available => environment.IsDevelopment() && options.Value.SyntheticDevelopmentEnabled;
-    internal string Version => Available ? SyntheticVersion : "";
-    internal string Hash => Available ? TextHash(SyntheticText) : "";
-    internal string LegacyHash => Available ? TextHash(LegacySyntheticText) : "";
+    private static readonly LabConsentPolicyResponse Synthetic = new(SyntheticVersion, SyntheticText, TextHash(SyntheticText));
+    internal LabConsentPolicyResponse? Current { get; } = Select(environment, options.Value);
+    public bool Available => Current is not null;
+    internal bool IsSynthetic => ReferenceEquals(Current, Synthetic);
+    internal string Version => Current?.PolicyVersion ?? "";
+    internal string Hash => Current?.PolicyTextHash ?? "";
+    internal string LegacyHash => IsSynthetic ? TextHash(LegacySyntheticText) : "";
     private static string TextHash(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
     internal void Require() { if (!Available) throw new ResourceOperationException(422); }
-    internal string HashFor(string version) => Available && version == SyntheticVersion ? Hash
-        : Available && version == LegacySyntheticVersion ? LegacyHash : throw new ResourceOperationException(422);
-    internal void Validate(CreateConsentRecordRequest request)
+
+    private static LabConsentPolicyResponse? Select(IWebHostEnvironment environment, LabReportOptions settings)
+    {
+        if (!settings.RealDataEnabled)
+            return environment.IsDevelopment() && settings.SyntheticDevelopmentEnabled ? Synthetic : null;
+
+        var version = settings.PolicyVersion;
+        var text = settings.PolicyText;
+        if (settings.SyntheticDevelopmentEnabled || string.IsNullOrWhiteSpace(version) || version.Length > 100 ||
+            version != version.Trim() || version.Any(char.IsControl) || version.StartsWith("synthetic-", StringComparison.OrdinalIgnoreCase) ||
+            string.IsNullOrWhiteSpace(text) || text.Contains('\0') || Encoding.UTF8.GetByteCount(text) > 32 * 1024)
+            return null;
+
+        var hash = TextHash(text);
+        if (!string.Equals(hash, settings.PolicyTextHash, StringComparison.OrdinalIgnoreCase) ||
+            hash == Synthetic.PolicyTextHash || hash == TextHash(LegacySyntheticText)) return null;
+        return new(version, text, hash);
+    }
+
+    internal string Validate(CreateConsentRecordRequest request, Microsoft.Extensions.Primitives.StringValues ifMatch)
     {
         Require();
         if (request.RelationshipId == Guid.Empty || request.ConsentType != "lab_report_sharing" || request.Scope != "relationship" ||
             !request.Granted || request.PolicyVersion is null) throw new ResourceOperationException(422);
-        _ = HashFor(request.PolicyVersion);
+        // Preserve older synthetic test clients. Every configured real policy requires
+        // the strong validator shown with its text. Wildcards and lists are invalid.
+        if (IsSynthetic && ifMatch.Count == 0)
+        {
+            if (request.PolicyVersion == LegacySyntheticVersion) return LegacyHash;
+            if (request.PolicyVersion == Version) return Hash;
+            throw new ResourceOperationException(422);
+        }
+        if (request.PolicyVersion != Version || ifMatch.Count != 1 || ifMatch[0] != $"\"{Hash}\"")
+            throw new ResourceOperationException(412);
+        return Hash;
     }
 }
 

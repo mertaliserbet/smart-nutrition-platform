@@ -11,6 +11,7 @@ internal static class ApiErrors
             403 => ("forbidden", "Access is not permitted."),
             404 => ("not_found", "The resource was not found."),
             409 => ("conflict", "The request conflicts with the current state."),
+            412 => ("precondition_failed", "The request no longer matches the current state."),
             413 => ("payload_too_large", "The payload is too large."),
             415 => ("unsupported_media_type", "The media type is not supported."),
             422 => ("validation_failed", "The request could not be validated."),

@@ -38,9 +38,11 @@ public sealed class LabReportAccess(AppDbContext database, RelationshipAccessSer
     internal IQueryable<ConsentRecord> ValidConsents(Guid relationshipId, Guid userId, bool manualCreation = false)
     {
         var version = policy.Version; var hash = policy.Hash; var legacyHash = policy.LegacyHash;
-        return database.ConsentRecords.Where(x => policy.Available && x.RelationshipId == relationshipId && x.UserId == userId &&
+        var allowLegacy = policy.IsSynthetic && !manualCreation;
+        var available = policy.Available;
+        return database.ConsentRecords.Where(x => available && x.RelationshipId == relationshipId && x.UserId == userId &&
             x.ConsentType == "lab_report_sharing" && x.Scope == "relationship" && x.Granted && x.WithdrawnAt == null &&
-            (x.PolicyVersion == version && x.PolicyTextHash == hash || !manualCreation && x.PolicyVersion == LabConsentPolicy.LegacySyntheticVersion && x.PolicyTextHash == legacyHash));
+            (x.PolicyVersion == version && x.PolicyTextHash == hash || allowLegacy && x.PolicyVersion == LabConsentPolicy.LegacySyntheticVersion && x.PolicyTextHash == legacyHash));
     }
     internal async Task ValidateConsent(Guid id, Guid relationship, Guid user, CancellationToken token, bool current = true)
     {

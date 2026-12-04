@@ -4,7 +4,6 @@ import '../../core/theme/app_tokens.dart';
 import '../auth/auth_session.dart';
 import '../dietitians/dietitian_api.dart';
 import 'lab_document_picker.dart';
-import 'lab_report_models.dart';
 import 'lab_reports_api.dart';
 import 'lab_sharing_sheet.dart';
 import 'lab_upload_controller.dart';
@@ -67,6 +66,7 @@ class _LabReportsPageState extends State<LabReportsPage>
           );
       _controller!.addListener(_changed);
       unawaited(_controller!.loadRelationship());
+      unawaited(_controller!.loadCapabilities());
     }
   }
 
@@ -93,6 +93,7 @@ class _LabReportsPageState extends State<LabReportsPage>
     _controller?.setForeground(_foreground);
     if (_foreground && _controller?.uploading != true) {
       unawaited(_controller?.loadRelationship());
+      unawaited(_controller?.loadCapabilities());
     }
   }
 
@@ -223,22 +224,29 @@ class _LabReportsPageState extends State<LabReportsPage>
                     child: ListView(
                       padding: const EdgeInsets.all(16),
                       children: [
-                        const Text(
-                          'Tahlil belgenizi yükleyebilirsiniz. Yükleme paylaşım izni vermez. Belgeyi kiminle paylaşacağınıza ayrıca karar verirsiniz.',
-                        ),
-                        const Text(
-                          'Bu ekranda tahlil sonuçları veya klinik değerlendirme gösterilmez.',
-                        ),
-                        if (LabConsentPolicy.syntheticTestsEnabled)
+                        if (c.capabilities?.isSynthetic == true)
                           const Text(
-                            'YALNIZ SENTETİK TEST — gerçek sağlık verisi kullanmayın.',
+                            'YALNIZ SENTETİK TEST — gerçek sağlık verisi kullanmayın. Belge yüklemek paylaşımı açmaz.',
+                          )
+                        else if (c.capabilities?.canUpload == true)
+                          const Text('Belge yüklemek paylaşımı açmaz.')
+                        else if (c.checkingCapabilities)
+                          const Text('Yükleme hizmeti kontrol ediliyor…')
+                        else ...[
+                          const Text(
+                            'Belge yükleme şu anda kullanılamıyor. Seçtiğiniz belgeyi bu ekranda önizleyebilirsiniz.',
                           ),
+                          TextButton(
+                            onPressed: c.loadCapabilities,
+                            child: const Text('Yükleme durumunu yenile'),
+                          ),
+                        ],
                         const SizedBox(height: 16),
                         Text(
                           !c.ready
                               ? 'Diyetisyen bağlantısı henüz doğrulanmadı.'
                               : c.relationship == null
-                              ? 'Aktif diyetisyen bağlantısı bulunmuyor. Belgenizi kendiniz için yükleyebilirsiniz; diyetisyenle paylaşım açılamaz.'
+                              ? 'Aktif diyetisyen bağlantısı bulunmuyor. Paylaşım için aktif bir bağlantı gerekir.'
                               : 'Aktif diyetisyen bağlantınız var. Tahlil izni ve açık onay diğer paylaşım kategorilerinden bağımsızdır.',
                         ),
                         OutlinedButton.icon(
@@ -252,10 +260,13 @@ class _LabReportsPageState extends State<LabReportsPage>
                           label: const Text('Paylaşım izni ve açık onay'),
                         ),
                         if (c.loading)
-                          const LinearProgressIndicator(
-                            semanticsLabel:
-                                'Diyetisyen bağlantısı kontrol ediliyor',
+                          LinearProgressIndicator(
+                            semanticsLabel: c.ready
+                                ? 'Belgenin güvenlik durumu kontrol ediliyor'
+                                : 'Diyetisyen bağlantısı kontrol ediliyor',
                           ),
+                        if (c.relationshipError != null)
+                          Text(c.relationshipError!),
                         Wrap(
                           spacing: 8,
                           children: [
@@ -285,10 +296,6 @@ class _LabReportsPageState extends State<LabReportsPage>
                         const Text(
                           'PDF, JPEG veya PNG · En fazla 20 MiB · PDF en fazla 20 sayfa · Görüntü en fazla 40 MP',
                         ),
-                        if (!LabConsentPolicy.syntheticTestsEnabled)
-                          const Text(
-                            'Belge yükleme hizmeti henüz gerçek kullanıma açılmadı. Belgeyi cihazınızda seçip önizleyebilirsiniz. Mevcut paylaşım izninizi ve onayınızı geri çekebilirsiniz.',
-                          ),
                         if (_selecting || _rendering)
                           const LinearProgressIndicator(
                             semanticsLabel: 'Belge önizlemesi hazırlanıyor',

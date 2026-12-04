@@ -16,6 +16,28 @@ const labPermissionId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 const labExpertId = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
 const labProfileId = '22222222-2222-4222-8222-222222222222';
 const labInstant = '2026-11-30T12:00:00Z';
+const labPolicyVersion = 'test-policy-v2';
+const legacyLabPolicyVersion = 'test-policy-v1';
+const labPolicyHash =
+    '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+
+Map<String, Object?> labCapabilities({
+  bool enabled = true,
+  bool synthetic = false,
+}) => {
+  'policy': enabled
+      ? {
+          'policyVersion': labPolicyVersion,
+          'policyText': 'Yalnız otomatik test için örnek metin.',
+          'policyTextHash': labPolicyHash,
+        }
+      : null,
+  'isSynthetic': synthetic,
+  'legacyPolicyVersion': synthetic ? legacyLabPolicyVersion : null,
+  'canUpload': enabled,
+  'canCreateConsent': enabled,
+  'canShare': enabled,
+};
 Map<String, Object?> labSummary({
   String status = 'quarantined',
   String mime = 'application/pdf',
@@ -47,7 +69,7 @@ Map<String, Object?> labConsent({bool withdrawn = false}) => {
   'consentType': 'lab_report_sharing',
   'scope': 'relationship',
   'granted': true,
-  'policyVersion': LabConsentPolicy.syntheticVersion,
+  'policyVersion': labPolicyVersion,
   'recordedAt': labInstant,
   'withdrawnAt': withdrawn ? '2026-11-30T12:01:00Z' : null,
 };
@@ -116,6 +138,11 @@ class LabDietitianFake extends DietitianApi {
 class LabTestApi extends LabReportsApi {
   LabTestApi(super.session, this.dietitians);
   final LabDietitianFake dietitians;
+  LabReportCapabilities capabilityResponse = LabReportCapabilities(
+    labCapabilities(),
+  );
+  @override
+  Future<LabReportCapabilities> capabilities() async => capabilityResponse;
   int uploads = 0,
       reads = 0,
       grants = 0,
@@ -128,7 +155,9 @@ class LabTestApi extends LabReportsApi {
   List<ConsentRecordResponse> records = [];
   LabReportShareResponse sharingState = LabReportShareResponse(labShare());
   LabApiException? failure;
-  bool consentReadFails = false;
+  bool consentReadFails = false,
+      reportReadFails = false,
+      shareReadFails = false;
   Future<LabReportSummaryResponse>? pendingUpload;
   @override
   Future<LabReportSummaryResponse> upload(ApiDocumentUpload upload) async {
@@ -145,6 +174,7 @@ class LabTestApi extends LabReportsApi {
   @override
   Future<LabReportSummaryResponse> get(String id) async {
     reads++;
+    if (reportReadFails) throw const LabApiException('Belge okunamadı.');
     return current;
   }
 
@@ -152,7 +182,13 @@ class LabTestApi extends LabReportsApi {
   Future<LabReportShareResponse> sharing(
     String report,
     String relationship,
-  ) async => sharingState;
+  ) async {
+    if (shareReadFails) {
+      throw const LabApiException('Belge paylaşımı okunamadı.');
+    }
+    return sharingState;
+  }
+
   @override
   Future<List<ConsentRecordResponse>> consents(String relationship) async {
     consentReads++;
@@ -161,7 +197,10 @@ class LabTestApi extends LabReportsApi {
   }
 
   @override
-  Future<ConsentRecordResponse> consent(String relationship) async {
+  Future<ConsentRecordResponse> consent(
+    String relationship,
+    LabConsentPolicy policy,
+  ) async {
     consentCreates++;
     if (failure != null) throw failure!;
     final c = ConsentRecordResponse(labConsent());

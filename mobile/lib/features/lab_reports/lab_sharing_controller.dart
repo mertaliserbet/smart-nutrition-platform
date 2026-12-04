@@ -22,11 +22,16 @@ class LabSharingController extends ChangeNotifier {
   final String? owner;
   bool busy = false,
       ready = false,
+      relationshipVerified = false,
+      shareReady = false,
       activeRelationship = false,
       policyReviewed = false,
       documentReviewed = false;
   bool _disposed = false, _expired = false, _foreground = true;
   String? error, message, _pendingAction, _pendingConsent;
+  String? relationshipError, documentError;
+  LabReportCapabilities? capabilities;
+  String? capabilityError;
   bool? _pendingGranted;
   int _revision = 0;
   DataSharingPermission? permission;
@@ -51,12 +56,13 @@ class LabSharingController extends ChangeNotifier {
 
   ConsentRecordResponse? get manualConsent => consents
       .where(
-        (c) => c.active && c.policyVersion == LabConsentPolicy.syntheticVersion,
+        (c) => c.active && c.policyVersion == capabilities?.policy?.version,
       )
       .firstOrNull;
 
   String get accessLabel {
     if (!ready) return 'Erişim durumu doğrulanmadı.';
+    if (!relationshipVerified) return 'Diyetisyen bağlantısı doğrulanamadı.';
     if (!activeRelationship) {
       return 'Diyetisyen erişimi kapalı: ilişki aktif değil.';
     }
@@ -66,8 +72,14 @@ class LabSharingController extends ChangeNotifier {
     if (!consents.any((c) => c.active && c.id == permission?.consentRecordId)) {
       return 'Diyetisyen erişimi kapalı: kategoriye bağlı açık onay yok veya geri çekilmiş.';
     }
+    if (reportId != null && !shareReady) {
+      return 'Bu belgenin paylaşım durumu doğrulanamadı.';
+    }
     if (reportId != null && share?.granted != true) {
       return 'Bu belgenin paylaşım seçimi kapalı.';
+    }
+    if (reportId != null && report?.document == null) {
+      return 'Belgenin güvenlik durumu doğrulanamadı.';
     }
     if (reportId != null &&
         report?.document != null &&
@@ -80,27 +92,28 @@ class LabSharingController extends ChangeNotifier {
   bool get canCreateConsent =>
       available &&
       activeRelationship &&
-      LabConsentPolicy.syntheticTestsEnabled &&
+      capabilities?.canCreateConsent == true &&
       policyReviewed &&
       manualConsent == null;
   bool get canGrantPermission =>
       available &&
       activeRelationship &&
-      LabConsentPolicy.syntheticTestsEnabled &&
+      capabilities?.canShare == true &&
       manualConsent != null &&
       (permission?.isGranted != true ||
           permission?.consentRecordId != manualConsent?.id);
-  bool get canShare =>
+  bool get canReviewDocument =>
       available &&
-      LabConsentPolicy.syntheticTestsEnabled &&
+      capabilities?.canShare == true &&
       activeRelationship &&
+      shareReady &&
       permission?.isGranted == true &&
-      (consent?.policyVersion == LabConsentPolicy.syntheticVersion ||
-          consent?.policyVersion == LabConsentPolicy.legacySyntheticVersion) &&
+      consent != null &&
+      (consent!.policyVersion == capabilities?.policy?.version ||
+          consent!.policyVersion == capabilities?.legacyPolicyVersion) &&
       consent?.id == permission?.consentRecordId &&
-      report != null &&
-      (report!.document == null || report!.document!.status == 'clean') &&
-      documentReviewed;
+      report?.document?.status == 'clean';
+  bool get canShare => canReviewDocument && documentReviewed;
   bool _current(int rev) => !_disposed && authorized && rev == _revision;
   void _emit() {
     if (!_disposed) notifyListeners();
@@ -115,6 +128,8 @@ class LabSharingController extends ChangeNotifier {
       consents = [];
       share = null;
       report = null;
+      capabilities = null;
+      capabilityError = null;
       policyReviewed = false;
       documentReviewed = false;
       error = 'Oturum değişti. Bilgileri yeniden açın.';
@@ -140,7 +155,7 @@ class LabSharingController extends ChangeNotifier {
   }
 
   void reviewDocument(bool value) {
-    if (available) {
+    if (canReviewDocument) {
       documentReviewed = value;
       _emit();
     }
@@ -163,14 +178,35 @@ class LabSharingController extends ChangeNotifier {
     final revision = ++_revision;
     busy = true;
     ready = false;
+    relationshipVerified = false;
+    shareReady = false;
+    activeRelationship = false;
+    permission = null;
+    consents = [];
+    share = null;
+    report = null;
     policyReviewed = false;
     documentReviewed = false;
     error = null;
+    relationshipError = null;
+    documentError = null;
+    capabilities = null;
+    capabilityError = null;
     _emit();
     try {
-      final active = await dietitians.relationships(status: 'active');
-      if (!_current(revision) || !_foreground) return;
-      activeRelationship = active.items.any((r) => r.id == relationship.id);
+      try {
+        final active = await dietitians.relationships(status: 'active');
+        if (!_current(revision) || !_foreground) return;
+        relationshipVerified = true;
+        activeRelationship =
+            active.totalCount == 1 &&
+            active.items.length == 1 &&
+            active.items.single.id == relationship.id;
+      } catch (_) {
+        if (!_current(revision) || !_foreground) return;
+        relationshipError =
+            'Aktif bağlantı doğrulanamadı. Yeni paylaşım açmak için durumu yenileyin.';
+      }
       final permissions = await dietitians.permissions(relationship.id);
       if (!_current(revision) || !_foreground) return;
       permission = permissions
@@ -179,15 +215,36 @@ class LabSharingController extends ChangeNotifier {
       final records = await api.consents(relationship.id);
       if (!_current(revision) || !_foreground) return;
       consents = records;
-      if (reportId != null) {
-        final document = await api.get(reportId!);
-        if (!_current(revision) || !_foreground) return;
-        report = document;
-        final sharing = await api.sharing(reportId!, relationship.id);
-        if (!_current(revision) || !_foreground) return;
-        share = sharing;
-      }
       ready = true;
+      try {
+        final result = await api.capabilities();
+        if (!_current(revision) || !_foreground) return;
+        capabilities = result;
+      } catch (_) {
+        if (!_current(revision) || !_foreground) return;
+        capabilityError =
+            'Güncel açık onay ve tahlil hizmeti durumu alınamadı. Yenileyin.';
+      }
+      if (reportId != null) {
+        try {
+          final sharing = await api.sharing(reportId!, relationship.id);
+          if (!_current(revision) || !_foreground) return;
+          share = sharing;
+          shareReady = true;
+          final document = await api.get(reportId!);
+          if (!_current(revision) || !_foreground) return;
+          report = document;
+        } catch (e) {
+          if (!_current(revision) || !_foreground) return;
+          documentError = shareReady
+              ? 'Belgenin güvenlik durumu doğrulanamadı. Mevcut paylaşımı kapatabilirsiniz.'
+              : _message(e);
+        }
+      }
+      if (_pendingAction == 'share' && !shareReady ||
+          _pendingAction == 'consent' && capabilities == null) {
+        return;
+      }
       final resolved = switch (_pendingAction) {
         'consent' => manualConsent != null,
         'permission' => permission?.isGranted == _pendingGranted,
@@ -259,6 +316,7 @@ class LabSharingController extends ChangeNotifier {
 
   Future<void> createConsent() async {
     if (!canCreateConsent) return;
+    final reviewedPolicy = capabilities!.policy!;
     await _mutate(
       'consent',
       (r) async {
@@ -270,7 +328,7 @@ class LabSharingController extends ChangeNotifier {
         if (!_current(r) || !_foreground) return;
         consents = fresh;
         if (manualConsent != null) return;
-        final created = await api.consent(relationship.id);
+        final created = await api.consent(relationship.id, reviewedPolicy);
         if (_current(r)) consents = [created, ...consents];
       },
       'Açık onay kaydedildi. Kategori ve belge paylaşımı ayrıca seçilir.',
@@ -345,7 +403,12 @@ class LabSharingController extends ChangeNotifier {
   }
 
   Future<void> setDocumentSharing(bool value) async {
-    if (!available || reportId == null || value && !canShare) return;
+    if (!available ||
+        reportId == null ||
+        !shareReady ||
+        (value ? !canShare : share?.granted != true)) {
+      return;
+    }
     await _mutate(
       'share',
       (r) async {
