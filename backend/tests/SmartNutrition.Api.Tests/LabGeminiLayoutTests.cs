@@ -46,6 +46,8 @@ public sealed class LabGeminiLayoutTests
         {
             var id = entry.GetProperty("id").GetString()!; var (bytes, document) = Load(id);
             var inspection = LabDocumentInspector.Inspect(bytes);
+            // The 533x295 phone photo is the low-resolution case the upload quality gate now rejects.
+            if (id == "holdout-01-phone-photo-jpeg") { Assert.Equal(new LabDocumentInspection(422, Code: LabImageQuality.Code), inspection); continue; }
             Assert.Equal(200, inspection.Status); Assert.Equal(document.MediaType, inspection.MediaType); Assert.Equal(document.PageCount, inspection.PageCount);
             Assert.True(policy.Allows(document), id); Assert.False(production.Allows(document), id);
             // Same bytes but one altered byte never pass the gate.
@@ -127,5 +129,42 @@ public sealed class LabGeminiLayoutTests
     {
         var error = Assert.Throws<LabExtractionException>(() => Parse("dev-05-non-lab-menu", new JsonObject { ["rows"] = new JsonArray() }));
         Assert.Equal("unsupported_document_layout", error.Code);
+    }
+
+    [Fact]
+    public async Task PhotosAreReadTwiceAndOnlyRowsTheReadsDisagreeOnAreFlagged()
+    {
+        var (bytes, document) = Load("dev-02-screenshot-png");
+        var second = Perfect("dev-02-screenshot-png"); var rows = second["rows"]!.AsArray();
+        rows[1]!["rawValue"] = "3.1"; // separator only: same number, not a disagreement
+        rows[6]!["rawValue"] = "38,6"; // a misread digit
+        var calls = 0;
+        var handler = new Reply((_, _) => Task.FromResult(Ok(Envelope(Interlocked.Increment(ref calls) == 1 ? Perfect("dev-02-screenshot-png") : second))));
+        var result = (await Client(handler).ExtractAsync(bytes, document, default)).Results;
+        Assert.Equal(2, calls);
+        Assert.Contains("second_read_mismatch", Warnings(result[6]));
+        Assert.All(result.Where(row => row.Position != 6), row => Assert.DoesNotContain("second_read_mismatch", Warnings(row)));
+        Assert.All(result, row => Assert.DoesNotContain("second_read_unavailable", Warnings(row)));
+
+        // A PDF with a text layer is cross-checked against it instead and read once.
+        var (text, textDocument) = Load("dev-01-text-borderless-reordered"); calls = 0;
+        handler = new Reply((_, _) => { Interlocked.Increment(ref calls); return Task.FromResult(Ok(Envelope(Perfect("dev-01-text-borderless-reordered")))); });
+        await Client(handler).ExtractAsync(text, textDocument, default);
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public void AMissingOrLongerSecondReadIsShownToTheReviewer()
+    {
+        var (_, document) = Load("dev-02-screenshot-png"); var first = Perfect("dev-02-screenshot-png").ToJsonString();
+        var unavailable = LabGeminiOutput.Parse(first, document, "test-model", null, doubleRead: true, secondText: null).Results;
+        Assert.All(unavailable, row => Assert.Contains("second_read_unavailable", Warnings(row)));
+        Assert.All(unavailable, row => Assert.DoesNotContain("second_read_mismatch", Warnings(row)));
+
+        var longer = Perfect("dev-02-screenshot-png"); var extra = longer["rows"]![0]!.DeepClone(); extra["testName"] = "Fictional extra";
+        longer["rows"]!.AsArray().Add(extra);
+        var flagged = LabGeminiOutput.Parse(first, document, "test-model", null, doubleRead: true, secondText: longer.ToJsonString()).Results;
+        Assert.All(flagged, row => Assert.Contains("second_read_extra_rows", Warnings(row)));
+        Assert.All(flagged, row => Assert.DoesNotContain("second_read_mismatch", Warnings(row)));
     }
 }

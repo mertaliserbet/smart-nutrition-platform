@@ -45,7 +45,10 @@ internal static class LabGeminiOutput
     // pageText holds the compacted PDF text layer per page (null: no usable text
     // layer, e.g. image or scanned page). It can only add review warnings; it never
     // marks a row verified or removes the unverified-extraction warnings.
-    internal static LabExtraction Parse(string text, LabReportDocument document, string model, IReadOnlyList<string?>? pageText = null)
+    // doubleRead: secondText is an independent second read of the same document (null if
+    // that call failed). Like pageText it only adds warnings, never removes or verifies.
+    internal static LabExtraction Parse(string text, LabReportDocument document, string model, IReadOnlyList<string?>? pageText = null,
+        bool doubleRead = false, string? secondText = null)
     {
         try
         {
@@ -58,6 +61,7 @@ internal static class LabGeminiOutput
             var output = new List<object>(); var position = 0;
             var pageCount = document.PageCount ?? 1; var pagesWithRows = new HashSet<int>();
             var nameCounts = new Dictionary<(int, string), int>(); // (page, compact row fields) -> count
+            var secondRows = doubleRead ? SecondRows(secondText, document) : null;
             foreach (var row in rows.EnumerateArray())
             {
                 Fields(row, "testName rawValue rawUnit rawReference sourceFlag dateRaw dateKind pageNumber");
@@ -87,6 +91,11 @@ internal static class LabGeminiOutput
                         var seen = nameCounts[identity] = nameCounts.GetValueOrDefault(identity) + 1;
                         if (seen > 1 && seen > Occurrences(onPage, key)) warnings.Add("duplicate_row_unconfirmed");
                     }
+                }
+                if (secondRows is not null)
+                {
+                    var key = ReadKey(page, name, raw, unit, reference, date);
+                    if (secondRows.GetValueOrDefault(key) > 0) secondRows[key]--; else warnings.Add("second_read_mismatch");
                 }
                 var (value, comparator) = Number(raw);
                 if (raw is not null && value is null) warnings.Add("raw_value_not_unambiguous_number");
@@ -123,14 +132,51 @@ internal static class LabGeminiOutput
                 }),
                 // A page without rows may be a blank/irrelevant page or a silently
                 // skipped table; the reviewer must see it on every row.
-                warnings = pagesWithRows.Count == pageCount ? new[] { "external_extraction_unverified", "source_unit_unverified", "source_location_unverified" }
-                    : ["external_extraction_unverified", "pages_without_rows", "source_unit_unverified", "source_location_unverified"], metrics = new { }
+                warnings = new[] { "external_extraction_unverified", "source_unit_unverified", "source_location_unverified" }
+                    .Concat(pagesWithRows.Count == pageCount ? [] : ["pages_without_rows"])
+                    // Rows only the second read found may be rows the first read skipped.
+                    .Concat(!doubleRead ? [] : secondRows is null ? ["second_read_unavailable"] : secondRows.Values.Any(count => count > 0) ? ["second_read_extra_rows"] : [])
+                    .Order(StringComparer.Ordinal).ToArray(), metrics = new { }
             }, LabHttp.Json);
             return LabExtractionValidator.Parse(evidence, document);
         }
         catch (LabExtractionException) { throw; }
         catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException or OverflowException or KeyNotFoundException or ArgumentException)
         { throw new LabExtractionException("internal_error"); }
+    }
+
+    // Row multiset of the second read; null when it is missing or malformed.
+    private static Dictionary<string, int>? SecondRows(string? text, LabReportDocument document)
+    {
+        if (text is null || Encoding.UTF8.GetByteCount(text) > LabGeminiOptions.MaximumResponseBytes) return null;
+        try
+        {
+            using var json = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 12 });
+            var rows = json.RootElement.GetProperty("rows");
+            if (rows.ValueKind != JsonValueKind.Array || rows.GetArrayLength() > 1000) return null;
+            var keys = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var row in rows.EnumerateArray())
+            {
+                Fields(row, "testName rawValue rawUnit rawReference sourceFlag dateRaw dateKind pageNumber");
+                var page = row.GetProperty("pageNumber").GetInt32();
+                if (page < 1 || page > (document.PageCount ?? 1)) return null;
+                var key = ReadKey(page, Text(row, "testName", 200), Text(row, "rawValue", 2000), Text(row, "rawUnit", 2000),
+                    Text(row, "rawReference", 2000), Text(row, "dateRaw", 2000));
+                keys[key] = keys.GetValueOrDefault(key) + 1;
+            }
+            return keys;
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException or OverflowException or KeyNotFoundException or ArgumentException)
+        { return null; }
+    }
+    // Two reads agree when every field matches. Numbers compare by value, so a known
+    // "2.17" vs "2,17" separator rewrite is not flagged, but "39.8" vs "39.6" is.
+    private static string ReadKey(int page, string? name, string? raw, string? unit, string? reference, string? date)
+    {
+        var (value, comparator) = Number(raw); var (low, high) = Reference(reference);
+        return string.Join("\u001f", page.ToString(CultureInfo.InvariantCulture), Compact(name),
+            value is null ? "t:" + Compact(raw) : comparator + ":" + Same(value), Compact(unit),
+            low is null ? "t:" + Compact(reference) : Same(low) + "-" + Same(high), Compact(date));
     }
 
     // Only reviewed synthetic PDFs reach this path (see LabSyntheticDocumentPolicy), so
@@ -174,6 +220,8 @@ internal static class LabGeminiOutput
         if (text.Contains('\0') || text.EnumerateRunes().Count() > length) throw new JsonException();
         return string.IsNullOrWhiteSpace(text) ? null : text;
     }
+    // G29 drops trailing zeros, so 2.1 and 2.10 compare equal.
+    private static string? Same(decimal? number) => number?.ToString("G29", CultureInfo.InvariantCulture);
     private static string? Wire(decimal? number) => number?.ToString(CultureInfo.InvariantCulture);
     private const string Numeric = @"[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:[eE][+-]?\d+)?";
     private static (decimal? Value, string? Comparator) Number(string? raw)

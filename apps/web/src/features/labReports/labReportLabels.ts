@@ -22,6 +22,9 @@ const warnings: Record<string, string> = {
   duplicate_row_unconfirmed: 'Bu test sayfada çıkarılan satır sayısından daha az geçiyor; tekrar veya fazladan satır olabilir.',
   pages_without_rows: 'Bazı sayfalardan hiç satır çıkarılmadı; boş/ilgisiz sayfa mı yoksa atlanmış tablo mu kontrol edin.',
   no_rows_extracted: 'Bu sayfadan satır çıkarılmadı.',
+  second_read_mismatch: 'Belge iki kez okundu ve bu satır iki okumada farklı çıktı; değer, birim ve referansı belgeyle mutlaka karşılaştırın.',
+  second_read_extra_rows: 'İkinci okuma bu listede olmayan satırlar buldu; atlanmış bir test olabilir, belgeyi kontrol edin.',
+  second_read_unavailable: 'Belgenin ikinci kontrol okuması yapılamadı; tüm değerleri belgeyle dikkatle karşılaştırın.',
 }
 export function warningLabel(code: string) { return warnings[code] ?? 'Ek teknik çıkarım uyarısı; kaynak belge üzerinden inceleyin.' }
 export function labDate(value: string | null) { return value === null ? 'Bilinmiyor' : value.includes('T') ? new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : value.split('-').reverse().join('.') }

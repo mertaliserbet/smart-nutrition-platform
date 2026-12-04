@@ -24,6 +24,8 @@ internal static class ApiErrors
             (code, message) = (codeOverride, "An active nutrition plan already exists.");
         if (statusCode == 409 && codeOverride == "active_relationship_conflict")
             (code, message) = (codeOverride, "The client already has an active dietitian relationship.");
+        if (statusCode == 422 && codeOverride == "lab_image_quality_too_low")
+            (code, message) = (codeOverride, "The image is too blurry or too small to read. Take a sharper photo or upload the PDF.");
         if (codeOverride is not null && SmartNutrition.Api.Features.HealthData.HealthDataErrors.Messages.TryGetValue(codeOverride, out var healthMessage))
             (code, message) = (codeOverride, healthMessage);
         if (codeOverride is not null && SmartNutrition.Api.Features.FoodAnalyses.FoodAnalysisMealErrors.Messages.TryGetValue(codeOverride, out var foodMessage))
