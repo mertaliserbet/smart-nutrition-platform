@@ -7,7 +7,7 @@ using SmartNutrition.Api.Features.Relationships;
 
 namespace SmartNutrition.Api.Features.LabReports;
 
-public sealed record LabDocumentInspection(int Status, string? MediaType = null, int? PageCount = null);
+public sealed record LabDocumentInspection(int Status, string? MediaType = null, int? PageCount = null, string? Code = null);
 
 // Parser invocation accepts bytes over stdin, never a caller-supplied path/URL.
 // It does not load application configuration, connect to a DB, extract OCR or log input.
@@ -36,6 +36,7 @@ internal static class LabDocumentInspector
             if (codec.EncodedFormat != (png ? SKEncodedImageFormat.Png : SKEncodedImageFormat.Jpeg)) return new(415);
             using var bitmap = new SKBitmap(new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Rgba8888));
             if (codec.GetPixels(bitmap.Info, bitmap.GetPixels()) != SKCodecResult.Success) return new(422);
+            if (!LabImageQuality.Acceptable(bitmap)) return new(422, Code: LabImageQuality.Code);
             return new(200, png ? "image/png" : "image/jpeg");
         }
         catch (DllNotFoundException) { return new(500); }
@@ -50,6 +51,44 @@ internal static class LabDocumentInspector
             Console.Write(JsonSerializer.Serialize(Inspect(bytes))); return 0;
         }
         catch { Console.Write(JsonSerializer.Serialize(new LabDocumentInspection(500))); return 1; }
+    }
+}
+
+// Rejects photos too small or blurred to read digits reliably, before any extraction.
+// Thresholds were calibrated on the layout fixtures and blurred copies of them: sharp text
+// scores 150-390 and a 1.5 px Gaussian blur about 25, so 15 rejects only clearly blurred images.
+internal static class LabImageQuality
+{
+    internal const string Code = "lab_image_quality_too_low";
+    internal const long MinimumPixels = 300_000;
+    internal const int MinimumSharpness = 15;
+    private const int WorkingLongSide = 1600;
+
+    internal static bool Acceptable(SKBitmap bitmap) =>
+        (long)bitmap.Width * bitmap.Height >= MinimumPixels && Sharpness(bitmap) >= MinimumSharpness;
+
+    // 99.5th percentile of the absolute 4-neighbour Laplacian on a size-normalised
+    // grayscale copy. A percentile, not a variance, so white margins do not count as blur.
+    internal static int Sharpness(SKBitmap bitmap)
+    {
+        var scale = Math.Min(1.0, (double)WorkingLongSide / Math.Max(bitmap.Width, bitmap.Height));
+        var info = new SKImageInfo(Math.Max(3, (int)Math.Round(bitmap.Width * scale)), Math.Max(3, (int)Math.Round(bitmap.Height * scale)), SKColorType.Rgba8888, SKAlphaType.Premul);
+        using var resized = scale < 1.0 || bitmap.ColorType != SKColorType.Rgba8888 ? bitmap.Resize(info, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear)) : null;
+        var small = resized ?? bitmap;
+        if (small.ColorType != SKColorType.Rgba8888) return 0;
+        int width = small.Width, height = small.Height;
+        var pixels = small.GetPixelSpan(); var gray = new int[width * height];
+        for (var i = 0; i < gray.Length; i++) gray[i] = (299 * pixels[4 * i] + 587 * pixels[4 * i + 1] + 114 * pixels[4 * i + 2]) / 1000;
+        var histogram = new long[4 * 255 + 1]; long count = 0;
+        for (var y = 1; y < height - 1; y++)
+            for (var x = 1; x < width - 1; x++)
+            {
+                var i = y * width + x;
+                histogram[Math.Abs(4 * gray[i] - gray[i - 1] - gray[i + 1] - gray[i - width] - gray[i + width])]++; count++;
+            }
+        var target = (long)(count * 0.995); long seen = 0;
+        for (var value = 0; value < histogram.Length; value++) if ((seen += histogram[value]) > target) return value;
+        return 0;
     }
 }
 
@@ -91,7 +130,7 @@ public sealed class LabDocumentInspectionService
             var output = await stdout;
             if (process.ExitCode != 0) throw new ResourceOperationException(500);
             var result = JsonSerializer.Deserialize<LabDocumentInspection>(output) ?? throw new ResourceOperationException(500);
-            if (result.Status != 200) throw new ResourceOperationException(result.Status);
+            if (result.Status != 200) throw new ResourceOperationException(result.Status, result.Code == LabImageQuality.Code ? result.Code : null);
             return result;
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested) { throw new ResourceOperationException(422); }

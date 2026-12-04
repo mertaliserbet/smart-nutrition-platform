@@ -45,8 +45,18 @@ public sealed class LabDocumentTests
         Assert.Equal(422, LabDocumentInspector.Inspect([]).Status);
         Assert.Equal(413, LabDocumentInspector.Inspect(new byte[LabHttp.MaxFile + 1]).Status);
         Assert.Equal("image/png", LabDocumentInspector.Inspect(Png()).MediaType);
-        using var bitmap = new SKBitmap(2, 2); using var encoded = bitmap.Encode(SKEncodedImageFormat.Jpeg, 90);
-        Assert.Equal("image/jpeg", LabDocumentInspector.Inspect(encoded.ToArray()).MediaType);
+        Assert.Equal("image/jpeg", LabDocumentInspector.Inspect(Page(SKEncodedImageFormat.Jpeg)).MediaType);
+    }
+
+    [Fact]
+    public void TinyOrBlurredPhotosAreRejectedBeforeExtraction()
+    {
+        Assert.True(LabImageQuality.Sharpness(SKBitmap.Decode(Png())) > 100);
+        foreach (var bytes in new[] { Page(SKEncodedImageFormat.Png, 600, 400), Page(SKEncodedImageFormat.Jpeg, blur: 3),
+            Page(SKEncodedImageFormat.Png, blank: true) })
+            Assert.Equal(new LabDocumentInspection(422, Code: LabImageQuality.Code), LabDocumentInspector.Inspect(bytes));
+        // A slightly soft photo is still accepted; the double read catches what remains.
+        Assert.Equal(200, LabDocumentInspector.Inspect(Page(SKEncodedImageFormat.Jpeg, blur: 0.7f)).Status);
     }
 
     [Fact]
@@ -122,8 +132,18 @@ public sealed class LabDocumentTests
         finally { if (Directory.Exists(root) && Path.GetDirectoryName(root) == Path.GetTempPath().TrimEnd(Path.DirectorySeparatorChar) && Path.GetFileName(root).StartsWith("lab-storage-test-")) Directory.Delete(root, true); }
     }
 
-    internal static byte[] Png()
-    { using var bitmap = new SKBitmap(3, 2); bitmap.Erase(SKColors.White); using var data = bitmap.Encode(SKEncodedImageFormat.Png, 100); return data.ToArray(); }
+    internal static byte[] Png() => Page(SKEncodedImageFormat.Png);
+    // Fictional "table": dark text-like bars on white, sharp enough to pass the photo quality gate.
+    internal static byte[] Page(SKEncodedImageFormat format, int width = 800, int height = 600, float blur = 0, bool blank = false)
+    {
+        using var surface = SKSurface.Create(new SKImageInfo(width, height));
+        surface.Canvas.Clear(SKColors.White);
+        using var paint = new SKPaint { Color = SKColors.Black, ImageFilter = blur > 0 ? SKImageFilter.CreateBlur(blur, blur) : null };
+        if (!blank)
+            for (var y = 40; y < height - 40; y += 30)
+                for (var x = 40; x < width - 80; x += 60) surface.Canvas.DrawRect(x, y, 40, 3, paint);
+        using var image = surface.Snapshot(); using var data = image.Encode(format, 90); return data.ToArray();
+    }
     internal static byte[] Pdf(int pages)
     { var builder = new PdfDocumentBuilder(); for (var i = 0; i < pages; i++) builder.AddPage(PageSize.A4); return builder.Build(); }
     // One blank 100x100 page, generated with bundled pypdf and an explicitly synthetic
