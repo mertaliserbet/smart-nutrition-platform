@@ -45,7 +45,7 @@ const assets = {
   bell: 'bell',
   refresh: 'rotate-ccw',
   download: 'download',
-  database: null,
+  database: 'database',
 } as const
 export type IconName = keyof typeof assets
 
