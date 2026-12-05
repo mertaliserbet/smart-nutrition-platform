@@ -468,7 +468,7 @@
 }
 
 /* Genel bakış: tek tip 24px blok aralığı, 1360px kap ve 40px alt boşluk. */
-.live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals)) { display: grid; gap: 24px; align-content: start; max-width: 1360px; padding: 24px 24px 40px; }
+.live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals), .workspace-main:has(> .reference-plans):not(:has(.plan-workbench))) { display: grid; gap: 24px; align-content: start; max-width: 1360px; padding: 24px 24px 40px; }
 .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 20px; }
 .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading > .page-heading { display: contents; }
 .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading h1 { grid-column: 1; margin: 0; }
@@ -483,9 +483,9 @@
 .workspace-main:has(> .dashboard-quick-actions) .card-header > .text-link { flex-shrink: 0; white-space: nowrap; }
 .workspace-main:has(> .dashboard-quick-actions) .live-client-row { padding: 16px 24px; flex-wrap: nowrap; }
 .workspace-main:has(> .dashboard-quick-actions) .dashboard-workflow a > .icon { flex-shrink: 0; }
-@media (max-width: 900px) { .live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals)) { padding: 20px 22px 40px; } }
+@media (max-width: 900px) { .live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals), .workspace-main:has(> .reference-plans):not(:has(.plan-workbench))) { padding: 20px 22px 40px; } }
 @media (max-width: 600px) {
-  .live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals)) { padding: 20px 16px 40px; }
+  .live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals), .workspace-main:has(> .reference-plans):not(:has(.plan-workbench))) { padding: 20px 16px 40px; }
   .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading { margin: 0; }
   .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading > .button { grid-row: 1; }
   .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading p { grid-column: 1 / -1; font-size: 15px; }
