@@ -468,7 +468,7 @@
 }
 
 /* Genel bakış: tek tip 24px blok aralığı, 1360px kap ve 40px alt boşluk. */
-.live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals), .workspace-main:has(> .reference-plans):not(:has(.plan-workbench))) { display: grid; gap: 24px; align-content: start; max-width: 1360px; padding: 24px 24px 40px; }
+.live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals), .workspace-main:has(> .reference-plans):not(:has(.plan-workbench)), .workspace-main:has(> .calendar-layout)) { display: grid; gap: 24px; align-content: start; max-width: 1360px; padding: 24px 24px 40px; }
 .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 20px; }
 .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading > .page-heading { display: contents; }
 .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading h1 { grid-column: 1; margin: 0; }
@@ -483,9 +483,9 @@
 .workspace-main:has(> .dashboard-quick-actions) .card-header > .text-link { flex-shrink: 0; white-space: nowrap; }
 .workspace-main:has(> .dashboard-quick-actions) .live-client-row { padding: 16px 24px; flex-wrap: nowrap; }
 .workspace-main:has(> .dashboard-quick-actions) .dashboard-workflow a > .icon { flex-shrink: 0; }
-@media (max-width: 900px) { .live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals), .workspace-main:has(> .reference-plans):not(:has(.plan-workbench))) { padding: 20px 22px 40px; } }
+@media (max-width: 900px) { .live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals), .workspace-main:has(> .reference-plans):not(:has(.plan-workbench)), .workspace-main:has(> .calendar-layout)) { padding: 20px 22px 40px; } }
 @media (max-width: 600px) {
-  .live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals), .workspace-main:has(> .reference-plans):not(:has(.plan-workbench))) { padding: 20px 16px 40px; }
+  .live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals), .workspace-main:has(> .reference-plans):not(:has(.plan-workbench)), .workspace-main:has(> .calendar-layout)) { padding: 20px 16px 40px; }
   .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading { margin: 0; }
   .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading > .button { grid-row: 1; }
   .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading p { grid-column: 1 / -1; font-size: 15px; }
@@ -642,4 +642,33 @@
   .reference-meals .meal-log-panel > .meal-preview-pagination { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-self: stretch; text-align: center; }
   .reference-meals .meal-log-panel > .meal-preview-pagination > p { grid-column: 1 / -1; grid-row: 1; }
   .reference-meals .meal-log-panel > .meal-preview-pagination > .button { font-size: 14px; padding-inline: 8px; }
+}
+
+/* Randevular (/calisma-alani/randevular): ortak kap, negatif kenarlar yok, yan kartlar içerik kadar. */
+.workspace-main:has(> .calendar-layout) > .dashboard-heading, .workspace-main:has(> .calendar-layout) > .dashboard-heading > .page-heading { margin: 0; }
+.workspace-main:has(> .calendar-layout) > .calendar-layout { margin: 0; gap: 24px; grid-template-columns: minmax(0, 1fr) 360px; }
+.workspace-main:has(> .calendar-layout) .calendar-toolbar { flex-wrap: nowrap; gap: 12px; margin-bottom: 24px; }
+.workspace-main:has(> .calendar-layout) .calendar-view .button { padding-inline: 18px; white-space: nowrap; }
+.workspace-main:has(> .calendar-layout) .calendar-toolbar > .button { white-space: nowrap; }
+.workspace-main:has(> .calendar-layout) .calendar-layout > aside { display: grid; gap: 24px; align-content: start; }
+.workspace-main:has(> .calendar-layout) .calendar-layout > aside > .calendar-aside { min-height: 0; margin: 0; padding: 24px; }
+.workspace-main:has(> .calendar-layout) .calendar-aside h2 { font-size: 22px; }
+.workspace-main:has(> .calendar-layout) .calendar-aside .empty-state { padding: 24px 0 0; }
+.workspace-main:has(> .calendar-layout) .calendar-aside .unavailable-meeting { min-height: 0; margin-block: 24px; }
+@media (max-width: 1360px) {
+  .workspace-main:has(> .calendar-layout) > .calendar-layout { grid-template-columns: minmax(0, 1fr); }
+  .workspace-main:has(> .calendar-layout) .calendar-layout > aside { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+}
+@media (max-width: 900px) {
+  .workspace-main:has(> .calendar-layout) .calendar-view .button { padding-inline: 14px; }
+  /* Takvim yana kaydığında sağ kenarda gölge; sona gelince yerel arka plan gölgeyi örter. */
+  .workspace-main:has(> .calendar-layout) .calendar-scroll { background: linear-gradient(to left, var(--surface) 24px, transparent) right / 48px 100% no-repeat local, linear-gradient(to left, rgba(32, 59, 47, .16), rgba(32, 59, 47, 0)) right / 16px 100% no-repeat scroll, var(--surface); }
+}
+@media (max-width: 600px) {
+  .workspace-main:has(> .calendar-layout) > .dashboard-heading > .button { width: 100%; }
+  .workspace-main:has(> .calendar-layout) > .dashboard-heading { gap: 16px; }
+  .workspace-main:has(> .calendar-layout) .calendar-toolbar { flex-wrap: wrap; }
+  .workspace-main:has(> .calendar-layout) .calendar-layout > aside { grid-template-columns: minmax(0, 1fr); }
+  .workspace-main:has(> .calendar-layout) .calendar-layout > aside > .calendar-aside { padding: 20px; }
+  .workspace-main:has(> .calendar-layout) .calendar-aside h2 { font-size: 20px; }
 }
