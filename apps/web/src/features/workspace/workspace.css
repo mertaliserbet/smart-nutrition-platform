@@ -702,32 +702,29 @@
   .workspace-main:has(> .messages-layout) .messages-context h2 { font-size: 20px; }
 }
 
-/* Ayarlar (/hesabim): ortak kap, negatif kenarlar yok, 1000px altında yatay menü. */
+/* Ayarlar (/hesabim): ortak kap, üstte sekme menüsü, tam genişlik profil, altta eşit yükseklikte kartlar. */
 .workspace-main:has(> .settings-layout) > .page-heading, .workspace-main:has(> .settings-layout) > .settings-layout { margin: 0; }
 .workspace-main:has(> .settings-layout) > .inline-note { margin: 0; padding: 0; }
-.workspace-main:has(> .settings-layout) > .settings-layout { gap: 24px; grid-template-columns: 220px minmax(0, 1fr) 300px; }
-.workspace-main:has(> .settings-layout) .settings-profile .account-details { column-gap: 16px; }
-.workspace-main:has(> .settings-layout) .settings-profile .account-details dd { padding-inline: 12px; }
-.workspace-main:has(> .settings-layout) .settings-navigation a { gap: 12px; }
-.workspace-main:has(> .settings-layout) .settings-profile { padding: 24px; }
+.workspace-main:has(> .settings-layout) > .settings-layout { gap: 24px; grid-template-columns: minmax(0, 1fr); }
+.workspace-main:has(> .settings-layout) .settings-navigation { display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; }
+.workspace-main:has(> .settings-layout) .settings-navigation a { flex: 0 0 auto; gap: 12px; min-height: 44px; padding-inline: 14px; white-space: nowrap; font-size: 16px; }
+.workspace-main:has(> .settings-layout) .settings-profile { min-height: 0; padding: 24px; }
 .workspace-main:has(> .settings-layout) .settings-profile > h2 { font-size: 22px; }
-.workspace-main:has(> .settings-layout) .settings-aside { display: grid; gap: 24px; align-content: start; }
-.workspace-main:has(> .settings-layout) .settings-aside > .card { margin: 0; padding: 24px; }
+.workspace-main:has(> .settings-layout) .settings-profile .account-details { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+@media (min-width: 1401px) { .workspace-main:has(> .settings-layout) .settings-profile .account-details { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.workspace-main:has(> .settings-layout) .settings-profile .account-details dd { margin-bottom: 0; padding-inline: 12px; }
+.workspace-main:has(> .settings-layout) .settings-aside { display: grid; grid-column: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.workspace-main:has(> .settings-layout) .settings-aside > .card { display: flex; flex-direction: column; margin: 0; padding: 24px; }
+.workspace-main:has(> .settings-layout) .settings-aside > .card > .button { margin-top: auto; }
+.workspace-main:has(> .settings-layout) .settings-aside > .card > .settings-placeholder-row + .button { margin-top: 22px; }
 .workspace-main:has(> .settings-layout) .settings-aside h2 { font-size: 22px; }
-@media (max-width: 1360px) {
-  .workspace-main:has(> .settings-layout) > .settings-layout { grid-template-columns: 220px minmax(0, 1fr); }
-  .workspace-main:has(> .settings-layout) .settings-aside { grid-column: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .workspace-main:has(> .settings-layout) .settings-aside > .card:last-child:nth-child(odd) { grid-column: 1 / -1; }
-}
 @media (max-width: 1100px) {
-  .workspace-main:has(> .settings-layout) > .settings-layout { grid-template-columns: minmax(0, 1fr); }
-  .workspace-main:has(> .settings-layout) .settings-aside { grid-column: auto; }
-  .workspace-main:has(> .settings-layout) .settings-navigation { display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; }
-  .workspace-main:has(> .settings-layout) .settings-navigation a { flex: 0 0 auto; min-height: 44px; padding-inline: 14px; white-space: nowrap; font-size: 16px; }
+  .workspace-main:has(> .settings-layout) .settings-aside { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workspace-main:has(> .settings-layout) .settings-aside > .card:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 @media (max-width: 600px) {
   .workspace-main:has(> .settings-layout) .settings-profile { padding: 20px; }
-  .workspace-main:has(> .settings-layout) .settings-aside { grid-template-columns: minmax(0, 1fr); }
+  .workspace-main:has(> .settings-layout) :is(.settings-aside, .settings-profile .account-details) { grid-template-columns: minmax(0, 1fr); }
   .workspace-main:has(> .settings-layout) .settings-aside > .card { padding: 20px; }
   .workspace-main:has(> .settings-layout) :is(.settings-profile > h2, .settings-aside h2) { font-size: 20px; }
 }
