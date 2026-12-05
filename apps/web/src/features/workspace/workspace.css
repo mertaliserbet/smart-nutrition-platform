@@ -468,7 +468,7 @@
 }
 
 /* Genel bakış: tek tip 24px blok aralığı, 1360px kap ve 40px alt boşluk. */
-.live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals), .workspace-main:has(> .reference-plans):not(:has(.plan-workbench)), .workspace-main:has(> .calendar-layout)) { display: grid; gap: 24px; align-content: start; max-width: 1360px; padding: 24px 24px 40px; }
+.live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals), .workspace-main:has(> .reference-plans):not(:has(.plan-workbench)), .workspace-main:has(> .calendar-layout), .workspace-main:has(> .messages-layout)) { display: grid; gap: 24px; align-content: start; max-width: 1360px; padding: 24px 24px 40px; }
 .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 20px; }
 .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading > .page-heading { display: contents; }
 .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading h1 { grid-column: 1; margin: 0; }
@@ -483,9 +483,9 @@
 .workspace-main:has(> .dashboard-quick-actions) .card-header > .text-link { flex-shrink: 0; white-space: nowrap; }
 .workspace-main:has(> .dashboard-quick-actions) .live-client-row { padding: 16px 24px; flex-wrap: nowrap; }
 .workspace-main:has(> .dashboard-quick-actions) .dashboard-workflow a > .icon { flex-shrink: 0; }
-@media (max-width: 900px) { .live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals), .workspace-main:has(> .reference-plans):not(:has(.plan-workbench)), .workspace-main:has(> .calendar-layout)) { padding: 20px 22px 40px; } }
+@media (max-width: 900px) { .live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals), .workspace-main:has(> .reference-plans):not(:has(.plan-workbench)), .workspace-main:has(> .calendar-layout), .workspace-main:has(> .messages-layout)) { padding: 20px 22px 40px; } }
 @media (max-width: 600px) {
-  .live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals), .workspace-main:has(> .reference-plans):not(:has(.plan-workbench)), .workspace-main:has(> .calendar-layout)) { padding: 20px 16px 40px; }
+  .live-workspace :is(.workspace-main:has(> .dashboard-quick-actions), .workspace-main:has(> .clients-heading), .workspace-main:has(> .reference-reports), .workspace-main:has(> .reference-meals), .workspace-main:has(> .reference-plans):not(:has(.plan-workbench)), .workspace-main:has(> .calendar-layout), .workspace-main:has(> .messages-layout)) { padding: 20px 16px 40px; }
   .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading { margin: 0; }
   .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading > .button { grid-row: 1; }
   .workspace-main:has(> .dashboard-quick-actions) > .dashboard-heading p { grid-column: 1 / -1; font-size: 15px; }
@@ -671,4 +671,33 @@
   .workspace-main:has(> .calendar-layout) .calendar-layout > aside { grid-template-columns: minmax(0, 1fr); }
   .workspace-main:has(> .calendar-layout) .calendar-layout > aside > .calendar-aside { padding: 20px; }
   .workspace-main:has(> .calendar-layout) .calendar-aside h2 { font-size: 20px; }
+}
+
+/* Mesajlar (/calisma-alani/mesajlar): ortak kap, negatif kenarlar yok, 24px aralıklar. */
+.workspace-main:has(> .messages-layout) > .dashboard-heading, .workspace-main:has(> .messages-layout) > .dashboard-heading > .page-heading { margin: 0; }
+.workspace-main:has(> .messages-layout) > .dashboard-heading .header-actions > .button { white-space: nowrap; }
+.workspace-main:has(> .messages-layout) > .messages-layout { margin: 0; gap: 24px; grid-template-columns: 300px minmax(0, 1fr) 300px; }
+.workspace-main:has(> .messages-layout) .messages-conversations { padding: 16px; }
+.workspace-main:has(> .messages-layout) .messages-thread { padding: 0; }
+.workspace-main:has(> .messages-layout) .messages-thread .empty-state { margin: auto 0 0; padding-bottom: 0; }
+.workspace-main:has(> .messages-layout) .messages-thread > .button { margin: 24px 0 auto; }
+.workspace-main:has(> .messages-layout) .messages-context { display: grid; gap: 24px; align-content: start; }
+.workspace-main:has(> .messages-layout) .messages-context > section { margin: 0; padding: 24px; }
+.workspace-main:has(> .messages-layout) .messages-context h2 { font-size: 22px; }
+@media (max-width: 1200px) {
+  .workspace-main:has(> .messages-layout) > .messages-layout { grid-template-columns: 280px minmax(0, 1fr); }
+  .workspace-main:has(> .messages-layout) .messages-context { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .workspace-main:has(> .messages-layout) .messages-context > section:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 1000px) {
+  .workspace-main:has(> .messages-layout) > .messages-layout { grid-template-columns: minmax(0, 1fr); }
+  .workspace-main:has(> .messages-layout) .messages-conversations { min-height: 0; }
+  .workspace-main:has(> .messages-layout) .messages-thread { min-height: 520px; }
+}
+@media (max-width: 600px) {
+  .workspace-main:has(> .messages-layout) > .dashboard-heading { gap: 16px; }
+  .workspace-main:has(> .messages-layout) > .dashboard-heading .header-actions > .button { flex: 1 1 0; min-width: 0; padding-inline: 12px; }
+  .workspace-main:has(> .messages-layout) .messages-context { grid-template-columns: minmax(0, 1fr); }
+  .workspace-main:has(> .messages-layout) .messages-context > section { padding: 20px; }
+  .workspace-main:has(> .messages-layout) .messages-context h2 { font-size: 20px; }
 }
