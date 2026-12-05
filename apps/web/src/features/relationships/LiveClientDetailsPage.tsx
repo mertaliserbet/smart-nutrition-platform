@@ -65,11 +65,6 @@ function ClientSections({ client }: { client: ClientDashboardResponse }) {
       {Object.entries(sections).map(([value, label]) => <Link key={value} to={target(value as Section)} aria-current={section === value ? 'page' : undefined}>{label}</Link>)}
     </nav>
     <h2 ref={heading} tabIndex={-1} className="client-section-heading">{sections[section]}</h2>
-    {section === 'ozet' && <section className="card client-profile-card" aria-label="Danışan özeti">
-      <span className="client-avatar large-avatar" aria-hidden="true">{client.displayName.slice(0, 1).toLocaleUpperCase('tr-TR')}</span>
-      <div><h3>Aktif danışan bağlantısı</h3><p>Her kayıt türü danışanın bağımsız paylaşım izniyle açılır.</p><p>Program ve görev taslaklarınız bu danışanın bölümleri arasında geçiş yaparken korunur.</p></div>
-      <span className="access-badge">Aktif bağlantı</span>
-    </section>}
     {section === 'ozet' && <div className="client-overview-grid">{([
       ['program', 'plan', 'Beslenme programı', 'Program hazırlayın, düzenleyin ve sürüm geçmişini inceleyin.'],
       ['ogunler', 'meal', 'Öğün incelemeleri', 'Paylaşılan tüketim kayıtlarını açın ve geri bildirim bırakın.'],
@@ -77,6 +72,7 @@ function ClientSections({ client }: { client: ClientDashboardResponse }) {
       ['olcum-su', 'chart', 'Ölçüm ve su', 'İzinli ölçümleri, grafikleri ve su kayıtlarını inceleyin.'],
       ['tahliller', 'lab', 'Tahliller', 'Paylaşılan belgeleri, sonuç taslaklarını ve sürüm geçmişini inceleyin.'],
     ] as const).map(([value, icon, title, description]) => <Link className="card client-overview-link" key={value} to={target(value)}><span className="strip-icon"><Icon name={icon} /></span><h3>{title}</h3><p>{description}</p><span className="text-link">Bölümü aç<Icon name="arrow" /></span></Link>)}</div>}
+    {section === 'ozet' && <section className="inline-note client-profile-note" aria-label="Danışan özeti"><Icon name="info" /><p>Her kayıt türü danışanın bağımsız paylaşım izniyle açılır. Program ve görev taslaklarınız bu danışanın bölümleri arasında geçiş yaparken korunur.</p></section>}
     {(opened.program || section === 'program') && <div hidden={section !== 'program'} inert={section !== 'program'}><NutritionPlanPanel clientId={client.clientId} clientName={client.displayName} active={section === 'program'} onReturnToEditor={() => { if (section !== 'program') navigate(target('program')) }} /></div>}
     {(opened.gorevler || section === 'gorevler') && <div hidden={section !== 'gorevler'} inert={section !== 'gorevler'}><ClientTaskPanel clientId={client.clientId} /></div>}
     {section === 'ogunler' && <MealLogPanel clientId={client.clientId} />}
