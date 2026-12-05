@@ -286,3 +286,60 @@
   .plan-work-area > section { padding: 14px; }
   .plan-work-area > section > header > div { width: 100%; justify-content: space-between; }
 }
+
+/* Programlar sayfası (/calisma-alani/programlar): eski ≥1300px mutlak yerleşim ve negatif kenarlar yerine tek ızgara.
+   Düzenleme ekranı (.plan-workbench) açıkken bu kurallar uygulanmaz. */
+.reference-plans:not(:has(.plan-workbench)) { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 24px 16px; align-items: center; margin: 0; position: static; }
+.reference-plans:not(:has(.plan-workbench)) :is(.feature-client-content, .compact-program-panel, .program-page-actions, .plan-list-view) { display: contents; }
+.reference-plans:not(:has(.plan-workbench)) > *, .reference-plans:not(:has(.plan-workbench)) :is(.feature-client-content, .compact-program-panel, .plan-list-view) > * { grid-column: 1 / -1; min-width: 0; margin: 0; }
+.reference-plans:not(:has(.plan-workbench)) > .dashboard-heading { grid-row: 1; grid-column: 1 / 4; }
+.reference-plans:not(:has(.plan-workbench)) > .dashboard-heading > .page-heading { margin: 0; }
+.reference-plans:not(:has(.plan-workbench)) .compact-program-panel > .program-page-actions > * { grid-row: 2; position: static; margin: 0; }
+.reference-plans:not(:has(.plan-workbench)) .compact-program-panel > .program-page-actions > .button-primary { grid-row: 1; grid-column: 4; justify-self: end; }
+.reference-plans:not(:has(.plan-workbench)) .compact-program-panel > .program-page-actions > * { white-space: nowrap; }
+.reference-plans:not(:has(.plan-workbench)) .program-page-label { grid-column: 1; min-height: 46px; align-items: center; }
+.reference-plans:not(:has(.plan-workbench)) .program-page-actions > .button-secondary { grid-column: 2 / -1; justify-self: start; }
+.reference-plans:not(:has(.plan-workbench)) > .feature-client-toolbar { grid-row: 3; }
+.reference-plans:not(:has(.plan-workbench)) .compact-program-panel .nutrition-programs-grid { gap: 24px; align-items: stretch; }
+.reference-plans:not(:has(.plan-workbench)) .compact-program-panel .nutrition-programs-grid .nutrition-card { display: flex; flex-direction: column; }
+.reference-plans:not(:has(.plan-workbench)) .compact-program-panel .nutrition-card > .card-header { min-height: 0; padding: 24px 48px 16px 24px; gap: 16px; }
+.reference-plans:not(:has(.plan-workbench)) .compact-program-panel .nutrition-card .card-header > div { padding: 0; }
+.reference-plans:not(:has(.plan-workbench)) .compact-program-panel .nutrition-card .card-header h3 { font-size: 20px; }
+.reference-plans:not(:has(.plan-workbench)) .compact-program-panel .nutrition-card .card-header p { margin-top: 4px; }
+.reference-plans:not(:has(.plan-workbench)) .program-card-icon { width: 64px; height: 64px; }
+.reference-plans:not(:has(.plan-workbench)) .program-card-icon .icon { width: 28px; height: 28px; }
+.reference-plans:not(:has(.plan-workbench)) .program-card-summary { display: grid; gap: 12px; padding: 0 24px 24px; }
+.reference-plans:not(:has(.plan-workbench)) .program-card-summary small { margin: 0; }
+.reference-plans:not(:has(.plan-workbench)) .compact-program-panel .program-content-disclosure { top: 16px; right: 12px; }
+.reference-plans:not(:has(.plan-workbench)) .compact-program-panel .nutrition-card > .expert-pagination { margin-top: auto; padding: 16px 24px 24px; }
+.reference-plans:not(:has(.plan-workbench)) .plan-list-view > .nutrition-pagination { grid-column: 1 / 4; justify-self: start; }
+.reference-plans:not(:has(.plan-workbench)) .compact-program-panel > .nutrition-refresh-actions { grid-column: 4; justify-self: end; padding: 0; border: 0; }
+@media (max-width: 700px) {
+  .reference-plans:not(:has(.plan-workbench)) .compact-program-panel .nutrition-card .card-header h3 { font-size: 20px; }
+  .reference-plans:not(:has(.plan-workbench)) .program-card-icon { width: 56px; height: 56px; }
+}
+@media (max-width: 600px) {
+  .reference-plans:not(:has(.plan-workbench)) { grid-template-columns: minmax(0, 1fr); }
+  .reference-plans:not(:has(.plan-workbench)) > .dashboard-heading { grid-column: 1 / -1; }
+  /* Mobilde düğmeler tek sütunda: "Yeni program oluştur" başlığın altında, sekmeler onun altında. */
+  .reference-plans:not(:has(.plan-workbench)) .compact-program-panel > .program-page-actions { display: flex; flex-direction: column; align-items: stretch; gap: 12px; grid-row: 2; }
+  .reference-plans:not(:has(.plan-workbench)) .compact-program-panel > .program-page-actions > .button-primary { order: -1; margin-bottom: 12px; }
+  .reference-plans:not(:has(.plan-workbench)) .program-page-label { justify-content: center; }
+  .reference-plans:not(:has(.plan-workbench)) > .feature-client-toolbar { flex-wrap: wrap; gap: 16px; }
+  .reference-plans:not(:has(.plan-workbench)) > .feature-client-toolbar > .feature-client-select { flex: 1 1 0; width: auto; min-width: 0; }
+  .reference-plans:not(:has(.plan-workbench)) > .feature-client-toolbar > .text-link { flex-basis: 100%; }
+  .reference-plans:not(:has(.plan-workbench)) .compact-program-panel .nutrition-card > .card-header { padding: 20px 52px 12px 20px; }
+  .reference-plans:not(:has(.plan-workbench)) .program-card-summary { padding: 0 20px 20px; }
+  .reference-plans:not(:has(.plan-workbench)) .compact-program-panel .nutrition-card > .expert-pagination { padding: 16px 20px 20px; }
+}
+/* Sayfa geçişi: ok düğmeleri ve ortada "Sayfa x / y"; düğme adları aria-label ile korunur. */
+.nutrition-pagination { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
+.nutrition-pagination > .pagination-step { width: 46px; height: 46px; min-width: 46px; padding: 0; border-radius: 12px; }
+.nutrition-pagination > .pagination-step .icon { width: 20px; height: 20px; }
+.nutrition-pagination > span > small { font: inherit; }
+.nutrition-pagination > span { min-width: 112px; padding: 0 12px; color: var(--text-secondary); font-size: 15px; font-weight: 600; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .reference-plans:not(:has(.plan-workbench)) .plan-list-view > .nutrition-pagination { grid-column: 1 / -1; justify-self: center; }
+  .reference-plans:not(:has(.plan-workbench)) .compact-program-panel > .nutrition-refresh-actions { grid-column: 1 / -1; justify-self: stretch; }
+  .reference-plans:not(:has(.plan-workbench)) .compact-program-panel > .nutrition-refresh-actions > .button { width: 100%; }
+}
