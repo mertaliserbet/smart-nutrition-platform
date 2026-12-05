@@ -10,7 +10,7 @@ const assets = {
   layers: 'layers',
   chart: 'chart-column',
   activity: 'activity',
-  lab: null,
+  lab: 'flask-conical',
   check: 'check',
   shield: 'shield-check',
   arrow: 'arrow-right',
