@@ -41,7 +41,7 @@ function ProgramHistory({ planId, handleDenied, onClose }: { planId: string; han
   return <section className="card nutrition-history" aria-label="Program sürüm geçmişi"><h3>Sürüm geçmişi</h3>
     {list.pending && <p role="status">Sürümler okunuyor…</p>}{list.message && <p role="alert">{list.message}</p>}
     {list.data && <><ul>{list.data.items.map(row => <li key={row.id}><button className="text-link" type="button" onClick={() => setSelected(row.id)}>Sürüm {row.versionNumber}</button> · <time dateTime={row.createdAt}>{new Date(row.createdAt).toLocaleString('tr-TR')}</time></li>)}</ul>
-      <div className="expert-pagination"><button className="button button-secondary" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Önceki sürümler sayfası</button><span>Sayfa {page}</span><button className="button button-secondary" disabled={page * 10 >= list.data.totalCount} onClick={() => setPage(value => value + 1)}>Sonraki sürümler sayfası</button></div></>}
+      <Pager className="pager-row" status={`Sayfa ${page}`} previousLabel="Önceki sürümler sayfası" nextLabel="Sonraki sürümler sayfası" previousDisabled={page <= 1} nextDisabled={page * 10 >= list.data.totalCount} onPrevious={() => setPage(value => value - 1)} onNext={() => setPage(value => value + 1)} /></>}
     {selected && version.pending && <p role="status">Geçmiş içerik okunuyor…</p>}{version.message && <p role="alert">{version.message}</p>}
     {version.data && <article><h4>Sürüm {version.data.versionNumber}: {version.data.snapshot.title}</h4><p>Geçmiş içerik · Salt okunur</p><ProgramContent value={version.data.snapshot} /></article>}
     <button className="button button-secondary" type="button" onClick={onClose}>Geçmişi kapat</button>

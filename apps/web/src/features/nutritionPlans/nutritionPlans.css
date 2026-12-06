@@ -47,8 +47,6 @@
 .plan-copy-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
 .nutrition-refresh-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
 @media (max-width: 600px) {
-  .plan-copy-pagination { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; }
-  .plan-copy-pagination > .button { min-width: 0; height: 100%; padding: 10px; overflow-wrap: anywhere; }
   .nutrition-refresh-actions > .button { width: 100%; }
 }
 @media (max-width: 600px) { .plan-copy-picker { padding: 16px; } .plan-copy-actions > .button, .plan-copy-search > .button { flex: 1 1 180px; } }

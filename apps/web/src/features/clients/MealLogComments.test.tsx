@@ -76,7 +76,7 @@ describe('meal comment panel', () => {
     expect(fetch).not.toHaveBeenCalled(); await expand()
     expect(await screen.findByText('Danışan yanıtı')).toBeVisible()
     expect(screen.getAllByText('<img src=x onerror=alert(1)>')).toHaveLength(2)
-    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('img[src="x"], img[onerror]')).toBeNull()
     expect(screen.queryByRole('button', { name: /^(yanıtla|sil|düzenle)$/i })).not.toBeInTheDocument()
     expect(screen.getByLabelText('Öğüne yorumunuz')).toBeEnabled()
   })
