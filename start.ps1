@@ -159,7 +159,9 @@ function Start-ServiceProcess {
         $info.FileName = $File
         foreach ($argument in $Arguments) { $info.ArgumentList.Add($argument) }
     }
-    foreach ($key in $Environment.Keys) { $info.Environment[$key] = $Environment[$key] }
+    foreach ($key in $Environment.Keys) {
+        if ($null -eq $Environment[$key]) { [void] $info.Environment.Remove($key) } else { $info.Environment[$key] = $Environment[$key] }
+    }
     $process = [Diagnostics.Process]::new()
     $process.StartInfo = $info
     $started = $false
@@ -351,6 +353,10 @@ function Start-Development {
             SMART_NUTRITION_HTTPS_KEY = [IO.Path]::GetFullPath($certificateKey)
             NODE_EXTRA_CA_CERTS = if ($env:NODE_EXTRA_CA_CERTS) { $env:NODE_EXTRA_CA_CERTS } else { [IO.Path]::GetFullPath($certificate) }
         }
+        # An inherited system-CA mode makes Node pick another self-signed CN=localhost root
+        # (e.g. IIS Express) and reject the API. Drop it only when the project PEM is the trust
+        # source; a user-supplied NODE_EXTRA_CA_CERTS keeps its own system-CA choice.
+        if (-not $env:NODE_EXTRA_CA_CERTS) { $webEnvironment.NODE_USE_SYSTEM_CA = $null }
         # ADB reverse connects to IPv4 loopback; keep Vite local to this machine.
         $webApp = Start-ServiceProcess 'Web' $node @($vite, '--host', '127.0.0.1', '--port', '5173', '--strictPort') $web -Environment $webEnvironment
         Wait-ServiceUrl 'Web' "$webUrl/giris" $webApp -TimeoutSeconds 30

@@ -186,7 +186,7 @@ public sealed class InfrastructureTests
             "/api/v1/dietitian-relationships", "/api/v1/dietitian-relationships/{relationshipId}/accept", "/api/v1/dietitian-relationships/{relationshipId}/reject", "/api/v1/dietitian-relationships/{relationshipId}/end",
             "/api/v1/data-sharing-permissions", "/api/v1/data-sharing-permissions/{dataSharingPermissionId}", "/api/v1/dietitian/clients", "/api/v1/dietitian/clients/{clientId}/dashboard",
             "/api/v1/client-tasks", "/api/v1/client-tasks/{clientTaskId}", "/api/v1/client-tasks/{clientTaskId}/versions",
-            "/api/v1/consent-records", "/api/v1/consent-records/{consentRecordId}/withdraw",
+            "/api/v1/consent-records", "/api/v1/consent-records/{consentRecordId}/withdraw", "/api/v1/consent-records/policy",
             "/api/v1/lab-reports", "/api/v1/lab-reports/{id}", "/api/v1/lab-reports/{id}/document", "/api/v1/lab-reports/{id}/sharing",
             "/api/v1/lab-reports/{id}/analyses", "/api/v1/lab-reports/{id}/analyses/{analysisId}", "/api/v1/lab-reports/{id}/results",
             "/api/v1/lab-reports/{id}/versions", "/api/v1/lab-reports/{id}/versions/{versionId}",

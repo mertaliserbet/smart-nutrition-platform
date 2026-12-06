@@ -116,6 +116,8 @@ class LabReportsApi {
               'Açık onay metni veya sürümü değişti. Durumu yenileyip güncel metni okuyun.',
             413 => 'Belge en fazla 20 MiB olabilir.',
             415 => 'Yalnız PDF, JPEG veya PNG belgeleri kullanılabilir.',
+            422 when apiErrorCode(r.body) == 'lab_image_quality_too_low' =>
+              'Fotoğraf okunamayacak kadar bulanık veya küçük. Daha net bir fotoğraf çekin ya da PDF yükleyin.',
             422 =>
               unprocessableMessage ?? 'İşlem sunucu tarafından kabul edilmedi.',
             429 => 'Yükleme kapasitesi dolu. Bir süre sonra yeniden deneyin.',

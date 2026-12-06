@@ -322,6 +322,29 @@ void main() {
       expect(resourceCalls, 1);
     });
   }
+  test('upload image quality rejection explains the retry path', () async {
+    resource = (r) async {
+      await r.drain<void>();
+      await reply(r, 422, {
+        'requestId': 'safe',
+        'error': {
+          'code': 'lab_image_quality_too_low',
+          'message': 'PRIVATE_DOCUMENT_TEXT',
+        },
+      });
+    };
+    try {
+      await api.upload(ApiDocumentUpload(Uint8List.fromList([1]), 'image/png'));
+      fail('Expected failure');
+    } on LabApiException catch (e) {
+      expect(e.status, 422);
+      expect(e.uncertain, isFalse);
+      expect(e.message, contains('net'));
+      expect(e.message, contains('PDF'));
+      expect(e.message, isNot(contains('PRIVATE_DOCUMENT_TEXT')));
+    }
+    expect(resourceCalls, 1);
+  });
   test('document redirects are not followed', () async {
     resource = (r) async {
       await r.drain<void>();
