@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { EmptyState } from '../../core/components/EmptyState'
+import { Icon } from '../../core/components/Icon'
 import { Pager } from '../../core/components/Pager'
 import { WebSessionError } from '../auth/webSessionApi'
 import { useWorkspaceRead, useWorkspaceSession } from '../workspace/workspaceSession'
@@ -96,7 +97,7 @@ function ClientTaskContent({ clientId }: { clientId: string }) {
             <span className={`task-status task-${task.status}`}>{taskStatusLabels[task.status]}</span><p className="task-description">{task.description}</p>
             <p className="task-help">Son tarih: <TaskTime value={task.dueAt} /></p>
             {task.status === 'completed' && <p className="task-help">Danışan tamamladı · <TaskTime value={task.updatedAt} /></p>}
-            <button className="text-link" disabled={disabled || !!draft} onClick={() => { setSelected(task.id); setHistoryPage(1); setCancelVersion(undefined); setConflict(false); setMessage(''); setNotice('') }}>Görev detayını aç<span className="sr-only">: {task.description}</span></button>
+            <button className="text-link" disabled={disabled || !!draft} onClick={() => { setSelected(task.id); setHistoryPage(1); setCancelVersion(undefined); setConflict(false); setMessage(''); setNotice('') }}>Görev detayını aç<span className="sr-only">: {task.description}</span><Icon name="arrow" /></button>
           </li>)}</ul>}
         <Pager className="task-list-pager" status={`${data.list.totalCount} görev · Sayfa ${page}`} previousLabel="Önceki görev sayfası" nextLabel="Sonraki görev sayfası"
           previousDisabled={disabled || !!draft || page <= 1} nextDisabled={disabled || !!draft || page * 10 >= data.list.totalCount}

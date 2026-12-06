@@ -777,3 +777,40 @@
   .workspace-main:has(> .client-detail-banner) .meal-log-panel > .panel-actions { padding-inline: 16px; }
   .workspace-main:has(> .client-detail-banner) .meal-review-detail .meal-record-summary { margin-inline: 20px; padding: 12px 16px; font-size: 15px; }
 }
+
+/* Danışan detayı > Görevler: Öğün günlüğü ile aynı kart başlığı, araç çubuğu başlıkta, sıkı görev kartları. */
+.workspace-main:has(> .client-detail-banner) .client-task-panel { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 0; margin: 0; padding: 0 0 20px; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel > * { grid-column: 1 / -1; min-width: 0; margin: 0 20px; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel > .card-header { grid-column: 1; margin: 0; padding: 18px 20px; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel > .card-header .eyebrow { display: none; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel > .card-header .neutral-badge { white-space: nowrap; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel > .card-header h2 { margin: 0; font-size: 22px; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel > .task-toolbar { grid-column: 2; grid-row: 1; flex-wrap: nowrap; margin: 0; padding: 0 20px 0 0; border-bottom: 1px solid var(--border); border-radius: 0; background: none; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel > .task-toolbar > .button, .workspace-main:has(> .client-detail-banner) .client-task-panel .task-actions > .button { min-height: 42px; padding: 8px 16px; font-size: 15px; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel > .task-editor { padding: 20px; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel > .task-editor > h3 { margin: 0; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel .task-layout { gap: 24px; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel .task-with-detail { grid-template-columns: 380px minmax(0, 1fr); }
+.workspace-main:has(> .client-detail-banner) .client-task-panel .task-layout:not(.task-with-detail) .task-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.workspace-main:has(> .client-detail-banner) .client-task-panel .task-list { gap: 16px; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel .task-list > li { display: flex; flex-direction: column; align-items: flex-start; padding: 16px 20px; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel .task-list .task-description { margin: 10px 0 4px; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel .task-list .task-help { margin: 2px 0; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel .task-list .text-link { align-self: flex-end; margin-top: auto; padding-top: 8px; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel .task-list-pager { margin-top: 20px; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel .task-detail > .card-header { padding: 0 0 16px; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel .task-detail > .card-header h3 { margin: 0; font-size: 20px; }
+.workspace-main:has(> .client-detail-banner) .client-task-panel .task-history-pager { margin: 16px 0 0 auto; }
+@media (max-width: 1250px) { .workspace-main:has(> .client-detail-banner) .client-task-panel .task-with-detail { grid-template-columns: 320px minmax(0, 1fr); } }
+@media (max-width: 950px) { .workspace-main:has(> .client-detail-banner) .client-task-panel .task-with-detail { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  .workspace-main:has(> .client-detail-banner) .client-task-panel { gap: 16px 0; padding-bottom: 16px; }
+  .workspace-main:has(> .client-detail-banner) .client-task-panel > * { margin-inline: 16px; }
+  .workspace-main:has(> .client-detail-banner) .client-task-panel > .card-header { grid-column: 1 / -1; padding: 16px; }
+  .workspace-main:has(> .client-detail-banner) .client-task-panel > .task-toolbar { grid-column: 1 / -1; grid-row: 2; padding: 0; margin: 0 16px; border: 0; }
+  .workspace-main:has(> .client-detail-banner) .client-task-panel > .task-toolbar > .button { flex: 1 1 0; padding-inline: 8px; }
+  .workspace-main:has(> .client-detail-banner) .client-task-panel > .task-editor { padding: 16px; }
+  .workspace-main:has(> .client-detail-banner) .client-task-panel .task-layout:not(.task-with-detail) .task-list { grid-template-columns: minmax(0, 1fr); }
+  .workspace-main:has(> .client-detail-banner) .client-task-panel .task-list > li { padding: 16px; }
+  .workspace-main:has(> .client-detail-banner) .client-task-panel :is(.task-list-pager, .task-history-pager) { margin-inline: auto; }
+}
