@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Icon } from '../../core/components/Icon'
 import { EmptyState } from '../../core/components/EmptyState'
+import { Pager } from '../../core/components/Pager'
 import { WebSessionError } from '../auth/webSessionApi'
 import { useWorkspaceRead, useWorkspaceSession } from '../workspace/workspaceSession'
 import { MealLogList } from './ClientRecordViews'
@@ -81,12 +82,9 @@ function MealLogContent({ clientId, clientName, compact }: { clientId: string; c
       {state.data.items.length === 0
         ? <EmptyState icon="leaf" title={range.from || range.to ? 'Bu aralıkta öğün kaydı yok' : 'Henüz öğün kaydı yok'}>Başka bir tarih aralığı seçebilir veya öğünleri yenileyebilirsiniz.</EmptyState>
         : <MealLogList review collapseValues={compact} clientName={clientName} clientId={clientId} records={state.data.items} renderComments={meal => <MealLogComments mealLogId={meal.id} initiallyOpen={compact} onAccessDenied={denied} />} />}
-      <div className="meal-preview-pagination">
-        <button className="button button-secondary" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Önceki öğün sayfası</button>
-        <p role="status">{state.data.totalCount} öğün · Sayfa {page}</p>
-        <button className="button button-secondary" disabled={page * 10 >= state.data.totalCount} onClick={() => setPage(value => value + 1)}>Sonraki öğün sayfası</button>
-      </div>
+      <Pager className="meal-log-pager" status={`${state.data.totalCount} öğün · Sayfa ${page}`} previousLabel="Önceki öğün sayfası" nextLabel="Sonraki öğün sayfası"
+        previousDisabled={page <= 1} nextDisabled={page * 10 >= state.data.totalCount} onPrevious={() => setPage(value => value - 1)} onNext={() => setPage(value => value + 1)} />
     </>}
-    <div className="panel-actions"><button className="button button-secondary" disabled={state.pending} onClick={() => { setAccessError(''); refresh() }}>Öğünleri yenile</button></div>
+    <div className="panel-actions"><button className="button button-secondary pager-refresh" aria-label="Öğünleri yenile" disabled={state.pending} onClick={() => { setAccessError(''); refresh() }}><Icon name="refresh" />Yenile</button></div>
   </section>
 }

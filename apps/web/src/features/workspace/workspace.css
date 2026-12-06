@@ -610,7 +610,7 @@
 .reference-meals .meal-review-detail { gap: 16px; }
 .reference-meals .meal-review-detail .record-header { padding: 24px 24px 16px; }
 .reference-meals .meal-review-detail .record-header h3 { font-size: 22px; }
-.reference-meals .meal-log-panel > .meal-preview-pagination { grid-column: 1 / 4; justify-self: end; padding: 0; font-size: 13px; }
+.reference-meals .meal-log-panel > .meal-log-pager { grid-column: 1 / 4; justify-self: end; }
 .reference-meals .meal-log-panel > .panel-actions { grid-column: 4; padding: 0; }
 /* 1250px altında "Danışan profilini aç" görünür; arama, danışan ve tarih aynı satırda kalsın diye bağlantı filtrelerin altına iner. */
 @media (max-width: 1250px) {
@@ -623,7 +623,7 @@
   .reference-meals .meal-review-detail .meal-record-summary > span + span { border-left: 0; padding-left: 0; }
 }
 @media (max-width: 1000px) {
-  .reference-meals .meal-log-panel > .meal-preview-pagination { grid-column: 1 / -1; justify-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .reference-meals .meal-log-panel > .meal-log-pager { grid-column: 1 / -1; justify-self: center; }
   .reference-meals .meal-log-panel > .panel-actions { grid-column: 1 / -1; }
   .reference-meals .meal-log-panel > .panel-actions > .button { width: 100%; }
 }
@@ -639,9 +639,6 @@
   .reference-meals .meal-review-detail .record-header { padding: 20px 20px 12px; }
   .reference-meals .meal-review-detail .record-header :is(time, .meal-type-caption) { font-size: 14px; }
   .reference-meals .meal-review-detail .meal-record-summary { margin-inline: 20px; padding: 12px 16px; font-size: 15px; }
-  .reference-meals .meal-log-panel > .meal-preview-pagination { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-self: stretch; text-align: center; }
-  .reference-meals .meal-log-panel > .meal-preview-pagination > p { grid-column: 1 / -1; grid-row: 1; }
-  .reference-meals .meal-log-panel > .meal-preview-pagination > .button { font-size: 14px; padding-inline: 8px; }
 }
 
 /* Randevular (/calisma-alani/randevular): ortak kap, negatif kenarlar yok, yan kartlar içerik kadar. */
@@ -761,7 +758,7 @@
 .workspace-main:has(> .client-detail-banner) .meal-log-panel > .card-header h2 { font-size: 22px; }
 .workspace-main:has(> .client-detail-banner) .meal-log-panel > .meal-date-dropdown { justify-self: start; width: min(100% - 40px, 335px); margin-inline: 20px; }
 .workspace-main:has(> .client-detail-banner) .meal-review-layout { grid-template-columns: 360px minmax(0, 1fr); gap: 24px; padding: 0 20px; }
-.workspace-main:has(> .client-detail-banner) .meal-log-panel > .meal-preview-pagination { grid-column: 1; justify-self: end; padding: 0; font-size: 13px; }
+.workspace-main:has(> .client-detail-banner) .meal-log-panel > .meal-log-pager { grid-column: 1; justify-self: end; }
 .workspace-main:has(> .client-detail-banner) .meal-log-panel > .panel-actions { grid-column: 2; margin: 0; padding: 0 20px 0 0; }
 @media (max-width: 1250px) {
   .workspace-main:has(> .client-detail-banner) .meal-review-layout { grid-template-columns: 280px minmax(0, 1fr); }
@@ -770,16 +767,13 @@
 }
 @media (max-width: 1000px) {
   .workspace-main:has(> .client-detail-banner) .meal-review-layout { grid-template-columns: minmax(0, 1fr); }
-  .workspace-main:has(> .client-detail-banner) .meal-log-panel > .meal-preview-pagination { grid-column: 1 / -1; justify-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); padding-inline: 20px; }
+  .workspace-main:has(> .client-detail-banner) .meal-log-panel > .meal-log-pager { grid-column: 1 / -1; justify-self: center; }
   .workspace-main:has(> .client-detail-banner) .meal-log-panel > .panel-actions { grid-column: 1 / -1; padding-inline: 20px; }
   .workspace-main:has(> .client-detail-banner) .meal-log-panel > .panel-actions > .button { width: 100%; }
 }
 @media (max-width: 600px) {
   .workspace-main:has(> .client-detail-banner) .meal-log-panel > .meal-date-dropdown { width: calc(100% - 32px); margin-inline: 16px; }
   .workspace-main:has(> .client-detail-banner) .meal-review-layout { padding-inline: 16px; }
-  .workspace-main:has(> .client-detail-banner) .meal-log-panel > :is(.meal-preview-pagination, .panel-actions) { padding-inline: 16px; }
+  .workspace-main:has(> .client-detail-banner) .meal-log-panel > .panel-actions { padding-inline: 16px; }
   .workspace-main:has(> .client-detail-banner) .meal-review-detail .meal-record-summary { margin-inline: 20px; padding: 12px 16px; font-size: 15px; }
-  .workspace-main:has(> .client-detail-banner) .meal-log-panel > .meal-preview-pagination { grid-template-columns: repeat(2, minmax(0, 1fr)); text-align: center; }
-  .workspace-main:has(> .client-detail-banner) .meal-log-panel > .meal-preview-pagination > p { grid-column: 1 / -1; grid-row: 1; }
-  .workspace-main:has(> .client-detail-banner) .meal-log-panel > .meal-preview-pagination > .button { font-size: 14px; padding-inline: 8px; }
 }

@@ -1,0 +1,11 @@
+.pager { display: flex; align-items: stretch; width: max-content; max-width: 100%; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.pager > p { display: flex; align-items: center; margin: 0; padding: 0 14px; min-height: 40px; border-inline: 1px solid var(--border-strong); color: var(--text-primary); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.pager-step { display: grid; place-items: center; width: 40px; min-height: 40px; padding: 0; border: 0; background: transparent; color: var(--text-primary); cursor: pointer; }
+.pager-step .icon { width: 18px; height: 18px; }
+.pager-previous .icon { rotate: 90deg; }
+.pager-next .icon { rotate: -90deg; }
+.pager-step:hover:not(:disabled) { background: var(--brand-soft); }
+.pager-step:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
+.pager-step:disabled { opacity: .35; cursor: not-allowed; }
+.pager-refresh { min-height: 42px; padding: 8px 16px; font-size: 15px; }
+.pager-refresh .icon { width: 18px; height: 18px; }
