@@ -953,3 +953,43 @@
   .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-pagination { grid-column: 1 / -1; justify-self: center; margin: 0; }
   .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .nutrition-refresh-actions { grid-column: 1 / -1; justify-self: center; }
 }
+
+/* Bağlantılar ve davet sayfası */
+.workspace-main:has(> .invitation-card) .invitation-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 20px; padding: 20px; margin-bottom: 24px; }
+.workspace-main:has(> .invitation-card) .invitation-card > div { display: contents; }
+.workspace-main:has(> .invitation-card) .invitation-icon { grid-row: 1 / span 2; }
+.workspace-main:has(> .invitation-card) .invitation-card h2 { grid-column: 2; margin: 0; font-size: 22px; }
+.workspace-main:has(> .invitation-card) .invitation-card > div > p { grid-column: 2; margin: 0; font-size: 14px; }
+.workspace-main:has(> .invitation-card) .invitation-card > div > .button { grid-column: 3; grid-row: 1 / span 2; }
+.workspace-main:has(> .invitation-card) .invitation-card .form-message { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 20px; margin: 16px 0 0; padding: 16px 20px; }
+.workspace-main:has(> .invitation-card) .invitation-card .form-message > * { grid-column: 1; margin: 0; }
+.workspace-main:has(> .invitation-card) .invitation-card .form-message > .button { grid-column: 2; grid-row: 1 / span 2; }
+.workspace-main:has(> .invitation-card) .invitation-card .form-message > p:nth-of-type(2) { font-size: 13px; }
+.workspace-main:has(> .invitation-card) .invitation-card .form-message .invitation-code { margin-block: 4px 0; }
+.workspace-main:has(> .invitation-card) :is(.invitation-card, .connection-card) .button { min-height: 42px; padding: 8px 16px; font-size: 15px; }
+.workspace-main:has(> .invitation-card) .connection-card .card-header { padding: 20px; flex-wrap: wrap; }
+.workspace-main:has(> .invitation-card) .connection-card .card-header h2 { font-size: 22px; }
+.workspace-main:has(> .invitation-card) .connection-card .card-header p { font-size: 14px; }
+.workspace-main:has(> .invitation-card) .connection-card .card-header > div { flex: 1 1 auto; }
+.workspace-main:has(> .invitation-card) .connection-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 20px; padding: 16px 20px; }
+.workspace-main:has(> .invitation-card) .connection-list li > * { grid-column: 1; margin: 0; }
+.workspace-main:has(> .invitation-card) .connection-list li > :is(.expert-pagination, .button) { grid-column: 2; grid-row: 1 / span 2; margin: 0; gap: 12px; }
+.workspace-main:has(> .invitation-card) .connection-heading { justify-content: flex-start; }
+.workspace-main:has(> .invitation-card) .connection-list p { font-size: 13px; }
+.workspace-main:has(> .invitation-card) .connection-pager { margin: 0 20px 20px auto; }
+.workspace-main:has(> .invitation-card) .connection-list + .connection-pager { margin-top: 0; border-top: 0; }
+.workspace-main:has(> .invitation-card) .connection-list:not(:empty) { border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+@media (max-width: 600px) {
+  .workspace-main:has(> .invitation-card) .invitation-card { grid-template-columns: auto minmax(0, 1fr); padding: 16px; gap: 8px 16px; }
+  .workspace-main:has(> .invitation-card) .invitation-icon { grid-row: 1; }
+  .workspace-main:has(> .invitation-card) .invitation-card > div > p { grid-column: 1 / -1; }
+  .workspace-main:has(> .invitation-card) .invitation-card > div > .button, .workspace-main:has(> .invitation-card) .invitation-card .form-message > .button { grid-column: 1 / -1; grid-row: auto; width: 100%; margin-top: 8px; }
+  .workspace-main:has(> .invitation-card) .invitation-card .form-message { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .workspace-main:has(> .invitation-card) .connection-card .card-header { padding: 16px; }
+  .workspace-main:has(> .invitation-card) .connection-card .panel-filter { flex: 1 1 auto; }
+  .workspace-main:has(> .invitation-card) .connection-card .panel-filter > :last-child { flex: 1; }
+  .workspace-main:has(> .invitation-card) .connection-list li { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .workspace-main:has(> .invitation-card) .connection-list li > :is(.expert-pagination, .button) { grid-column: 1; grid-row: auto; margin-top: 12px; }
+  .workspace-main:has(> .invitation-card) .connection-list li > .expert-pagination { display: grid; grid-template-columns: 1fr 1fr; }
+  .workspace-main:has(> .invitation-card) .connection-pager { margin: 0 auto 16px; }
+}

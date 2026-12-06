@@ -7,6 +7,7 @@ import type { InvitationCodeResponse, RelationshipStatus } from './relationshipA
 import { Icon } from '../../core/components/Icon'
 import { EmptyState } from '../../core/components/EmptyState'
 import { ConfirmationDialog } from '../../core/components/ConfirmationDialog'
+import { Pager } from '../../core/components/Pager'
 
 const labels: Record<RelationshipStatus, string> = { pending: 'Bekleyen', active: 'Aktif', rejected: 'Reddedilen', ended: 'Sonlanan' }
 export function ConnectionsPage() {
@@ -50,16 +51,17 @@ function ConnectionsContent() {
       {invitation && <InvitationCode key={`${invitation.invitationCode}:${invitation.expiresAt}`} invitation={invitation} busy={busy} />}</div>
     </section>
     {message && <p role="alert">{message}</p>}{notice && <p role="status">{notice}</p>}{busy && <p role="status">İşlem sürüyor…</p>}
-    <section className="card"><header className="card-header"><div><h2>Danışan bağlantıları</h2><p>{state.data ? `${state.data.totalCount} bağlantı` : 'Talepler, aktif bağlantılar ve geçmiş'}</p></div><label className="panel-filter">Durum<Select disabled={busy || state.pending} value={status} onChange={event => { setStatus(event.target.value as RelationshipStatus); setPage(1); setNotice('') }}>{Object.entries(labels).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</Select></label></header>
+    <section className="card connection-card"><header className="card-header"><div><h2>Danışan bağlantıları</h2><p>{state.data ? `${state.data.totalCount} bağlantı` : 'Talepler, aktif bağlantılar ve geçmiş'}</p></div><label className="panel-filter">Durum<Select disabled={busy || state.pending} value={status} onChange={event => { setStatus(event.target.value as RelationshipStatus); setPage(1); setNotice('') }}>{Object.entries(labels).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</Select></label>
+      <button className="button button-secondary pager-refresh" aria-label="Bağlantıları yenile" disabled={busy || state.pending} onClick={state.refresh}><Icon name="refresh" />Yenile</button></header>
       {state.pending && <p className="panel-feedback" role="status">Bağlantılar okunuyor…</p>}{state.message && <p className="panel-feedback error-message" role="alert">{state.message}</p>}
       {state.data && <>{state.data.totalCount === 0 && <EmptyState icon="link" title="Bu durumda bağlantı bulunmuyor.">Farklı bir durum seçebilir veya yeni bir davet kodu oluşturabilirsiniz.</EmptyState>}
         <ul className="connection-list" aria-label="Danışan bağlantıları">{state.data.items.map(row => <li key={row.id}><div className="connection-heading"><h3>Danışan adı mevcut değil</h3><span className="neutral-badge">{labels[row.status]}</span></div><p>Talep: <time dateTime={row.requestedAt}>{new Date(row.requestedAt).toLocaleString('tr-TR')}</time></p>
           {row.status === 'pending' && <div className="expert-pagination"><button className="button button-primary" disabled={busy || state.pending} onClick={() => { void mutate('accept', row.id) }}>Kabul et</button><button className="button button-secondary" disabled={busy || state.pending} onClick={() => { void mutate('reject', row.id) }}>Reddet</button></div>}
           {row.status === 'active' && <button className="button button-secondary" disabled={busy || state.pending} onClick={() => setEndingId(row.id)}>Bağlantıyı sonlandır</button>}
         </li>)}</ul>
-        <div className="panel-pagination"><button className="button button-secondary" disabled={busy || page <= 1} onClick={() => setPage(value => value - 1)}>Önceki sayfa</button><span>Sayfa {page}</span><button className="button button-secondary" disabled={busy || page * 10 >= state.data.totalCount} onClick={() => setPage(value => value + 1)}>Sonraki sayfa</button></div>
+        <Pager className="connection-pager" status={`Sayfa ${page}`} previousLabel="Önceki sayfa" nextLabel="Sonraki sayfa" previousDisabled={busy || page <= 1}
+          nextDisabled={busy || page * 10 >= state.data.totalCount} onPrevious={() => setPage(value => value - 1)} onNext={() => setPage(value => value + 1)} />
       </>}
-      <div className="panel-actions"><button className="button button-secondary" disabled={busy || state.pending} onClick={state.refresh}>Bağlantıları yenile</button></div>
     </section>
     {endingId && <ConfirmationDialog title="Danışan bağlantısını sonlandır" confirmLabel="Onayla ve sonlandır" destructive onCancel={() => setEndingId(undefined)} onConfirm={() => { const id = endingId; setEndingId(undefined); void mutate('end', id) }}>
       <p>Bu danışanla bağlantınız sonlandırılacak ve paylaşılan verilere erişiminiz kapanacak. Bu ilişkiye ait aktif atanmış programınız arşivlenecek, açık görevleriniz iptal edilecek. Kayıt geçmişi korunur.</p>
