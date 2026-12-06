@@ -1,6 +1,8 @@
 import { DateField } from '../../core/components/DateField'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { EmptyState } from '../../core/components/EmptyState'
+import { Icon } from '../../core/components/Icon'
+import { Pager } from '../../core/components/Pager'
 import { WebSessionError } from '../auth/webSessionApi'
 import { useWorkspaceRead, useWorkspaceSession } from '../workspace/workspaceSession'
 import { WaterLogList } from './ClientRecordViews'
@@ -64,8 +66,8 @@ function WaterLogContent({ clientId }: { clientId: string }) {
     window.addEventListener('focus', visible); document.addEventListener('visibilitychange', invalidate)
     return () => { window.clearInterval(timer); window.removeEventListener('focus', visible); document.removeEventListener('visibilitychange', invalidate) }
   }, [])
-  return <section className="card" aria-label="Su takibi">
-    <header className="card-header"><div><h2>Su takibi</h2><p>Danışanın paylaştığı tüketim kayıtları ve günlük toplamları.</p></div><span className="neutral-badge">Salt okunur</span></header>
+  return <section className="card water-panel" aria-label="Su takibi">
+    <header className="card-header"><div><h2>Su takibi</h2><p>Danışanın paylaştığı tüketim kayıtları ve günlük toplamları.</p></div><span className="card-header-actions"><span className="neutral-badge">Salt okunur</span><button className="button button-secondary pager-refresh" aria-label="Su takibini yenile" disabled={state.pending} onClick={state.refresh}><Icon name="refresh" />Yenile</button></span></header>
     <div className="meal-preview-filters water-date-filters">
       <p>Tarihler ve kayıt saatleri cihazınızın saat dilimindedir: {Intl.DateTimeFormat().resolvedOptions().timeZone}. Geçmiş aralığı başlangıç ve bitiş dahil en fazla 31 gündür.</p>
       <label>Su günü<DateField type="date" value={day} onChange={event => { setDay(event.target.value); setPage(1) }} /></label>
@@ -79,12 +81,9 @@ function WaterLogContent({ clientId }: { clientId: string }) {
       <div className="water-day-total" role="status" aria-label="Seçilen günün su toplamı"><h3>{day} · Günlük toplam</h3><strong>{number.format(state.data.total.totalAmountMl)} mL</strong></div>
       {state.data.records.items.length > 0 ? <WaterLogList clientId={clientId} records={state.data.records.items} />
         : <EmptyState icon="water" title={state.data.records.totalCount > 0 ? 'Bu sayfada su kaydı kalmadı' : 'Seçilen günde su kaydı yok'}>Başka bir gün seçebilir veya kayıtları yenileyebilirsiniz.</EmptyState>}
-      <div className="meal-preview-pagination"><button className="button button-secondary" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Önceki su sayfası</button>
-        <p role="status">{state.data.records.totalCount} su kaydı · Sayfa {page}</p>
-        <button className="button button-secondary" disabled={page * 10 >= state.data.records.totalCount} onClick={() => setPage(p => p + 1)}>Sonraki su sayfası</button>
-      </div>
+      <Pager className="record-pager" status={`${state.data.records.totalCount} su kaydı · Sayfa ${page}`} previousLabel="Önceki su sayfası" nextLabel="Sonraki su sayfası"
+        previousDisabled={page <= 1} nextDisabled={page * 10 >= state.data.records.totalCount} onPrevious={() => setPage(p => p - 1)} onNext={() => setPage(p => p + 1)} />
       <WaterHistory days={state.data.history} />
     </>}
-    <div className="panel-actions"><button className="button button-secondary" disabled={state.pending} onClick={state.refresh}>Su takibini yenile</button></div>
   </section>
 }

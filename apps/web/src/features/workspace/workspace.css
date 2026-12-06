@@ -814,3 +814,48 @@
   .workspace-main:has(> .client-detail-banner) .client-task-panel .task-list > li { padding: 16px; }
   .workspace-main:has(> .client-detail-banner) .client-task-panel :is(.task-list-pager, .task-history-pager) { margin-inline: auto; }
 }
+
+/* Danışan detayı > Ölçüm ve Su: yenile başlıkta, 3 sütun grafik, tek satır ölçüm kayıtları, kompakt su kayıtları. */
+.workspace-main:has(> .client-detail-banner) :is(.measurement-panel, .water-panel) > .card-header h2 { font-size: 22px; }
+.workspace-main:has(> .client-detail-banner) :is(.measurement-panel, .water-panel) .card-header-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.workspace-main:has(> .client-detail-banner) :is(.measurement-panel, .water-panel) .meal-preview-filters { padding: 16px 20px; }
+.workspace-main:has(> .client-detail-banner) :is(.measurement-panel, .water-panel) .meal-preview-actions > .button { min-height: 42px; padding: 8px 16px; font-size: 15px; }
+.workspace-main:has(> .client-detail-banner) :is(.measurement-panel, .water-panel) .meal-preview-filters input { min-height: 42px; }
+.workspace-main:has(> .client-detail-banner) :is(.measurement-panel, .water-panel) .record-pager { margin: 0 20px 20px auto; }
+.workspace-main:has(> .client-detail-banner) .measurement-charts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 20px; }
+.workspace-main:has(> .client-detail-banner) .measurement-chart text { font-size: 16px; }
+.workspace-main:has(> .client-detail-banner) .measurement-chart:not(:has(svg)) { order: 1; grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px 16px; }
+.workspace-main:has(> .client-detail-banner) .measurement-chart:not(:has(svg)) p { margin: 0; }
+.workspace-main:has(> .client-detail-banner) .measurement-panel .record-list { padding: 0 20px; gap: 12px; }
+.workspace-main:has(> .client-detail-banner) .water-panel .water-day-total { padding: 16px 20px; }
+.workspace-main:has(> .client-detail-banner) .water-records { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 20px; }
+.workspace-main:has(> .client-detail-banner) .water-record { gap: 12px; padding: 12px 16px; }
+.workspace-main:has(> .client-detail-banner) .water-record strong { margin-bottom: 2px; font-size: 18px; }
+.workspace-main:has(> .client-detail-banner) .water-history { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 24px; padding: 0 20px 20px; }
+.workspace-main:has(> .client-detail-banner) .water-history .measurement-chart svg { height: 260px; }
+.workspace-main:has(> .client-detail-banner) .water-history .measurement-chart text { font-size: 12px; }
+@media (min-width: 1101px) {
+  .workspace-main:has(> .client-detail-banner) .measurement-record { display: grid; grid-template-columns: 210px minmax(0, 1fr) auto; align-items: center; column-gap: 16px; padding: 12px 20px; }
+  .workspace-main:has(> .client-detail-banner) .measurement-record > .record-header { display: contents; }
+  .workspace-main:has(> .client-detail-banner) .measurement-record > .record-header > :first-child { grid-column: 1; grid-row: 1; }
+  .workspace-main:has(> .client-detail-banner) .measurement-record > .record-header > .neutral-badge { grid-column: 3; grid-row: 1; }
+  .workspace-main:has(> .client-detail-banner) .measurement-record > .measurement-quantities { grid-column: 2; grid-row: 1; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 0; }
+  .workspace-main:has(> .client-detail-banner) .measurement-record > .record-note { grid-column: 1 / -1; margin: 10px -20px -12px; }
+}
+@media (max-width: 1250px) { .workspace-main:has(> .client-detail-banner) .measurement-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .workspace-main:has(> .client-detail-banner) .water-history { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1100px) { .workspace-main:has(> .client-detail-banner) .water-records { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  .workspace-main:has(> .client-detail-banner) :is(.measurement-panel, .water-panel) > .card-header { flex-direction: column; align-items: flex-start; }
+  .workspace-main:has(> .client-detail-banner) :is(.measurement-panel, .water-panel) .meal-preview-filters { padding-inline: 16px; }
+  .workspace-main:has(> .client-detail-banner) :is(.measurement-panel, .water-panel) .record-pager { margin: 16px auto; }
+  .workspace-main:has(> .client-detail-banner) :is(.measurement-panel, .water-panel) .meal-preview-actions { display: grid; width: 100%; gap: 8px; }
+  .workspace-main:has(> .client-detail-banner) :is(.measurement-panel, .water-panel) .meal-preview-actions > .button { width: 100%; }
+  .workspace-main:has(> .client-detail-banner) .measurement-charts { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .workspace-main:has(> .client-detail-banner) .measurement-chart text { font-size: 20px; }
+  .workspace-main:has(> .client-detail-banner) .measurement-panel .record-list { padding-inline: 16px; }
+  .workspace-main:has(> .client-detail-banner) .water-records { padding: 16px; }
+  .workspace-main:has(> .client-detail-banner) .water-history { padding: 0 16px 16px; }
+  .workspace-main:has(> .client-detail-banner) .water-history .measurement-chart svg { height: auto; }
+  .workspace-main:has(> .client-detail-banner) .water-history .measurement-chart text { font-size: 18px; }
+}
