@@ -75,7 +75,7 @@ function ClientSections({ client }: { client: ClientDashboardResponse }) {
     {section === 'ozet' && <section className="inline-note client-profile-note" aria-label="Danışan özeti"><Icon name="info" /><p>Her kayıt türü danışanın bağımsız paylaşım izniyle açılır. Program ve görev taslaklarınız bu danışanın bölümleri arasında geçiş yaparken korunur.</p></section>}
     {(opened.program || section === 'program') && <div hidden={section !== 'program'} inert={section !== 'program'}><NutritionPlanPanel clientId={client.clientId} clientName={client.displayName} active={section === 'program'} onReturnToEditor={() => { if (section !== 'program') navigate(target('program')) }} /></div>}
     {(opened.gorevler || section === 'gorevler') && <div hidden={section !== 'gorevler'} inert={section !== 'gorevler'}><ClientTaskPanel clientId={client.clientId} /></div>}
-    {section === 'ogunler' && <MealLogPanel clientId={client.clientId} />}
+    {section === 'ogunler' && <MealLogPanel compact clientId={client.clientId} />}
     {section === 'olcum-su' && <><BodyMeasurementPanel clientId={client.clientId} /><WaterLogPanel clientId={client.clientId} /></>}
     {section === 'tahliller' && <LabReportPanel clientId={client.clientId} />}
   </>
