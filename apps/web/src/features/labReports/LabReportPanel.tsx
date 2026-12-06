@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { EmptyState } from '../../core/components/EmptyState'
+import { Icon } from '../../core/components/Icon'
 import { WebSessionError } from '../auth/webSessionApi'
 import { useWorkspaceSession } from '../workspace/workspaceSession'
 import { getLabReports } from './labReportApi'
@@ -45,7 +46,7 @@ function LabReports({ clientId }: { clientId: string }) {
   useLabRefresh(state.revalidate)
   return <>
     <ManualLabReportForm clientId={clientId} onCreated={id => { setPage(1); setSelected(id); state.revalidate() }} />
-    <section className="card lab-list" aria-label="Paylaşılan tahlil raporları"><header className="card-header"><div><h3>Raporlar</h3><p>Yalnız bu aktif ilişkiye paylaşılan kayıtlar.</p></div><button className="button button-secondary" disabled={state.pending} onClick={state.refresh}>Rapor listesini yenile</button></header>
+    <section className="card lab-list" aria-label="Paylaşılan tahlil raporları"><header className="card-header"><div><h3>Raporlar</h3><p>Yalnız bu aktif ilişkiye paylaşılan kayıtlar.</p></div><button className="button button-secondary pager-refresh" aria-label="Rapor listesini yenile" disabled={state.pending} onClick={state.refresh}><Icon name="refresh" />Yenile</button></header>
       {state.pending && <p role="status" className="lab-feedback">Rapor listesi okunuyor…</p>}{state.message && <p role="alert" className="lab-feedback">{state.message}</p>}
       {state.data && <>{state.data.items.length === 0 ? <EmptyState icon="lab" title="Paylaşılan rapor yok">Danışan mobil uygulamadan kategori iznini, tahlil açık onayını ve rapor paylaşımını ayrı yönetir.</EmptyState> : <ul className="lab-report-list">{state.data.items.map(report => <li key={report.id}><button className="lab-report-choice" aria-pressed={selected === report.id} onClick={() => setSelected(report.id)}>
         <strong>{report.labName ?? 'Laboratuvar adı bilinmiyor'}</strong><span>{report.document?.originalFileName ?? 'Manuel rapor'}</span><span>Örnek alma: {labDate(report.collectedAt ?? report.collectedDate)}</span>

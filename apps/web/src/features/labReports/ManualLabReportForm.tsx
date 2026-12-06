@@ -25,7 +25,7 @@ export function ManualLabReportForm({ clientId, onCreated }: { clientId: string;
       }, () => {})
     } catch (error) { mutation.setMessage(error instanceof Error ? error.message : 'Alanları kontrol edin.') }
   }
-  return <section className="card lab-feedback" aria-label="Manuel tahlil oluşturma"><h3>Manuel rapor</h3>
+  return <section className="card lab-feedback manual-lab-card" aria-label="Manuel tahlil oluşturma"><h3>Manuel rapor</h3>
     <p>Danışanın bu ilişkide manuel uzman kaydı oluşturulmasını içeren açık onayı ve tahlil kategorisi izni gerekir. Oluşturulan rapor yalnız bu ilişkiye paylaşılır; sonuçlar inceleme bekler.</p>
     {mutation.message && <p role="alert">{mutation.message}</p>}
     {!open ? <button className="button button-secondary" onClick={() => setOpen(true)}>Manuel rapor oluştur</button> : <form ref={form} className="lab-edit-form" onSubmit={event => { void submit(event) }}>
