@@ -908,3 +908,48 @@
   .workspace-main:has(> .client-detail-banner) .lab-panel .lab-history-compare :is(.lab-table-scroll, .lab-empty, .lab-notice), .workspace-main:has(> .client-detail-banner) .lab-panel .lab-history-controls, .workspace-main:has(> .client-detail-banner) .lab-panel .lab-history-chart { margin-left: 16px; margin-right: 16px; }
   .workspace-main:has(> .client-detail-banner) .lab-panel .lab-edit-actions > .button { flex: 1 1 100%; }
 }
+
+/* Danışan detayı · Program sekmesi (liste) */
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 0; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > *, .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .plan-list-view > * { grid-column: 1 / -1; margin: 0; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .plan-list-view { display: contents; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .page-heading { grid-column: 1; padding: 20px; border-right: 0; border-radius: var(--radius-medium) 0 0 var(--radius-medium); background: var(--surface); box-shadow: var(--shadow-card); }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .page-heading h2 { font-size: 22px; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .page-heading p { font-size: 14px; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .program-page-actions { grid-column: 2; display: flex; align-items: center; gap: 12px; padding: 20px; border: 1px solid var(--border); border-left: 0; border-radius: 0 var(--radius-medium) var(--radius-medium) 0; background: var(--surface); box-shadow: var(--shadow-card); }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .program-page-actions > .button-primary { order: 1; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .button { min-height: 42px; padding: 8px 16px; font-size: 15px; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-programs-grid { display: grid; gap: 24px; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > * { grid-column: 1 / -1; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .card-header { padding: 20px; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .card-header h3 { font-size: 22px; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .card-header p { font-size: 14px; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .expert-pagination { grid-column: 1; padding: 16px 20px; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .program-content-disclosure:not([open]) { grid-column: 2; display: flex; align-items: center; padding-right: 20px; border-top: 1px solid var(--border); background: var(--surface-page); }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .program-content-disclosure > summary { padding: 8px 20px; font-size: 15px; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .program-content-disclosure:not([open]) > summary { padding-inline: 0; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-content p { font-size: 14px; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .plan-targets { font-size: 14px; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .plan-meals h4 { font-size: 15px; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-pagination { grid-column: 1; justify-self: start; }
+.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .nutrition-refresh-actions { grid-column: 2; justify-self: end; margin: 0; padding: 0; border: 0; }
+@media (min-width: 1001px) {
+  .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .nutrition-card > .nutrition-content, .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .nutrition-content { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px 24px; align-items: start; }
+  .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .nutrition-content > p { grid-column: 1 / -1; margin: 0; }
+  .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .nutrition-content > .plan-targets { margin: 0; }
+}
+@media (max-width: 1000px) {
+  .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .page-heading, .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .program-page-actions { grid-column: 1 / -1; border: 1px solid var(--border); border-radius: var(--radius-medium); }
+  .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .page-heading { margin-bottom: -12px; }
+}
+@media (max-width: 600px) {
+  .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .page-heading, .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .program-page-actions, .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .card-header { padding: 16px; }
+  .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .program-page-actions { flex-direction: column; align-items: stretch; }
+  .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .program-page-actions > .button-primary { order: 0; }
+  .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .expert-pagination { grid-column: 1 / -1; padding: 16px; }
+  .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .program-content-disclosure:not([open]) { grid-column: 1 / -1; padding: 0; }
+  .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .program-content-disclosure:not([open]) > summary { padding: 12px 16px; }
+  .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-pagination { grid-column: 1 / -1; justify-self: center; margin: 0; }
+  .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .nutrition-refresh-actions { grid-column: 1 / -1; justify-self: center; }
+}

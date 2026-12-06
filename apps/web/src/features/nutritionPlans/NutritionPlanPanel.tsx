@@ -13,6 +13,7 @@ import { usePlanNavigation } from './usePlanNavigation'
 import { getNutritionPlan } from './nutritionPlanApi'
 import './nutritionPlans.css'
 import { Icon } from '../../core/components/Icon'
+import { Pager } from '../../core/components/Pager'
 import { NutritionPlanPrint } from './NutritionPlanPrint'
 
 const statusLabels = { draft: 'Taslak', active: 'Aktif', archived: 'Arşiv' }
@@ -193,12 +194,13 @@ function PlanPanel({ clientId, clientName, active, onReturnToEditor, compact, sh
             <button className="button button-secondary" disabled={busy} onClick={() => { setHistoryId(plan.id) }}>Sürüm geçmişini aç</button><button className="button button-secondary" disabled={busy} onClick={() => setComparisonId(plan.id)}>Program ve tüketimi karşılaştır</button></div></div></details>
           {comparisonId === plan.id && <MealComparisonPanel plan={plan} onClose={() => setComparisonId(undefined)} />}
         </article>)}</div>
-        <nav className="expert-pagination nutrition-pagination" aria-label="Beslenme programı sayfaları"><button className="button button-secondary pagination-step" aria-label="Önceki programlar sayfası" title="Önceki programlar sayfası" disabled={busy || page <= 1} onClick={() => { setPage(value => value - 1); setHistoryId(undefined) }}><Icon name="back" /></button><span>Sayfa {page}<small> / {Math.max(1, Math.ceil(state.data.totalCount / 10))}</small></span><button className="button button-secondary pagination-step" aria-label="Sonraki programlar sayfası" title="Sonraki programlar sayfası" disabled={busy || page * 10 >= state.data.totalCount} onClick={() => { setPage(value => value + 1); setHistoryId(undefined) }}><Icon name="arrow" /></button></nav>
+        <nav className="nutrition-pagination" aria-label="Beslenme programı sayfaları"><Pager status={`Sayfa ${page} / ${Math.max(1, Math.ceil(state.data.totalCount / 10))}`} previousLabel="Önceki programlar sayfası" nextLabel="Sonraki programlar sayfası"
+          previousDisabled={busy || page <= 1} nextDisabled={busy || page * 10 >= state.data.totalCount} onPrevious={() => { setPage(value => value - 1); setHistoryId(undefined) }} onNext={() => { setPage(value => value + 1); setHistoryId(undefined) }} /></nav>
         {historyId && <ProgramHistory key={historyId} planId={historyId} handleDenied={handleDenied} onClose={() => setHistoryId(undefined)} />}
         </div>
       </>}
     </>}
     {confirmation && <PlanConfirmation title={confirmation.title} confirmLabel={confirmation.label} onCancel={() => { setConfirmation(undefined); if (confirmation.label === 'Değişiklikleri sil') { onReturnToEditor?.(); requestAnimationFrame(() => document.getElementById('plan-title')?.focus({ preventScroll: true })) } }} onConfirm={() => { const run = confirmation.run; setConfirmation(undefined); run() }}><p>{confirmation.body}</p></PlanConfirmation>}
-    <div hidden={!!editor} className="nutrition-refresh-actions"><button className="button button-secondary" disabled={busy || state.pending} onClick={refresh}>Programları yeniden kontrol et</button></div>
+    <div hidden={!!editor} className="nutrition-refresh-actions"><button className="button button-secondary pager-refresh" aria-label="Programları yeniden kontrol et" disabled={busy || state.pending} onClick={refresh}><Icon name="refresh" />Yenile</button></div>
   </section>{printProgram && <NutritionPlanPrint clientId={clientId} clientName={clientName ?? 'Belirtilmemiş'} program={printProgram} onBack={() => { restorePrintFocus.current = true; setPrintProgram(undefined) }} />}</>
 }
