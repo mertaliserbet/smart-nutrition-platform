@@ -265,7 +265,7 @@ describe('printable nutrition programs', () => {
     const original = request.getMockImplementation()!
     request.mockImplementation((input, init) => String(input).includes('/dietitian/clients/')
       ? Promise.resolve(Response.json({ items: [], totalCount: 0 })) : original(input, init))
-    render(<MemoryRouter><WorkspaceContext.Provider value={session}><ReportsOverview clientId={clientId} clientName="Örnek İpek" totalClients={1} /></WorkspaceContext.Provider></MemoryRouter>)
+    render(<MemoryRouter><WorkspaceContext.Provider value={session}><ReportsOverview clientId={clientId} clientName="Örnek İpek" /></WorkspaceContext.Provider></MemoryRouter>)
     const start = screen.getByLabelText(/28 günlük dönem başlangıcı/, { selector: 'input' })
     fireEvent.change(start, { target: { value: '2026-11-01' } })
     await waitFor(() => expect(screen.getByRole('button', { name: 'CSV indir' })).toBeEnabled())

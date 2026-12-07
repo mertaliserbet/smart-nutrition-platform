@@ -21,16 +21,16 @@ export function WorkspaceLayout({ audience, profile, children }: {
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
   const admin = audience === 'admin'
-  const navigation: { to: string; label: string; icon: IconName; end?: boolean }[] = admin
+  const navigation: { to: string; label: string; icon: IconName; end?: boolean; soon?: boolean }[] = admin
     ? [{ to: '/yonetim/uzmanlar', label: 'Uzman başvuruları', icon: 'shield' }]
     : [
       { to: '/calisma-alani', label: 'Genel bakış', icon: 'grid', end: true },
       { to: '/calisma-alani/danisanlar', label: 'Danışanlar', icon: 'users' },
       { to: '/calisma-alani/ogun-incelemeleri', label: 'Öğün incelemeleri', icon: 'meal' },
       { to: '/calisma-alani/programlar', label: 'Programlar', icon: 'plan' },
-      { to: '/calisma-alani/randevular', label: 'Randevular', icon: 'calendar' },
-      { to: '/calisma-alani/mesajlar', label: 'Mesajlar', icon: 'message' },
+      { to: '/calisma-alani/randevular', label: 'Randevular', icon: 'calendar', soon: true },
       { to: '/calisma-alani/raporlar', label: 'Raporlar', icon: 'chart' },
+      { to: '/calisma-alani/mesajlar', label: 'Mesajlar', icon: 'message', soon: true },
     ]
   const selectedSection = new URLSearchParams(search).get('bolum')
   const requestedClientId = clientFeatureRoutes.includes(pathname)
@@ -76,11 +76,10 @@ export function WorkspaceLayout({ audience, profile, children }: {
         <Icon name={menuOpen ? 'close' : 'menu'} /></button></div>
       <div id="live-navigation" className={`sidebar-content ${menuOpen ? 'is-open' : ''}`}>
         <nav aria-label={admin ? 'Yönetici paneli' : 'Diyetisyen çalışma alanı'}>
-          {navigation.map(item => <Link key={item.to} to={navigationTarget(item.to)} className={isCurrent(item.to) ? 'active' : undefined} aria-current={isCurrent(item.to) ? 'page' : undefined} onClick={() => setMenuOpen(false)}><Icon name={item.icon} />{item.label}</Link>)}
+          {navigation.map(item => <Link key={item.to} to={navigationTarget(item.to)} className={isCurrent(item.to) ? 'active' : undefined} aria-current={isCurrent(item.to) ? 'page' : undefined} onClick={() => setMenuOpen(false)}><Icon name={item.icon} />{item.label}{item.soon && <span className="nav-soon">Yakında</span>}</Link>)}
         </nav>
-        <div className="sidebar-account"><Link className={pathname === '/hesabim' ? 'active' : ''} to="/hesabim" onClick={() => setMenuOpen(false)}><Icon name="settings" />Ayarlar</Link></div>
+        <div className="sidebar-account"><Link className={pathname === '/hesabim' ? 'active' : ''} to="/hesabim" state={{ returnTo }} onClick={() => setMenuOpen(false)}><Icon name="settings" />Ayarlar</Link></div>
         {profile && <WorkspaceProfileMenu key={pathname} displayName={profile.displayName} email={profile.email} showName>
-          <Link to="/hesabim" state={{ returnTo }}>Hesabım<Icon name="arrow" /></Link>
           {!admin && <Link to="/calisma-alani/baglantilar">Bağlantılar ve davet<Icon name="link" /></Link>}
           <button type="button" onClick={() => { void signOut() }}>Çıkış yap</button>
         </WorkspaceProfileMenu>}

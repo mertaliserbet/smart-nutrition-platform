@@ -40,13 +40,14 @@ function MealLogContent({ clientId, clientName, compact }: { clientId: string; c
     }
   }, [clientId, page, range])
   const state = useWorkspaceRead(load)
-  const refresh = state.refresh
+  const { refresh, revalidate } = state
   useEffect(() => {
-    const recheck = () => { if (document.visibilityState === 'visible') refresh() }
+    // Background revalidation keeps open meal cards and unsent comments on focus return.
+    const recheck = () => { if (document.visibilityState === 'visible') revalidate() }
     window.addEventListener('focus', recheck)
     document.addEventListener('visibilitychange', recheck)
     return () => { window.removeEventListener('focus', recheck); document.removeEventListener('visibilitychange', recheck) }
-  }, [refresh])
+  }, [revalidate])
 
   function applyFilter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

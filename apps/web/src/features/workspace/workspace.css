@@ -1021,3 +1021,5 @@
   .workspace-main:has(> .card > .admin-review-list) .admin-review-list li > .button { grid-column: 1; grid-row: auto; width: 100%; margin-top: 4px; }
   .workspace-main:has(> .card > .admin-review-list) .admin-review-pager { margin: 0 auto 16px; }
 }
+.sidebar nav .nav-soon { margin-left: auto; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--text-secondary); background: var(--brand-soft); }
+.sidebar nav a.active .nav-soon { color: var(--on-brand); background: transparent; border: 1px solid currentColor; }

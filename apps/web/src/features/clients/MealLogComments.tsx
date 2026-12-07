@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useUnsavedWarning } from '../../core/components/useUnsavedWarning'
 import type { FormEvent } from 'react'
 import { Pager } from '../../core/components/Pager'
 import { WebSessionError } from '../auth/webSessionApi'
@@ -26,23 +27,20 @@ function CommentContent({ mealLogId, onAccessDenied, compact = false }: { mealLo
   const [writeError, setWriteError] = useState('')
   const [notice, setNotice] = useState('')
   const writeController = useRef<AbortController | null>(null)
+  useUnsavedWarning(text.trim().length > 0)
   const load = useCallback(async (signal: AbortSignal) => {
-    if (document.visibilityState !== 'visible') return undefined
     try { return await getMealLogComments(mealLogId, page, signal) }
     catch (error) { if (error instanceof WebSessionError && [403, 404].includes(error.status)) onAccessDenied(error); throw error }
   }, [mealLogId, page, onAccessDenied])
   const state = useWorkspaceRead(load)
-  const latest = useRef({ refresh: state.refresh, writing })
-  useEffect(() => { latest.current = { refresh: state.refresh, writing } }, [state.refresh, writing])
+  const latest = useRef({ revalidate: state.revalidate, writing })
+  useEffect(() => { latest.current = { revalidate: state.revalidate, writing } }, [state.revalidate, writing])
   useEffect(() => {
-    const recheck = () => { if (document.visibilityState === 'visible' && !latest.current.writing) latest.current.refresh() }
-    const visibility = () => {
-      if (document.visibilityState !== 'visible') { setText(''); setNotice(''); latest.current.refresh() }
-      else recheck()
-    }
+    // Background revalidation keeps the history and the unsent comment text visible.
+    const recheck = () => { if (document.visibilityState === 'visible' && !latest.current.writing) latest.current.revalidate() }
     const timer = window.setInterval(recheck, 30_000)
-    window.addEventListener('focus', recheck); document.addEventListener('visibilitychange', visibility)
-    return () => { window.clearInterval(timer); window.removeEventListener('focus', recheck); document.removeEventListener('visibilitychange', visibility); writeController.current?.abort() }
+    window.addEventListener('focus', recheck); document.addEventListener('visibilitychange', recheck)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', recheck); document.removeEventListener('visibilitychange', recheck); writeController.current?.abort() }
   }, [])
   function refresh() {
     if (locked) { setText(''); setLocked(false); setWriteError('') }
@@ -69,11 +67,11 @@ function CommentContent({ mealLogId, onAccessDenied, compact = false }: { mealLo
       else if (![400, 422].includes(failure.status)) { setLocked(true); state.refresh() }
     } finally { if (!controller.signal.aborted) setWriting(false) }
   }
-  const ready = state.data && !state.pending && !writing
+  const ready = state.data && !writing
   const fieldId = useId()
   return <section className="meal-comment-content" aria-label="Öğün yorumları">
     <h4>Yorumlar ve danışan yanıtları</h4>
-    {(state.pending || writing) && <p role="status">{writing ? 'Yorum gönderiliyor…' : 'Yorumlar okunuyor…'}</p>}
+    {((state.pending && !state.data) || writing) && <p role="status">{writing ? 'Yorum gönderiliyor…' : 'Yorumlar okunuyor…'}</p>}
     {state.message && <p role="alert">{state.message}</p>}
     {writeError && <p role="alert">{writeError}</p>}
     {notice && <p role="status">{notice}</p>}
@@ -95,7 +93,7 @@ function CommentContent({ mealLogId, onAccessDenied, compact = false }: { mealLo
       <label className={compact ? 'sr-only' : undefined} htmlFor={fieldId}>Öğüne yorumunuz</label>
       <textarea id={fieldId} rows={3} value={text} disabled={!ready || locked} onChange={event => { setText(event.target.value); setWriteError(''); setNotice('') }} aria-describedby={`${fieldId}-count`} />
       <p id={`${fieldId}-count`}>{[...text.trim()].length}/2000 karakter</p>
-      <button className="button button-primary" disabled={!ready || locked} type="submit">Yorum gönder</button>
+      <button className="button button-primary" disabled={!ready || locked || state.pending} type="submit">Yorum gönder</button>
     </form>
     <button className="button button-secondary" disabled={writing || state.pending} onClick={refresh}>Yorumları yenile</button>
   </section>

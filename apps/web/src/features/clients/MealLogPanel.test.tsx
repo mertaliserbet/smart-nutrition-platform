@@ -151,13 +151,14 @@ describe('real meal panel', () => {
     expect(request).toHaveBeenCalledTimes(3)
   })
 
-  it('separates loading, empty and network failure and clears stale data on focus', async () => {
+  it('separates loading, empty and network failure and rechecks in the background on focus', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(result()).mockRejectedValueOnce(new TypeError('Synthetic offline'))
       .mockResolvedValueOnce(Response.json({ items: [], totalCount: 0 }))
     const user = userEvent.setup(); render(panel()); await screen.findByText('Sentetik gerçek API öğünü')
     act(() => window.dispatchEvent(new Event('focus')))
-    expect(screen.queryByText('Sentetik gerçek API öğünü')).not.toBeInTheDocument()
+    expect(screen.getByText('Sentetik gerçek API öğünü')).toBeVisible()
     expect(await screen.findByRole('alert')).toHaveTextContent('sunucuya ulaşılamadı')
+    expect(screen.queryByText('Sentetik gerçek API öğünü')).not.toBeInTheDocument()
     expect(screen.queryByText('0 öğün')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Öğünleri yenile' }))
     expect(await screen.findByText('Henüz öğün kaydı yok')).toBeVisible()

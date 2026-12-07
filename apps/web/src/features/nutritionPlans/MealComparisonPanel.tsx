@@ -47,7 +47,7 @@ function ComparisonContent({ plan, onClose }: { plan: NutritionPlanResponse; onC
   const versions = useWorkspaceRead(loadVersions)
   const load = useCallback((signal: AbortSignal) => readable(() => getMealComparison(plan.clientId, plan.id, versionId, date, signal)), [plan.clientId, plan.id, versionId, date])
   const result = useWorkspaceRead(load)
-  const refresh = result.refresh; const refreshVersions = versions.refresh
+  const refresh = result.revalidate; const refreshVersions = versions.revalidate
   useEffect(() => {
     const recheck = () => { if (document.visibilityState === 'visible') { refresh(); refreshVersions() } }
     window.addEventListener('focus', recheck); document.addEventListener('visibilitychange', recheck)

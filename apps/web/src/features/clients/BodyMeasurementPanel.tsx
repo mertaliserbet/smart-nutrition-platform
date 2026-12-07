@@ -23,7 +23,6 @@ function BodyMeasurementContent({ clientId }: { clientId: string }) {
   const [page, setPage] = useState(1)
   const [error, setError] = useState('')
   const load = useCallback(async (signal: AbortSignal) => {
-    if (document.visibilityState !== 'visible') return { kind: 'hidden' as const }
     try {
       const result = await getBodyMeasurements(clientId, page, range, signal)
       const history = page === 1 && result.items.length === result.totalCount
@@ -38,22 +37,22 @@ function BodyMeasurementContent({ clientId }: { clientId: string }) {
   }, [clientId, page, range])
   const state = useWorkspaceRead(load)
   const refresh = state.refresh
-  const refreshRef = useRef(refresh)
-  useEffect(() => { refreshRef.current = refresh }, [refresh])
+  const refreshRef = useRef(state.revalidate)
+  useEffect(() => { refreshRef.current = state.revalidate }, [state.revalidate])
   useEffect(() => {
     const invalidate = () => refreshRef.current()
     const recheck = () => { if (document.visibilityState === 'visible') invalidate() }
     // No push contract exists: revalidate visible data periodically and on return.
     const timer = window.setInterval(recheck, 30_000)
     window.addEventListener('focus', recheck)
-    document.addEventListener('visibilitychange', invalidate)
-    return () => { window.clearInterval(timer); window.removeEventListener('focus', recheck); document.removeEventListener('visibilitychange', invalidate) }
+    document.addEventListener('visibilitychange', recheck)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', recheck); document.removeEventListener('visibilitychange', recheck) }
   }, [])
 
   function applyFilter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const from = fromInput ? new Date(`${fromInput}Z`) : undefined
-    const to = toInput ? new Date(`${toInput}Z`) : undefined
+    const from = fromInput ? new Date(fromInput) : undefined
+    const to = toInput ? new Date(toInput) : undefined
     if ((from && !Number.isFinite(from.getTime())) || (to && !Number.isFinite(to.getTime())) || (from && to && from >= to)) {
       setError('Ölçüm bitişi başlangıçtan sonra olmalı.'); return
     }
@@ -64,7 +63,7 @@ function BodyMeasurementContent({ clientId }: { clientId: string }) {
     <header className="card-header"><div><h2>Vücut ölçümleri</h2><p>Danışanın açık paylaşım izniyle görüntülenen ölçüm kayıtları.</p></div><span className="card-header-actions"><span className="neutral-badge">Salt okunur</span><button className="button button-secondary pager-refresh" aria-label="Ölçümleri yenile" disabled={state.pending} onClick={refresh}><Icon name="refresh" />Yenile</button></span></header>
     <form className="meal-preview-filters" aria-label="Ölçüm tarihi filtresi" onSubmit={applyFilter}
       onReset={() => { setError(''); setFromInput(''); setToInput(''); setPage(1); setRange({}) }}>
-      <p id="measurement-time-zone">Filtre saatleri UTC (UTC+00:00); başlangıç dahil, bitiş hariçtir. Kayıt saatleri cihazın saat diliminde gösterilir.</p>
+      <p id="measurement-time-zone">Filtre ve kayıt saatleri cihazınızın saat dilimindedir: {Intl.DateTimeFormat().resolvedOptions().timeZone}. Başlangıç dahil, bitiş hariçtir.</p>
       <label>Ölçüm başlangıcı<DateField name="from" type="datetime-local" step="1" value={fromInput} onChange={event => setFromInput(event.target.value)} aria-describedby="measurement-time-zone" /></label>
       <label>Ölçüm bitişi<DateField name="to" type="datetime-local" step="1" value={toInput} onChange={event => setToInput(event.target.value)} aria-describedby="measurement-time-zone" /></label>
       <div className="meal-preview-actions"><button className="button button-primary" type="submit">Ölçümleri filtrele</button><button className="button button-secondary" type="reset">Ölçüm filtresini temizle</button></div>
