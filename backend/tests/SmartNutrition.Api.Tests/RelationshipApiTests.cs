@@ -45,6 +45,9 @@ public sealed class RelationshipApiTests
         using var rotated = await applicant.PostAsJsonAsync(Root, new { invitationCode = old }); Assert.Equal(HttpStatusCode.UnprocessableEntity, rotated.StatusCode);
         using var requested = await applicant.PostAsJsonAsync(Root, new { invitationCode = code }); Assert.Equal(HttpStatusCode.Created, requested.StatusCode);
         var row = await requested.Content.ReadFromJsonAsync<JsonElement>(); Assert.Equal("pending", row.GetProperty("status").GetString());
+        Assert.Equal("Synthetic client", row.GetProperty("clientDisplayName").GetString());
+        var pending = await dietitian.GetFromJsonAsync<JsonElement>(Root + "?page=1&pageSize=10&status=pending");
+        Assert.Equal("Synthetic client", pending.GetProperty("items")[0].GetProperty("clientDisplayName").GetString());
         using var other = await Client(factory, await Seed(factory, UserRole.Client));
         using var replay = await other.PostAsJsonAsync(Root, new { invitationCode = code }); Assert.Equal(HttpStatusCode.UnprocessableEntity, replay.StatusCode);
         var next = await Code(dietitian); clock.Now = clock.Now.AddHours(24);

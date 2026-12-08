@@ -28,6 +28,7 @@ Map<String, Object?> relationship() => {
   'requestedAt': '2026-11-02T10:00:00Z',
   'respondedAt': null,
   'endedAt': null,
+  'clientDisplayName': 'Synthetic client',
 };
 
 void main() {

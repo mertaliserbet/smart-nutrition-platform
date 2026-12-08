@@ -1,7 +1,7 @@
 import { WebSessionError } from '../auth/webSessionApi'
 
 export type RelationshipStatus = 'pending' | 'active' | 'rejected' | 'ended'
-export type RelationshipResponse = { id: string; clientId: string; dietitianId: string; status: RelationshipStatus; requestedAt: string; respondedAt: string | null; endedAt: string | null }
+export type RelationshipResponse = { id: string; clientId: string; dietitianId: string; status: RelationshipStatus; requestedAt: string; respondedAt: string | null; endedAt: string | null; clientDisplayName: string }
 export type InvitationCodeResponse = { invitationCode: string; expiresAt: string }
 export type ClientListItem = { id: string; displayName: string }
 export type ClientDashboardResponse = { clientId: string; displayName: string }
@@ -44,8 +44,8 @@ function paged<T>(value: unknown, read: (row: unknown) => T): PagedResponse<T> {
   return { items, totalCount: data.totalCount as number }
 }
 function relationship(value: unknown, dietitianId: string): RelationshipResponse {
-  const row = object(value, 'clientId,dietitianId,endedAt,id,requestedAt,respondedAt,status')
-  if (!isUuid(row.id) || !isUuid(row.clientId) || row.dietitianId !== dietitianId ||
+  const row = object(value, 'clientDisplayName,clientId,dietitianId,endedAt,id,requestedAt,respondedAt,status')
+  if (!isUuid(row.id) || !isUuid(row.clientId) || row.dietitianId !== dietitianId || typeof row.clientDisplayName !== 'string' || !row.clientDisplayName.trim() ||
     !['pending', 'active', 'rejected', 'ended'].includes(row.status as string) || !timestamp(row.requestedAt) ||
     !(row.respondedAt === null || timestamp(row.respondedAt)) || !(row.endedAt === null || timestamp(row.endedAt))) throw invalid()
   return row as RelationshipResponse

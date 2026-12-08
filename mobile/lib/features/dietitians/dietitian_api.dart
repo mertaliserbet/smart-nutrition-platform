@@ -450,12 +450,14 @@ class DietitianApi {
       'requestedAt',
       'respondedAt',
       'endedAt',
+      'clientDisplayName',
     ]);
     bool time(Object? value) =>
         value is String &&
         RegExp(r'(Z|\+00:00)$').hasMatch(value) &&
         DateTime.tryParse(value) != null;
     if (!['id', 'clientId', 'dietitianId'].every((key) => _uuid(row[key])) ||
+        row['clientDisplayName'] is! String ||
         !const [
           'pending',
           'active',

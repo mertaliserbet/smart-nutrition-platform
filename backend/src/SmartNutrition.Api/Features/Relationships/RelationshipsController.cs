@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
+using SmartNutrition.Api.Data;
 using SmartNutrition.Api.Features.Auth;
 using SmartNutrition.Api.Features.Dietitians;
 using SmartNutrition.Api.Infrastructure;
@@ -13,7 +14,7 @@ namespace SmartNutrition.Api.Features.Relationships;
 [ApiController, Route("api/v1/dietitian-relationships")]
 [Authorize(AuthenticationSchemes = WebSessionAuthentication.AccountScheme, Roles = "client,dietitian")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class RelationshipsController(RelationshipAccessService access, RelationshipService relationships) : ControllerBase
+public sealed class RelationshipsController(AppDbContext database, RelationshipAccessService access, RelationshipService relationships) : ControllerBase
 {
     [HttpPost, Consumes("application/json"), RequestSizeLimit(4096)]
     [ProducesResponseType<RelationshipResponse>(201)]
@@ -35,8 +36,9 @@ public sealed class RelationshipsController(RelationshipAccessService access, Re
         var actor = await access.RequireAsync(User, token, Request); var query = relationships.Own(actor);
         if (status is not null) { var selected = Enum.Parse<RelationshipStatus>(status, true); query = query.Where(x => x.Status == selected); }
         var total = await query.CountAsync(token);
-        var rows = await query.OrderByDescending(x => x.RequestedAt).ThenBy(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(token);
-        return Ok(new PagedResponse<RelationshipResponse>(rows.Select(RelationshipResponse.From).ToList(), total));
+        var rows = await query.OrderByDescending(x => x.RequestedAt).ThenBy(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize)
+            .Join(database.ClientProfiles, x => x.ClientId, client => client.Id, (x, client) => new { Row = x, client.DisplayName }).ToListAsync(token);
+        return Ok(new PagedResponse<RelationshipResponse>(rows.Select(x => RelationshipResponse.From(x.Row, x.DisplayName)).ToList(), total));
     }
 
     [HttpPost("{relationshipId:guid}/accept"), ProducesResponseType<RelationshipResponse>(200)]

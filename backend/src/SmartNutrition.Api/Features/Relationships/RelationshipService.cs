@@ -64,7 +64,7 @@ public sealed class RelationshipService(AppDbContext database, RelationshipAcces
         catch (DbUpdateException error) when (error.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         { throw new ResourceOperationException(409); }
         await transaction.CommitAsync(token);
-        return RelationshipResponse.From(relationship);
+        return RelationshipResponse.From(relationship, await ClientNameAsync(relationship.ClientId, token));
     }
 
     internal IQueryable<DietitianClientRelationship> Own(ProfileIdentity actor) => database.DietitianClientRelationships.AsNoTracking()
@@ -103,8 +103,11 @@ public sealed class RelationshipService(AppDbContext database, RelationshipAcces
             }
             await database.SaveChangesAsync(token);
         }
-        await transaction.CommitAsync(token); return RelationshipResponse.From(row);
+        await transaction.CommitAsync(token); return RelationshipResponse.From(row, await ClientNameAsync(row.ClientId, token));
     }
+
+    private Task<string> ClientNameAsync(Guid clientId, CancellationToken token) =>
+        database.ClientProfiles.AsNoTracking().Where(x => x.Id == clientId).Select(x => x.DisplayName).SingleAsync(token);
 
     private static string Hash(string code) => Convert.ToHexString(SHA256.HashData(Encoding.ASCII.GetBytes(code)));
 }
