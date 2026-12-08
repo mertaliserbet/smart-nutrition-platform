@@ -66,6 +66,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         DietitianClientRelationship.Configure(modelBuilder);
         DataSharingPermission.Configure(modelBuilder);
         NutritionPlan.Configure(modelBuilder);
+        NutritionPlanTemplate.Configure(modelBuilder);
         NutritionPlanVersion.Configure(modelBuilder);
         MealLogMapping.Configure(modelBuilder);
         MealLogComment.Configure(modelBuilder);

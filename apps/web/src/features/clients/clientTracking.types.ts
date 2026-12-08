@@ -2,7 +2,7 @@
 // id/displayName subset of ClientProfile, not a full profile/dashboard DTO.
 export type ClientProfileListItem = { id: string; displayName: string }
 export type RecordSource = 'manual' | 'wearable' | 'ai_assisted'
-export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'other'
+export type MealType = 'breakfast' | 'lunch' | 'snack' | 'afternoon_snack' | 'dinner' | 'late_snack' | 'other'
 
 export type MealLogItem = {
   id: string
@@ -89,5 +89,5 @@ export type LabReport = {
 }
 
 export const mealLabels: Record<MealType, string> = {
-  breakfast: 'Kahvaltı', lunch: 'Öğle öğünü', dinner: 'Akşam öğünü', snack: 'Ara öğün', other: 'Diğer öğün',
+  breakfast: 'Kahvaltı', lunch: 'Öğle öğünü', snack: 'Ara öğün', afternoon_snack: 'İkindi öğünü', dinner: 'Akşam öğünü', late_snack: 'Gece öğünü', other: 'Diğer öğün',
 }

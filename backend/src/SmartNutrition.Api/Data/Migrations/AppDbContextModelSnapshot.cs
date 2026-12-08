@@ -1976,7 +1976,7 @@ namespace SmartNutrition.Api.Data.Migrations
 
                             t.HasCheckConstraint("ck_meal_logs_source", "source IN ('manual','wearable','ai_assisted')");
 
-                            t.HasCheckConstraint("ck_meal_logs_type", "meal_type IN ('breakfast','lunch','dinner','snack','other')");
+                            t.HasCheckConstraint("ck_meal_logs_type", "meal_type IN ('breakfast','lunch','snack','afternoon_snack','dinner','late_snack','other')");
                         });
                 });
 
@@ -2199,6 +2199,74 @@ namespace SmartNutrition.Api.Data.Migrations
                             t.HasCheckConstraint("ck_nutrition_plans_targets", "(daily_calories_target_kcal IS NULL OR (daily_calories_target_kcal > 0 AND daily_calories_target_kcal < 'Infinity'::numeric)) AND (daily_water_target_ml IS NULL OR (daily_water_target_ml > 0 AND daily_water_target_ml < 'Infinity'::numeric))");
 
                             t.HasCheckConstraint("ck_nutrition_plans_title", "char_length(btrim(title)) BETWEEN 1 AND 120");
+                        });
+                });
+
+            modelBuilder.Entity("SmartNutrition.Api.Features.NutritionPlans.NutritionPlanTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("CarbsTargetPercent")
+                        .HasColumnType("integer")
+                        .HasColumnName("carbs_target_percent");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<decimal?>("DailyCaloriesTargetKcal")
+                        .HasColumnType("numeric")
+                        .HasColumnName("daily_calories_target_kcal");
+
+                    b.Property<decimal?>("DailyWaterTargetMl")
+                        .HasColumnType("numeric")
+                        .HasColumnName("daily_water_target_ml");
+
+                    b.Property<Guid>("DietitianId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dietitian_id");
+
+                    b.Property<int?>("FatTargetPercent")
+                        .HasColumnType("integer")
+                        .HasColumnName("fat_target_percent");
+
+                    b.Property<string>("ItemsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("items");
+
+                    b.Property<int?>("ProteinTargetPercent")
+                        .HasColumnType("integer")
+                        .HasColumnName("protein_target_percent");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_nutrition_plan_templates");
+
+                    b.HasIndex("DietitianId", "UpdatedAt", "Id")
+                        .HasDatabaseName("ix_nutrition_plan_templates_dietitian_updated");
+
+                    b.ToTable("nutrition_plan_templates", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_nutrition_plan_templates_items", "jsonb_typeof(items) = 'array' AND jsonb_array_length(items) BETWEEN 1 AND 100");
+
+                            t.HasCheckConstraint("ck_nutrition_plan_templates_macro_targets", "(carbs_target_percent IS NULL AND protein_target_percent IS NULL AND fat_target_percent IS NULL) OR (carbs_target_percent BETWEEN 0 AND 100 AND protein_target_percent BETWEEN 0 AND 100 AND fat_target_percent BETWEEN 0 AND 100 AND carbs_target_percent + protein_target_percent + fat_target_percent = 100)");
+
+                            t.HasCheckConstraint("ck_nutrition_plan_templates_targets", "(daily_calories_target_kcal IS NULL OR (daily_calories_target_kcal > 0 AND daily_calories_target_kcal < 'Infinity'::numeric)) AND (daily_water_target_ml IS NULL OR (daily_water_target_ml > 0 AND daily_water_target_ml < 'Infinity'::numeric))");
+
+                            t.HasCheckConstraint("ck_nutrition_plan_templates_times", "updated_at >= created_at");
+
+                            t.HasCheckConstraint("ck_nutrition_plan_templates_title", "char_length(btrim(title)) BETWEEN 1 AND 120");
                         });
                 });
 
@@ -2894,6 +2962,16 @@ namespace SmartNutrition.Api.Data.Migrations
                         .HasForeignKey("DietitianId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .HasConstraintName("fk_nutrition_plans_dietitian_id");
+                });
+
+            modelBuilder.Entity("SmartNutrition.Api.Features.NutritionPlans.NutritionPlanTemplate", b =>
+                {
+                    b.HasOne("SmartNutrition.Api.Features.Dietitians.DietitianProfile", null)
+                        .WithMany()
+                        .HasForeignKey("DietitianId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_nutrition_plan_templates_dietitian_id");
                 });
 
             modelBuilder.Entity("SmartNutrition.Api.Features.NutritionPlans.NutritionPlanVersion", b =>

@@ -44,7 +44,7 @@ public sealed class NutritionPlanService(AppDbContext database, RelationshipAcce
     }
 
     // Linked foods must exist in the catalog, and a chosen portion must belong to that food.
-    private async Task RequireFoodsAsync(NutritionPlanSnapshot content, CancellationToken token)
+    internal async Task RequireFoodsAsync(NutritionPlanSnapshot content, CancellationToken token)
     {
         var ids = content.Items.Where(x => x.FoodItemId is not null).Select(x => x.FoodItemId!.Value).Distinct().ToList();
         if (ids.Count == 0) return;

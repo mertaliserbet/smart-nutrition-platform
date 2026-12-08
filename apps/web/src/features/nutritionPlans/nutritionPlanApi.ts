@@ -2,7 +2,7 @@ import { WebSessionError } from '../auth/webSessionApi'
 import { isUuid } from '../relationships/relationshipApi'
 import type { PagedResponse } from '../relationships/relationshipApi'
 
-export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'other'
+export type MealType = 'breakfast' | 'lunch' | 'snack' | 'afternoon_snack' | 'dinner' | 'late_snack' | 'other'
 export type NutritionPlanStatus = 'draft' | 'active' | 'archived'
 export type NutritionPlanItemRequest = { dayOfWeek: number | null; mealType: MealType; description: string; recommendedQuantity: string | null; sortOrder: number; recipeId: null; alternativeGroupId: string | null; foodItemId: string | null; foodPortionId: string | null; servings: number | null }
 export type NutritionPlanItem = NutritionPlanItemRequest & { id: string; nutritionPlanId: string }
@@ -13,7 +13,7 @@ export type NutritionPlanVersionResponse = NutritionPlanVersionInfo & { snapshot
 export type PlanContentRequest = Omit<NutritionPlanSnapshot, 'items'> & { items: NutritionPlanItemRequest[] }
 export type CreateNutritionPlanRequest = PlanContentRequest & { clientId: string }
 export type PatchNutritionPlanRequest = Partial<PlanContentRequest>
-export const mealLabels: Record<MealType, string> = { breakfast: 'Kahvaltı', lunch: 'Öğle', dinner: 'Akşam', snack: 'Ara öğün', other: 'Diğer' }
+export const mealLabels: Record<MealType, string> = { breakfast: 'Kahvaltı', lunch: 'Öğle', snack: 'Ara öğün', afternoon_snack: 'İkindi', dinner: 'Akşam', late_snack: 'Gece', other: 'Diğer' }
 
 const invalid = () => new WebSessionError(500, 'Program yanıtı doğrulanamadı. Yeniden kontrol edin.')
 function object(value: unknown, keys: string): Record<string, unknown> {
@@ -65,13 +65,13 @@ function page<T>(value: unknown, parse: (row: unknown) => T): PagedResponse<T> {
   if (!Array.isArray(row.items) || row.items.length > 10 || !Number.isSafeInteger(row.totalCount) || (row.totalCount as number) < row.items.length) throw invalid()
   return { items: row.items.map(parse), totalCount: row.totalCount as number }
 }
-async function request(path: string, signal: AbortSignal, method = 'GET', token?: string, body?: CreateNutritionPlanRequest | PatchNutritionPlanRequest): Promise<unknown> {
+async function request(path: string, signal: AbortSignal, method = 'GET', token?: string, body?: object, base = 'nutrition-plans'): Promise<unknown> {
   let response: Response
   try {
-    response = await fetch(`/api/v1/nutrition-plans${path}`, { method, signal, credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+    response = await fetch(`/api/v1/${base}${path}`, { method, signal, credentials: 'same-origin', cache: 'no-store', redirect: 'error',
       headers: { 'X-Profile-Context': 'dietitian', ...(token ? { 'X-CSRF-TOKEN': token } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) })
   } catch { throw new WebSessionError(0, 'İşlem sonucu doğrulanamadı. Tekrar göndermeden programları yeniden kontrol edin.') }
-  if (response.status !== (method === 'POST' && path === '' ? 201 : 200)) {
+  if (response.status !== (method === 'POST' && path === '' ? 201 : method === 'DELETE' ? 204 : 200)) {
     const message = response.status === 401 ? 'Oturumunuz doğrulanamadı. Yeniden giriş yapın.'
       : response.status === 403 ? 'Programlara erişim veya düzenleme izniniz bulunmuyor.'
       : response.status === 404 ? 'Program bulunamadı veya danışan bağlantısı sona erdi.'
@@ -81,6 +81,7 @@ async function request(path: string, signal: AbortSignal, method = 'GET', token?
       : 'İşlem sonucu doğrulanamadı. Programları yeniden kontrol edin.'
     throw new WebSessionError(response.status, message)
   }
+  if (response.status === 204) return null
   try { return await response.json() } catch { throw invalid() }
 }
 export async function getNutritionPlans(clientId: string, number: number, signal: AbortSignal) {
@@ -122,4 +123,25 @@ export function parseNutritionPlanVersion(value: unknown, planId: string, versio
   const info = versionInfo(metadata, planId)
   if (info.id !== versionId) throw invalid()
   return { ...info, snapshot: snapshot(object(content, 'carbsTargetPercent,dailyCaloriesTargetKcal,dailyWaterTargetMl,endDate,fatTargetPercent,items,proteinTargetPercent,startDate,title'), planId) }
+}
+
+// Templates are the dietitian's own reusable content: same item rules, no client and no dates.
+export type NutritionPlanTemplate = Omit<NutritionPlanSnapshot, 'startDate' | 'endDate'> & { id: string; createdAt: string; updatedAt: string }
+const templates = 'nutrition-plan-templates'
+function template(value: unknown): NutritionPlanTemplate {
+  const row = object(value, 'carbsTargetPercent,createdAt,dailyCaloriesTargetKcal,dailyWaterTargetMl,fatTargetPercent,id,items,proteinTargetPercent,title,updatedAt')
+  if (!isUuid(row.id) || !instant(row.createdAt) || !instant(row.updatedAt)) throw invalid()
+  const { startDate: _start, endDate: _end, ...content } = snapshot({ ...row, startDate: '2000-01-01', endDate: null }, row.id)
+  return { ...content, id: row.id, createdAt: row.createdAt as string, updatedAt: row.updatedAt as string }
+}
+export async function getNutritionPlanTemplates(number: number, signal: AbortSignal) {
+  return page(await request(`?page=${number}&pageSize=10`, signal, 'GET', undefined, undefined, templates), template)
+}
+export async function saveNutritionPlanTemplate(content: PlanContentRequest, token: string, signal: AbortSignal) {
+  const { startDate: _start, endDate: _end, ...body } = content
+  return template(await request('', signal, 'POST', token, body, templates))
+}
+export async function deleteNutritionPlanTemplate(id: string, token: string, signal: AbortSignal) {
+  if (!isUuid(id)) throw invalid()
+  await request(`/${id}`, signal, 'DELETE', token, undefined, templates)
 }

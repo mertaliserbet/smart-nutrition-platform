@@ -55,7 +55,7 @@ describe('program draft protection', () => {
     await user.click(screen.getByRole('button', { name: 'Değişiklikleri sil' }))
     expect(screen.queryByLabelText('Program başlığı')).not.toBeInTheDocument()
     await waitFor(() => expect(edit).toHaveFocus())
-  })
+  }, 15000) // opens the full 7-meal editor grid three times
   it('dedicates the page to editing and preserves the draft across revalidation and a failed save', async () => {
     const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async (path, options) => {
       if (options?.method === 'PATCH') return new Response(null, { status: 500 })

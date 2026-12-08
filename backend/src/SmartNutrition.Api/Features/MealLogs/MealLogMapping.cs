@@ -13,7 +13,7 @@ internal static class MealLogMapping
         var logs = builder.Entity<MealLog>();
         logs.ToTable("meal_logs", table =>
         {
-            table.HasCheckConstraint("ck_meal_logs_type", "meal_type IN ('breakfast','lunch','dinner','snack','other')");
+            table.HasCheckConstraint("ck_meal_logs_type", "meal_type IN ('breakfast','lunch','snack','afternoon_snack','dinner','late_snack','other')");
             table.HasCheckConstraint("ck_meal_logs_source", "source IN ('manual','wearable','ai_assisted')");
             table.HasCheckConstraint("ck_meal_logs_note", "note IS NULL OR char_length(note) <= 2000");
             table.HasCheckConstraint("ck_meal_logs_analysis", "food_analysis_id IS NULL OR food_analysis_id <> '00000000-0000-0000-0000-000000000000'::uuid");
@@ -22,7 +22,7 @@ internal static class MealLogMapping
         logs.HasKey(x => x.Id).HasName("pk_meal_logs");
         logs.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
         logs.Property(x => x.ClientId).HasColumnName("client_id");
-        logs.Property(x => x.MealType).HasColumnName("meal_type").HasConversion(x => x.ToString().ToLowerInvariant(), x => Enum.Parse<MealType>(x, true));
+        logs.Property(x => x.MealType).HasColumnName("meal_type").HasConversion(x => System.Text.Json.JsonNamingPolicy.SnakeCaseLower.ConvertName(x.ToString()), x => Enum.Parse<MealType>(x.Replace("_", ""), true));
         logs.Property(x => x.ConsumedAt).HasColumnName("consumed_at");
         logs.Property(x => x.Note).HasColumnName("note");
         logs.Property(x => x.Source).HasColumnName("source").HasConversion(x => x == RecordSource.AiAssisted ? "ai_assisted" : x.ToString().ToLowerInvariant(),

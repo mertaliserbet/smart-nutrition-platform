@@ -135,6 +135,8 @@ public sealed class MealLogTests
     [InlineData(MealType.Dinner, "dinner")]
     [InlineData(MealType.Snack, "snack")]
     [InlineData(MealType.Other, "other")]
+    [InlineData(MealType.AfternoonSnack, "afternoon_snack")]
+    [InlineData(MealType.LateSnack, "late_snack")]
     public void MealTypeJsonUsesTheSharedStringVocabulary(MealType value, string expected)
     {
         Assert.Equal($"\"{expected}\"", JsonSerializer.Serialize(value));

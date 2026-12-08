@@ -140,12 +140,12 @@ class _PlanMealCardState extends State<PlanMealCard> {
                               semanticLabel: 'Örnek öğle yemeği sunumu',
                             ),
                             _ => ColoredBox(
-                              color: type == 'snack'
+                              color: type.endsWith('snack')
                                   ? const Color(0xFFFFF7D6)
                                   : OnboardingTheme.soft,
                               child: Center(
                                 child: OnboardingIcon(
-                                  type == 'snack' ? 'leaf' : 'salad',
+                                  type.endsWith('snack') ? 'leaf' : 'salad',
                                   size: 31,
                                 ),
                               ),

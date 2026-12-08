@@ -8,8 +8,10 @@ import '../auth/login_api.dart';
 const mealTypeLabels = {
   'breakfast': 'Kahvaltı',
   'lunch': 'Öğle',
-  'dinner': 'Akşam',
   'snack': 'Ara öğün',
+  'afternoon_snack': 'İkindi',
+  'dinner': 'Akşam',
+  'late_snack': 'Gece',
   'other': 'Diğer',
 };
 

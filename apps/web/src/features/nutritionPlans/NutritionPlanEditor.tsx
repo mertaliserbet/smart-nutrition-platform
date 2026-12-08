@@ -40,8 +40,8 @@ function FoodIcon({ category }: { category: string }) {
   </span>
 }
 
-export function NutritionPlanEditor({ initial, seed, clientName, busy, onDirtyChange, onSave, onCancel, onCopy, onPrint, loadFoods = loadFoodCatalog }: {
-  initial?: NutritionPlanResponse; seed?: PlanDraft; clientName?: string; busy: boolean;
+export function NutritionPlanEditor({ initial, seed, seedNote, clientName, busy, onDirtyChange, onSave, onSaveTemplate, onCancel, onCopy, onPrint, loadFoods = loadFoodCatalog }: {
+  initial?: NutritionPlanResponse; seed?: PlanDraft; seedNote?: string; clientName?: string; busy: boolean; onSaveTemplate?: (value: PlanContentRequest) => Promise<string>;
   onDirtyChange?: (dirty: boolean) => void; onSave: (value: PlanContentRequest) => Promise<void>; onCancel: () => void;
   onCopy?: () => void; onPrint?: () => void; loadFoods?: () => Promise<CatalogFood[]>
 }) {
@@ -61,6 +61,7 @@ export function NutritionPlanEditor({ initial, seed, clientName, busy, onDirtyCh
   const [copyDay, setCopyDay] = useState(() => day === '1' ? '2' : '1')
   const [replaceDay, setReplaceDay] = useState(false)
   const [message, setMessage] = useState('')
+  const [templateNotice, setTemplateNotice] = useState('')
   const titleInput = useRef<HTMLInputElement>(null)
   const item = draft.items.find(row => row.key === selected)
   const index = item ? draft.items.indexOf(item) + 1 : 0
@@ -123,14 +124,24 @@ export function NutritionPlanEditor({ initial, seed, clientName, busy, onDirtyCh
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (busy) return
-    const found = validateDraft(draft); setErrors(found)
-    const first = Object.keys(found)[0]
-    if (first) {
-      const invalid = draft.items.find(row => first.endsWith(row.key))
-      if (invalid) selectItem(invalid)
-      setFocus(first); requestAnimationFrame(() => document.getElementById(first)?.focus()); return
-    }
+    if (showErrors(validateDraft(draft))) return
     await onSave(draftContent(draft))
+  }
+  function showErrors(found: Record<string, string>) {
+    setErrors(found)
+    const first = Object.keys(found)[0]
+    if (!first) return false
+    const invalid = draft.items.find(row => first.endsWith(row.key))
+    if (invalid) selectItem(invalid)
+    setFocus(first); requestAnimationFrame(() => document.getElementById(first)?.focus()); return true
+  }
+  // A template keeps no dates, so only date errors are ignored.
+  async function saveTemplate() {
+    if (!onSaveTemplate || busy) return
+    const { 'plan-start': _start, 'plan-end': _end, ...found } = validateDraft(draft)
+    setTemplateNotice('')
+    if (showErrors(found)) return
+    setTemplateNotice(await onSaveTemplate(draftContent(draft)))
   }
   function error(id: string) { return errors[id] ? <p id={`${id}-error`} className="error-message" role="alert">{errors[id]}</p> : null }
   function field(id: string) { return { 'aria-invalid': !!errors[id], 'aria-describedby': errors[id] ? `${id}-error` : undefined } }
@@ -211,15 +222,17 @@ export function NutritionPlanEditor({ initial, seed, clientName, busy, onDirtyCh
         <p>{clientName && <strong>Hedef danışan: {clientName}</strong>}<span>{initial ? `${statusLabels[initial.status]} · Sürüm ${initial.versionNumber}` : 'Yeni taslak'}</span></p>
         <div className="plan-editor-actions">
           {onCopy && <button className="button button-secondary" type="button" onClick={onCopy}><Icon name="layers" />Kendi programımdan kopyala</button>}
+          {onSaveTemplate && <button className="button button-secondary" type="button" onClick={() => { void saveTemplate() }}><Icon name="database" />Şablon olarak kaydet</button>}
           {onPrint && <button className="button button-secondary" type="button" onClick={onPrint}><Icon name="download" />Yazdır</button>}
           <button className="button button-primary" type="submit"><Icon name="check" />{busy ? 'Kaydediliyor…' : initial ? 'Yeni sürüm kaydet' : 'Taslak oluştur'}</button>
           <button className="button button-secondary" type="button" onClick={onCancel}><Icon name="close" />Vazgeç</button>
         </div>
+        {templateNotice && <p className="plan-template-notice" role="status">{templateNotice}</p>}
         <div className="plan-save-state" role="status">{dirty ? 'Kaydedilmemiş değişiklikler var' : 'Değişiklik yok'}</div>
         <small>Kaydetmek ayrı bir işlemdir. Taslağı danışana atamak için program listesinden etkinleştirin.</small>
         {onPrint && <small>Yazdır, kayıtlı sürümü açar. Bu sayfadaki değişiklikleri yazdırmadan önce kaydedin.</small>}
       </header>
-      {seed && <p className="plan-editor-note">Yalnız öğün yapısı kopyalandı. Serbest metin kişiye özel bilgi içerebilir; açıklama ve miktarları kaydetmeden önce inceleyin. Başlık, tarihler ve hedefleri bu danışan için girin.</p>}
+      {seed && <p className="plan-editor-note">{seedNote ?? 'Yalnız öğün yapısı kopyalandı. Serbest metin kişiye özel bilgi içerebilir; açıklama ve miktarları kaydetmeden önce inceleyin. Başlık, tarihler ve hedefleri bu danışan için girin.'}</p>}
       <div className="plan-top-row">
         <section className="plan-workbench-card plan-goals" aria-labelledby="plan-goals-title">
           <h3 id="plan-goals-title">Hedef</h3>

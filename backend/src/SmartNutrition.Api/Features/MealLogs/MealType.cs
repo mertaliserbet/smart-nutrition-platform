@@ -6,10 +6,13 @@ namespace SmartNutrition.Api.Features.MealLogs;
 [JsonConverter(typeof(MealTypeJsonConverter))]
 public enum MealType
 {
+    // Declaration order is the display order (comparison API, editors); values are stored by name.
     Breakfast,
     Lunch,
-    Dinner,
     Snack,
+    AfternoonSnack,
+    Dinner,
+    LateSnack,
     Other
 }
 

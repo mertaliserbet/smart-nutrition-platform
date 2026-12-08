@@ -52,9 +52,13 @@ public sealed class NutritionPlanMealComparisonApiTests
         var consumed = await Read(expert, plan);
         Assert.All(consumed.Meals, meal => Assert.Empty(meal.PlannedItems));
         Assert.Equal(1, consumed.Meals.Single(x => x.MealType == MealType.Snack).Actual.MealLogCount);
+        // New types round-trip through the database check constraint and converter.
+        await Meal(owner, calories: 0m, type: "late_snack");
+        Assert.Equal(1, (await Read(expert, plan)).Meals.Single(x => x.MealType == MealType.LateSnack).Actual.MealLogCount);
         Assert.Equal(new NutritionValueSummary(125.5m, 0), consumed.Actual.CaloriesKcal);
         Assert.Equal(-874.5m, consumed.CaloriesDifferenceKcal);
         Assert.Equal(plan.GetProperty("versionId").GetGuid(), consumed.NutritionPlanVersion.Id);
+        consumed = await Read(expert, plan);
 
         using var ended = await owner.PostAsync($"/api/v1/dietitian-relationships/{pair.Relationship.Id}/end", null);
         Assert.Equal(HttpStatusCode.OK, ended.StatusCode);
@@ -145,7 +149,7 @@ public sealed class NutritionPlanMealComparisonApiTests
         using var expert = Bearer(factory, pair.Expert);
         var body = (await expert.GetFromJsonAsync<NutritionPlanMealComparisonResponse>(Route(plan, "2026-11-18T00:00:00+03:00", "2026-11-19T00:00:00+03:00")))!;
         Assert.Equal(new DateOnly(2026, 11, 18), body.Date); Assert.Equal(13, body.Actual.MealLogCount); Assert.Equal(141.2m, body.Actual.CaloriesKcal.KnownTotal);
-        Assert.Equal(12, body.Meals[1].Actual.ItemCount); Assert.Equal(1, body.Meals[2].Actual.ItemCount);
+        Assert.Equal(12, body.Meals.Single(x => x.MealType == MealType.Lunch).Actual.ItemCount); Assert.Equal(1, body.Meals.Single(x => x.MealType == MealType.Dinner).Actual.ItemCount);
     }
 
     [PostgresFact]

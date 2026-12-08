@@ -3,11 +3,12 @@ import { WebSessionError } from '../auth/webSessionApi'
 import { useWorkspaceRead, useWorkspaceSession } from '../workspace/workspaceSession'
 import { NutritionPlanEditor } from './NutritionPlanEditor'
 import { MealComparisonPanel } from './MealComparisonPanel'
-import { changeNutritionPlan, getNutritionPlans, getNutritionPlanVersion, getNutritionPlanVersions, mealLabels, saveNutritionPlan } from './nutritionPlanApi'
-import type { NutritionPlanResponse, NutritionPlanSnapshot, PlanContentRequest } from './nutritionPlanApi'
+import { changeNutritionPlan, getNutritionPlans, getNutritionPlanVersion, getNutritionPlanVersions, mealLabels, saveNutritionPlan, saveNutritionPlanTemplate } from './nutritionPlanApi'
+import type { NutritionPlanResponse, NutritionPlanSnapshot, NutritionPlanTemplate, PlanContentRequest } from './nutritionPlanApi'
 import { PlanCopyPicker } from './PlanCopyPicker'
+import { PlanTemplatePicker } from './PlanTemplatePicker'
 import { PlanConfirmation } from './PlanConfirmation'
-import { reusablePlanDraft } from './planDraft'
+import { reusablePlanDraft, templateDraft } from './planDraft'
 import type { PlanDraft } from './planDraft'
 import { usePlanNavigation } from './usePlanNavigation'
 import { getNutritionPlan } from './nutritionPlanApi'
@@ -65,8 +66,8 @@ function PlanPanel({ clientId, clientName, active, onReturnToEditor, compact, sh
       printTrigger.current?.focus({ preventScroll: true })
     }
   }, [printProgram])
-  const [editor, setEditor] = useState<{ key: string; initial?: NutritionPlanResponse; seed?: PlanDraft; source?: { id: string; clientId: string } }>()
-  const [dirty, setDirty] = useState(false), [picker, setPicker] = useState(false)
+  const [editor, setEditor] = useState<{ key: string; initial?: NutritionPlanResponse; seed?: PlanDraft; seedNote?: string; source?: { id: string; clientId: string } }>()
+  const [dirty, setDirty] = useState(false), [picker, setPicker] = useState(false), [templates, setTemplates] = useState(false)
   useEffect(() => { onDirtyChange?.(dirty); return () => onDirtyChange?.(false) }, [dirty, onDirtyChange])
   const editorTrigger = useRef<HTMLElement | null>(null)
   const createButton = useRef<HTMLButtonElement>(null)
@@ -84,7 +85,20 @@ function PlanPanel({ clientId, clientName, active, onReturnToEditor, compact, sh
   }
   function openEditor(initial?: NutritionPlanResponse, source?: NutritionPlanResponse, trigger?: HTMLButtonElement) {
     editorTrigger.current = trigger ?? createButton.current
-    setEditor({ key: crypto.randomUUID(), initial, ...(source ? { seed: reusablePlanDraft(source), source: { id: source.id, clientId: source.clientId } } : {}) }); setDirty(!!source); setPicker(false); setMessage(''); setNotice('')
+    setEditor({ key: crypto.randomUUID(), initial, ...(source ? { seed: reusablePlanDraft(source), source: { id: source.id, clientId: source.clientId } } : {}) }); setDirty(!!source); setPicker(false); setTemplates(false); setMessage(''); setNotice('')
+  }
+  function openTemplate(template: NutritionPlanTemplate) {
+    editorTrigger.current = createButton.current
+    setEditor({ key: crypto.randomUUID(), seed: templateDraft(template), seedNote: `“${template.title}” şablonu aktarıldı. Tarihleri seçin; açıklama, miktar ve hedefleri bu danışana göre gözden geçirin.` })
+    setDirty(true); setPicker(false); setTemplates(false); setMessage(''); setNotice('')
+  }
+  async function saveTemplate(content: PlanContentRequest) {
+    try { await saveNutritionPlanTemplate(content, session.token, new AbortController().signal); return 'Şablon kaydedildi. Yeni programlarda “Şablondan oluştur” ile kullanabilirsiniz.' }
+    catch (error) {
+      if (session.onFailure(error)) return ''
+      return error instanceof WebSessionError && error.status === 409 ? 'Şablon sınırına ulaşıldı. Kullanmadığınız şablonları silin.'
+        : error instanceof WebSessionError ? error.message : 'Şablon kaydedilemedi.'
+    }
   }
   const [comparisonId, setComparisonId] = useState<string>()
   const [busy, setBusy] = useState(false); const [message, setMessage] = useState(''); const [notice, setNotice] = useState(''); const [denied, setDenied] = useState('')
@@ -176,9 +190,11 @@ function PlanPanel({ clientId, clientName, active, onReturnToEditor, compact, sh
     {denied ? <p className="form-message" role="alert">{denied}</p> : <>
       {state.pending && <p role="status">Programlar okunuyor…</p>}{state.message && <p role="alert">{state.message}</p>}{message && <p role="alert">{message}</p>}{notice && <p role="status">{notice}</p>}
       {state.data && <div hidden={!!editor} className="expert-pagination program-page-actions">{compact && <span className="program-page-label">Danışanın programları</span>}<button ref={createButton} className="button button-primary" disabled={busy || state.pending} onClick={event => { const trigger = event.currentTarget; replaceEditor(() => openEditor(undefined, undefined, trigger)) }}>Yeni program oluştur</button>
-        <button className="button button-secondary" disabled={busy || state.pending} onClick={() => setPicker(true)}>Kendi programımdan kopyala</button></div>}
+        <button className="button button-secondary" disabled={busy || state.pending} onClick={() => { setTemplates(false); setPicker(true) }}>Kendi programımdan kopyala</button>
+        <button className="button button-secondary" disabled={busy || state.pending} onClick={() => { setPicker(false); setTemplates(true) }}>Şablondan oluştur</button></div>}
+      {templates && <PlanTemplatePicker onUse={template => replaceEditor(() => openTemplate(template))} onCancel={() => setTemplates(false)} />}
       {picker && <PlanCopyPicker onCopy={source => replaceEditor(() => openEditor(undefined, source))} onCancel={() => setPicker(false)} />}
-      {editor && <NutritionPlanEditor key={editor.key} initial={editor.initial} seed={editor.seed} clientName={clientName} busy={busy || state.pending} onDirtyChange={setDirty} onCancel={() => replaceEditor(cancelEditor)} onSave={content => mutate('save', editor.initial, content)} onCopy={() => setPicker(true)}
+      {editor && <NutritionPlanEditor key={editor.key} initial={editor.initial} seed={editor.seed} seedNote={editor.seedNote} onSaveTemplate={saveTemplate} clientName={clientName} busy={busy || state.pending} onDirtyChange={setDirty} onCancel={() => replaceEditor(cancelEditor)} onSave={content => mutate('save', editor.initial, content)} onCopy={() => setPicker(true)}
         onPrint={editor.initial && showPrintAction ? () => { printTrigger.current = document.activeElement as HTMLButtonElement; setPrintProgram(editor.initial) } : undefined} />}
       {state.data && <>
         <div hidden={!!editor} className="plan-list-view">
