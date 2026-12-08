@@ -130,9 +130,11 @@ async function link(dietitian, client) {
 }
 
 async function shareLabs(client, relationshipId) {
-  const policy = (await call('GET', '/api/v1/consent-records/policy', { token: client.token })).data
+  // The policy sits under `policy`; it is null unless LabReports synthetic mode and its storage path are set locally.
+  const { policy, canShare } = (await call('GET', '/api/v1/consent-records/policy', { token: client.token })).data
+  if (!policy || !canShare) throw new Error('tahlil paylaşımı bu API ayarında kapalı (LabReports:SyntheticDevelopmentEnabled, LocalStoragePath, Relationships:Sharing:LabReportsEnabled)')
   const consent = (await call('POST', '/api/v1/consent-records', { token: client.token,
-    body: { relationshipId, consentType: 'lab_report_sharing', scope: 'relationship', granted: true, policyVersion: policy.version ?? policy.policyVersion } })).data
+    body: { relationshipId, consentType: 'lab_report_sharing', scope: 'relationship', granted: true, policyVersion: policy.policyVersion } })).data
   await call('POST', '/api/v1/data-sharing-permissions', { token: client.token,
     body: { relationshipId, category: 'lab_reports', isGranted: true, consentRecordId: consent.id }, ok: [200, 201, 409] })
 }
@@ -193,7 +195,7 @@ async function seedClientData(index, profile, client, dietitian, clientId) {
 async function seedLab(dietitian, clientId, index) {
   const results = LABS.map(([testCode, testName, unit, value, rawReference, low, high]) => ({
     testCode, testName, unit, value: +(value + index * 3).toFixed(1), rawValue: String(+(value + index * 3).toFixed(1)), rawReference,
-    ...(low !== null ? { referenceLow: low } : {}), referenceHigh: high }))
+    ...(low !== null ? { referenceLow: low } : {}), referenceHigh: high, dateKind: 'collection' }))
   await call('POST', '/api/v1/lab-reports', { token: dietitian.token,
     body: { clientId, labName: 'Sentetik Demo Laboratuvarı', collectedDate: dateOnly(dayAt(10, 0)), results } })
 }
@@ -206,9 +208,13 @@ for (const [index, profile] of CLIENTS.entries()) {
     .find((x) => x.displayName === profile.name)?.id
   if (!clientId) throw new Error(`clientId bulunamadı: ${profile.name}`)
   const hasMeals = (await all('/api/v1/meal-logs', client.token)).items.length > 0
-  if (hasMeals) { console.log('  veri zaten var, atlandı'); continue }
-  const meals = await seedClientData(index, profile, client, dietitian, clientId)
-  try { await shareLabs(client, relationshipId); await seedLab(dietitian, clientId, index); console.log(`  ${meals} öğün + tahlil eklendi`) }
-  catch (error) { console.log(`  ${meals} öğün eklendi; tahlil atlandı (${error.message.slice(0, 160)})`) }
+  if (hasMeals) console.log('  öğün verisi zaten var, atlandı')
+  else console.log(`  ${await seedClientData(index, profile, client, dietitian, clientId)} öğün eklendi`)
+  // Checked separately so a later run can add labs once the local API allows them.
+  try {
+    const labs = await call('GET', `/api/v1/dietitian/clients/${clientId}/lab-reports?page=1&pageSize=1`, { token: dietitian.token, ok: [200, 403, 422] })
+    if (labs.status === 200 && labs.data.totalCount > 0) console.log('  tahlil zaten var, atlandı')
+    else { await shareLabs(client, relationshipId); await seedLab(dietitian, clientId, index); console.log('  tahlil eklendi') }
+  } catch (error) { console.log(`  tahlil atlandı (${error.message.slice(0, 200)})`) }
 }
 console.log(`\nŞifre (tüm demo hesaplar): ${PASSWORD}`)
