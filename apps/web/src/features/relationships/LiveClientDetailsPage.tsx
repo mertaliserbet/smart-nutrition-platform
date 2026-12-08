@@ -21,17 +21,16 @@ export function LiveClientDetailsPage() {
 }
 
 function ClientDetails({ clientId }: { clientId: string }) {
-  const load = useCallback((signal: AbortSignal) => document.visibilityState === 'visible'
-    ? getClientDashboard(clientId, signal) : Promise.resolve(undefined), [clientId])
-  const state = useWorkspaceRead<ClientDashboardResponse | undefined>(load)
+  const load = useCallback((signal: AbortSignal) => getClientDashboard(clientId, signal), [clientId])
+  const state = useWorkspaceRead<ClientDashboardResponse>(load)
   const { refresh, revalidate } = state
   useEffect(() => {
+    // Hidden tabs keep the open sections so unsaved program and task drafts survive; access is rechecked on return.
     const visible = () => { if (document.visibilityState === 'visible') revalidate() }
-    const visibility = () => { if (document.visibilityState === 'visible') revalidate(); else refresh() }
     const timer = window.setInterval(visible, 30_000)
-    window.addEventListener('focus', visible); document.addEventListener('visibilitychange', visibility)
-    return () => { window.clearInterval(timer); window.removeEventListener('focus', visible); document.removeEventListener('visibilitychange', visibility) }
-  }, [refresh, revalidate])
+    window.addEventListener('focus', visible); document.addEventListener('visibilitychange', visible)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', visible); document.removeEventListener('visibilitychange', visible) }
+  }, [revalidate])
   return <>
     <Link className="text-link back-link" to="/calisma-alani/danisanlar"><Icon name="back" />Danışan listesine dön</Link>
     <div className="client-detail-banner"><span className="client-avatar large-avatar" aria-hidden="true">{state.data?.displayName.trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toLocaleUpperCase('tr-TR') || <Icon name="users" />}</span><div className="page-heading"><p className="eyebrow">DANIŞAN TAKİBİ</p><h1 tabIndex={-1}>{state.data?.displayName ?? 'Danışan detayı'}</h1><p>Beslenme programları, görevler ve paylaşılan günlük kayıtlar.</p></div>{state.data && <span className="access-badge"><Icon name="check" />Aktif bağlantı</span>}</div>
@@ -75,7 +74,7 @@ function ClientSections({ client }: { client: ClientDashboardResponse }) {
     {section === 'ozet' && <section className="inline-note client-profile-note" aria-label="Danışan özeti"><Icon name="info" /><p>Her kayıt türü danışanın bağımsız paylaşım izniyle açılır. Program ve görev taslaklarınız bu danışanın bölümleri arasında geçiş yaparken korunur.</p></section>}
     {(opened.program || section === 'program') && <div hidden={section !== 'program'} inert={section !== 'program'}><NutritionPlanPanel clientId={client.clientId} clientName={client.displayName} active={section === 'program'} onReturnToEditor={() => { if (section !== 'program') navigate(target('program')) }} /></div>}
     {(opened.gorevler || section === 'gorevler') && <div hidden={section !== 'gorevler'} inert={section !== 'gorevler'}><ClientTaskPanel clientId={client.clientId} /></div>}
-    {section === 'ogunler' && <MealLogPanel clientId={client.clientId} />}
+    {section === 'ogunler' && <MealLogPanel compact clientId={client.clientId} />}
     {section === 'olcum-su' && <><BodyMeasurementPanel clientId={client.clientId} /><WaterLogPanel clientId={client.clientId} /></>}
     {section === 'tahliller' && <LabReportPanel clientId={client.clientId} />}
   </>

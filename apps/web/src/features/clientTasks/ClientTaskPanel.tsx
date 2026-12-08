@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { EmptyState } from '../../core/components/EmptyState'
+import { Icon } from '../../core/components/Icon'
+import { Pager } from '../../core/components/Pager'
 import { WebSessionError } from '../auth/webSessionApi'
 import { useWorkspaceRead, useWorkspaceSession } from '../workspace/workspaceSession'
 import { cancelClientTask, getClientTask, getClientTasks, getClientTaskVersions, isOpenTask, saveClientTask, taskStatusLabels } from './clientTaskApi'
 import type { ClientTaskResponse } from './clientTaskApi'
 import { ClientTaskEditor } from './ClientTaskEditor'
-import { taskDraft } from './clientTaskForm'
+import { isDirtyDraft, taskDraft } from './clientTaskForm'
+import { useUnsavedWarning } from '../../core/components/useUnsavedWarning'
 import type { TaskDraft } from './clientTaskForm'
 import { ClientTaskDetails, TaskTime } from './ClientTaskDetails'
 import './clientTasks.css'
@@ -21,6 +24,7 @@ function ClientTaskContent({ clientId }: { clientId: string }) {
   const [busy, setBusy] = useState(false); const [message, setMessage] = useState(''); const [notice, setNotice] = useState(''); const [denied, setDenied] = useState('')
   const [conflict, setConflict] = useState(false); const [uncertain, setUncertain] = useState(false)
   const operation = useRef<AbortController | null>(null)
+  useUnsavedWarning(!!draft && isDirtyDraft(draft))
   const handleDenied = useCallback((error: unknown) => {
     if (error instanceof WebSessionError && [403, 404].includes(error.status)) {
       operation.current?.abort(); operation.current = null
@@ -29,7 +33,6 @@ function ClientTaskContent({ clientId }: { clientId: string }) {
     return false
   }, [])
   const load = useCallback(async (signal: AbortSignal) => {
-    if (document.visibilityState !== 'visible') return { kind: 'hidden' as const }
     const list = await getClientTasks(clientId, session.dietitianId, page, signal)
     const detail = selected ? await getClientTask(clientId, session.dietitianId, selected, signal) : undefined
     const versions = detail ? await getClientTaskVersions(detail, historyPage, signal) : undefined
@@ -39,20 +42,11 @@ function ClientTaskContent({ clientId }: { clientId: string }) {
   const recheck = useRef({ refresh: state.refresh, revalidate: state.revalidate, denied })
   useEffect(() => { recheck.current = { refresh: state.refresh, revalidate: state.revalidate, denied } }, [state.refresh, state.revalidate, denied])
   useEffect(() => {
+    // A hidden tab keeps the draft; the list is revalidated in the background on return.
     const refreshVisible = () => { if (document.visibilityState === 'visible' && !operation.current && !recheck.current.denied) recheck.current.revalidate() }
-    const visibility = () => {
-      if (document.visibilityState !== 'visible') {
-        setDraft(undefined); setSelected(undefined); setCancelVersion(undefined); setNotice('')
-        if (operation.current) {
-          operation.current.abort(); operation.current = null; setBusy(false); setUncertain(true)
-          setMessage('Görev işleminin sonucu doğrulanamadı. Yeniden göndermeden önce görevleri kontrol edin.')
-        }
-        recheck.current.refresh()
-      } else refreshVisible()
-    }
     const timer = window.setInterval(refreshVisible, 30_000)
-    window.addEventListener('focus', refreshVisible); document.addEventListener('visibilitychange', visibility)
-    return () => { window.clearInterval(timer); window.removeEventListener('focus', refreshVisible); document.removeEventListener('visibilitychange', visibility); operation.current?.abort(); operation.current = null }
+    window.addEventListener('focus', refreshVisible); document.addEventListener('visibilitychange', refreshVisible)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', refreshVisible); document.removeEventListener('visibilitychange', refreshVisible); operation.current?.abort(); operation.current = null }
   }, [])
   const data = !denied && state.data?.kind === 'ready' ? state.data : undefined
   const current = data?.detail
@@ -95,10 +89,11 @@ function ClientTaskContent({ clientId }: { clientId: string }) {
             <span className={`task-status task-${task.status}`}>{taskStatusLabels[task.status]}</span><p className="task-description">{task.description}</p>
             <p className="task-help">Son tarih: <TaskTime value={task.dueAt} /></p>
             {task.status === 'completed' && <p className="task-help">Danışan tamamladı · <TaskTime value={task.updatedAt} /></p>}
-            <button className="text-link" disabled={disabled || !!draft} onClick={() => { setSelected(task.id); setHistoryPage(1); setCancelVersion(undefined); setConflict(false); setMessage(''); setNotice('') }}>Görev detayını aç<span className="sr-only">: {task.description}</span></button>
+            <button className="text-link" disabled={disabled || !!draft} onClick={() => { setSelected(task.id); setHistoryPage(1); setCancelVersion(undefined); setConflict(false); setMessage(''); setNotice('') }}>Görev detayını aç<span className="sr-only">: {task.description}</span><Icon name="arrow" /></button>
           </li>)}</ul>}
-        <div className="task-actions task-pagination"><button className="button button-secondary" disabled={disabled || !!draft || page <= 1} onClick={() => { setPage(value => value - 1); setSelected(undefined) }}>Önceki görev sayfası</button>
-          <span>{data.list.totalCount} görev · Sayfa {page}</span><button className="button button-secondary" disabled={disabled || !!draft || page * 10 >= data.list.totalCount} onClick={() => { setPage(value => value + 1); setSelected(undefined) }}>Sonraki görev sayfası</button></div>
+        <Pager className="task-list-pager" status={`${data.list.totalCount} görev · Sayfa ${page}`} previousLabel="Önceki görev sayfası" nextLabel="Sonraki görev sayfası"
+          previousDisabled={disabled || !!draft || page <= 1} nextDisabled={disabled || !!draft || page * 10 >= data.list.totalCount}
+          onPrevious={() => { setPage(value => value - 1); setSelected(undefined) }} onNext={() => { setPage(value => value + 1); setSelected(undefined) }} />
       </div>
         {current && data.versions && <ClientTaskDetails task={current} versions={data.versions} page={historyPage} disabled={disabled} editing={!!draft}
           confirmation={cancelVersion === current.versionNumber} onPage={setHistoryPage}

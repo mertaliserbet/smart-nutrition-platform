@@ -202,7 +202,7 @@ describe('React task assignment and tracking', () => {
     const user = userEvent.setup(); render(panel()); await screen.findByText(text); await user.click(screen.getByRole('button', { name: `Görev detayını aç: ${text}` }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Görev paylaşımı kapalı'); expect(screen.queryByText(text)).not.toBeInTheDocument()
   })
-  it('uses visible polling to show client completion and stops requests while hidden', async () => {
+  it('uses visible polling to show client completion, keeps the list and stops requests while hidden', async () => {
     vi.useFakeTimers()
     try {
       const visible = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
@@ -210,7 +210,7 @@ describe('React task assignment and tracking', () => {
       state.rows = [task({ status: 'completed', versionNumber: 2, updatedAt: '2026-11-19T09:00:00Z' })]
       await act(async () => { await vi.advanceTimersByTimeAsync(30_000) }); expect(screen.getByText('Tamamlandı')).toBeVisible()
       visible.mockReturnValue('hidden'); act(() => document.dispatchEvent(new Event('visibilitychange')))
-      expect(screen.queryByText(text)).not.toBeInTheDocument(); const count = request.mock.calls.length
+      expect(screen.getByText(text)).toBeVisible(); const count = request.mock.calls.length
       await act(async () => { await vi.advanceTimersByTimeAsync(90_000) }); expect(request).toHaveBeenCalledTimes(count)
       state.denied = 403; visible.mockReturnValue('visible'); await act(async () => document.dispatchEvent(new Event('visibilitychange')))
       expect(screen.getByRole('alert')).toHaveTextContent('Görev paylaşımı kapalı')

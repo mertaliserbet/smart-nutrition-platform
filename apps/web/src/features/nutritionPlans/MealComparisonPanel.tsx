@@ -1,6 +1,7 @@
 import { DateField } from '../../core/components/DateField'
 import { Select } from '../../core/components/Select'
 import { useCallback, useEffect, useState } from 'react'
+import { Pager } from '../../core/components/Pager'
 import { WebSessionError } from '../auth/webSessionApi'
 import { useWorkspaceRead, useWorkspaceSession } from '../workspace/workspaceSession'
 import { getNutritionPlanVersions, mealLabels } from './nutritionPlanApi'
@@ -46,7 +47,7 @@ function ComparisonContent({ plan, onClose }: { plan: NutritionPlanResponse; onC
   const versions = useWorkspaceRead(loadVersions)
   const load = useCallback((signal: AbortSignal) => readable(() => getMealComparison(plan.clientId, plan.id, versionId, date, signal)), [plan.clientId, plan.id, versionId, date])
   const result = useWorkspaceRead(load)
-  const refresh = result.refresh; const refreshVersions = versions.refresh
+  const refresh = result.revalidate; const refreshVersions = versions.revalidate
   useEffect(() => {
     const recheck = () => { if (document.visibilityState === 'visible') { refresh(); refreshVersions() } }
     window.addEventListener('focus', recheck); document.addEventListener('visibilitychange', recheck)
@@ -68,10 +69,8 @@ function ComparisonContent({ plan, onClose }: { plan: NutritionPlanResponse; onC
     <p className="comparison-zone">Gün sınırları: {Intl.DateTimeFormat().resolvedOptions().timeZone} · {boundary || 'Geçerli gün seçin'}. Bitiş sınırı hariçtir.</p>
     {versions.pending && <p role="status">Sürüm seçenekleri okunuyor…</p>}{versions.message && <p role="alert">{versions.message}</p>}
     {versions.data?.kind === 'denied' && <p role="alert">{versions.data.message}</p>}
-    {versions.data?.kind === 'ready' && versions.data.value.totalCount > 10 && <div className="expert-pagination">
-      <button className="button button-secondary" disabled={page <= 1} onClick={() => { setPage(x => x - 1); setVersionId(plan.versionId) }}>Önceki karşılaştırma sürümleri</button>
-      <span>Sürüm sayfası {page}</span><button className="button button-secondary" disabled={page * 10 >= versions.data.value.totalCount} onClick={() => { setPage(x => x + 1); setVersionId(plan.versionId) }}>Sonraki karşılaştırma sürümleri</button>
-    </div>}
+    {versions.data?.kind === 'ready' && versions.data.value.totalCount > 10 && <Pager className="pager-row" status={`Sürüm sayfası ${page}`} previousLabel="Önceki karşılaştırma sürümleri" nextLabel="Sonraki karşılaştırma sürümleri"
+      previousDisabled={page <= 1} nextDisabled={page * 10 >= versions.data.value.totalCount} onPrevious={() => { setPage(x => x - 1); setVersionId(plan.versionId) }} onNext={() => { setPage(x => x + 1); setVersionId(plan.versionId) }} />}
     {result.pending && <p role="status">Karşılaştırma hesaplanıyor…</p>}{result.message && <p role="alert">{result.message}</p>}
     {result.data?.kind === 'denied' && <p role="alert">{result.data.message}</p>}
     {data && <>

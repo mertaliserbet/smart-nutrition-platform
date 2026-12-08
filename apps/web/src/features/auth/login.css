@@ -86,3 +86,16 @@
 
 .registration-help { max-width: 548px; margin: 24px auto 0; text-align: center; font-size: 13px; color: var(--text-secondary); }
 .registration-help .text-link { font-size: 14px; min-height: 32px; text-decoration: underline; }
+
+/* İkincil giriş ekranları: açıklama boşlukları, yönetici butonları, alt bağlantılar */
+.auth-form-surface .auth-description { margin: 0 0 16px; text-align: left; font-size: 14px; }
+.auth-form-surface form > .form-submit + .form-field { margin-top: 16px; }
+.auth-form-surface:has(> .preview-link) { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 20px; }
+.auth-form-surface:has(> .preview-link) > :not(.preview-link) { flex: 1 1 100%; min-width: 0; }
+.auth-form-surface > .preview-link { margin-top: 8px; padding: 8px 0; }
+.auth-form-surface section > h2 { font-size: 22px; }
+.auth-form-surface section > p:not(.form-message) { font-size: 15px; }
+.auth-status-actions > .form-submit { margin-top: 0; }
+.auth-status-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 4px; }
+.auth-form-surface .error-message { font-size: 14px; line-height: 1.5; }
+
