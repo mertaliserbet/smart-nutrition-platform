@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, DragEvent, FormEvent } from 'react'
 import { Icon } from '../../core/components/Icon'
+import { DateField } from '../../core/components/DateField'
 import { mealLabels } from './nutritionPlanApi'
 import type { MealType, NutritionPlanResponse, PlanContentRequest } from './nutritionPlanApi'
 import { blankItem, copyItems, draftContent, draftSignature, planDays, planDraft, validateDraft } from './planDraft'
@@ -223,8 +224,8 @@ export function NutritionPlanEditor({ initial, seed, clientName, busy, onDirtyCh
         <section className="plan-workbench-card plan-goals" aria-labelledby="plan-goals-title">
           <h3 id="plan-goals-title">Hedef</h3>
           <div className="plan-goal-fields">
-            <div className="form-field"><label htmlFor="plan-start">Başlangıç tarihi</label><input id="plan-start" {...field('plan-start')} type="date" value={draft.start} required onChange={event => updateDraft({ start: event.target.value })} />{error('plan-start')}</div>
-            <div className="form-field"><label htmlFor="plan-end">Bitiş tarihi <small>(isteğe bağlı)</small></label><input id="plan-end" {...field('plan-end')} type="date" value={draft.end} onChange={event => updateDraft({ end: event.target.value })} />{error('plan-end')}</div>
+            <div className="form-field"><label htmlFor="plan-start">Başlangıç tarihi</label><DateField id="plan-start" {...field('plan-start')} type="date" value={draft.start} required onChange={event => updateDraft({ start: event.target.value })} />{error('plan-start')}</div>
+            <div className="form-field"><label htmlFor="plan-end">Bitiş tarihi <small>(isteğe bağlı)</small></label><DateField id="plan-end" {...field('plan-end')} type="date" value={draft.end} onChange={event => updateDraft({ end: event.target.value })} />{error('plan-end')}</div>
             <div className="form-field"><label htmlFor="plan-kcal">Günlük enerji hedefi <small>(kcal, isteğe bağlı)</small></label><input id="plan-kcal" {...field('plan-kcal')} inputMode="decimal" value={draft.calories} placeholder="Belirtilmemiş" onChange={event => updateDraft({ calories: event.target.value })} />{error('plan-kcal')}</div>
             <div className="form-field"><label htmlFor="plan-water">Günlük su hedefi <small>(mL, isteğe bağlı)</small></label><input id="plan-water" {...field('plan-water')} inputMode="decimal" value={draft.water} placeholder="Belirtilmemiş" onChange={event => updateDraft({ water: event.target.value })} />{error('plan-water')}</div>
           </div>
