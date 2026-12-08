@@ -241,7 +241,7 @@ describe('printable nutrition programs', () => {
     expect(within(documentView()!).queryByRole('heading', { name: 'Sentetik program 1' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Programlara dön' }))
     expect(documentView()).not.toBeInTheDocument()
-    expect(screen.getByText('Sayfa 2')).toBeVisible()
+    expect(screen.getByText('Sayfa 2 / 2')).toBeVisible()
     expect(trigger).toHaveFocus()
   })
 

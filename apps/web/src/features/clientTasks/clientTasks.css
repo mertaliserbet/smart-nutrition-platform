@@ -16,6 +16,7 @@
 .task-completed { background: var(--brand-soft); color: var(--brand-strong); }
 .task-cancelled { background: var(--tone-rose-bg); color: var(--tone-rose-text); }
 .task-pagination { justify-content: space-between; margin-top: 20px; }
+.task-list-pager { margin: 20px 0 0 auto; }
 .task-detail { padding: 20px; border: 1px solid var(--border); border-radius: var(--radius-medium); background: var(--surface); }
 .task-metadata { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 10px 16px; }
 .task-metadata dt { color: var(--text-secondary); }

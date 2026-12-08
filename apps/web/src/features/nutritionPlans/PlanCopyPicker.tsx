@@ -6,6 +6,7 @@ import { WebSessionError } from '../auth/webSessionApi'
 import { getNutritionPlan, getNutritionPlans } from './nutritionPlanApi'
 import type { NutritionPlanResponse } from './nutritionPlanApi'
 import { Icon } from '../../core/components/Icon'
+import { Pager } from '../../core/components/Pager'
 
 export function PlanCopyPicker({ onCopy, onCancel }: { onCopy: (source: NutritionPlanResponse) => void; onCancel: () => void }) {
   const [input, setInput] = useState(''), [query, setQuery] = useState(''), [page, setPage] = useState(1)
@@ -20,8 +21,8 @@ export function PlanCopyPicker({ onCopy, onCancel }: { onCopy: (source: Nutritio
     {clients.pending && <p role="status">Kaynak danışanlar okunuyor…</p>}{clients.message && <p role="alert">{clients.message}</p>}
     {clients.data && <><ul className="plan-copy-options">{clients.data.items.map(row => <li key={row.id}><button className="button button-secondary plan-source-option" aria-pressed={client?.id === row.id} onClick={() => setClient(row)}><span>{row.displayName}</span><Icon name={client?.id === row.id ? 'check' : 'arrow'} /></button></li>)}</ul>
       {clients.data.totalCount === 0 && <p>Kaynak danışan bulunamadı.</p>}
-      <div className="expert-pagination plan-copy-pagination"><button className="button button-secondary" disabled={page <= 1} onClick={() => { setPage(p => p - 1); setClient(undefined) }}>Önceki kaynak danışanlar</button><span>Sayfa {page}</span>
-        <button className="button button-secondary" disabled={page * 10 >= clients.data.totalCount} onClick={() => { setPage(p => p + 1); setClient(undefined) }}>Sonraki kaynak danışanlar</button></div></>}
+      <Pager className="pager-row" status={`Sayfa ${page}`} previousLabel="Önceki kaynak danışanlar" nextLabel="Sonraki kaynak danışanlar" previousDisabled={page <= 1}
+        nextDisabled={page * 10 >= clients.data.totalCount} onPrevious={() => { setPage(p => p - 1); setClient(undefined) }} onNext={() => { setPage(p => p + 1); setClient(undefined) }} /></>}
     {client && clients.data && <SourcePrograms key={client.id} client={client} onCopy={onCopy} />}
     <div className="plan-copy-actions"><button className="button button-secondary" disabled={clients.pending} onClick={() => { setClient(undefined); clients.refresh() }}><Icon name="clock" />Kaynakları yeniden kontrol et</button>
     <button className="button button-secondary" onClick={onCancel}>Kaynak seçimini kapat<Icon name="close" /></button></div>
@@ -67,7 +68,7 @@ function SourcePrograms({ client, onCopy }: { client: ClientListItem; onCopy: (s
     {state.data?.kind === 'denied' ? <p role="alert">{state.data.message}</p> : message && <p role="alert">{message}</p>}
     {data && <><ul className="plan-copy-options">{data.items.filter(plan => plan.dietitianId === session.dietitianId).map(plan => <li key={plan.id}><button className="button button-secondary plan-source-option" aria-label={`${plan.title} programını kopyala`} disabled={busy} onClick={() => { void select(plan.id) }}><span><strong>{plan.title}</strong><small>Öğün yapısını taslağa kopyala</small></span><Icon name="arrow" /></button></li>)}</ul>
       {!data.items.some(plan => plan.dietitianId === session.dietitianId) && <p>Bu sayfada size ait kopyalanabilir program yok.</p>}
-      <div className="expert-pagination plan-copy-pagination"><button className="button button-secondary" disabled={busy || page <= 1} onClick={() => { setMessage(''); setPage(p => p - 1) }}>Önceki kaynak programlar</button><span>Program sayfası {page}</span>
-        <button className="button button-secondary" disabled={busy || page * 10 >= data.totalCount} onClick={() => { setMessage(''); setPage(p => p + 1) }}>Sonraki kaynak programlar</button></div></>}
+      <Pager className="pager-row" status={`Program sayfası ${page}`} previousLabel="Önceki kaynak programlar" nextLabel="Sonraki kaynak programlar" previousDisabled={busy || page <= 1}
+        nextDisabled={busy || page * 10 >= data.totalCount} onPrevious={() => { setMessage(''); setPage(p => p - 1) }} onNext={() => { setMessage(''); setPage(p => p + 1) }} /></>}
   </div>
 }

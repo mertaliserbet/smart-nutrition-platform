@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { EmptyState } from '../../core/components/EmptyState'
+import { Pager } from '../../core/components/Pager'
 import { WebSessionError } from '../auth/webSessionApi'
 import { labAnalyteOptions } from './labAnalyteCatalog'
 import { getLabResultHistory, LAB_HISTORY_PAGE_SIZE } from './labReportApi'
@@ -57,8 +58,9 @@ export function LabResultHistory({ clientId, onOpenReport }: { clientId: string;
                 </tr>)}</tbody>
               </table>
             </div>
-            <nav className="lab-pagination" aria-label="Karşılaştırma sayfaları"><button className="button button-secondary" disabled={page <= 1 || state.pending} onClick={() => { setNotice(''); setPage(page - 1) }}>Önceki<span className="sr-only"> karşılaştırma sayfası</span></button>
-              <span>Sayfa {page} · {data.totalCount} sonuç</span><button className="button button-secondary" disabled={page * LAB_HISTORY_PAGE_SIZE >= data.totalCount || state.pending} onClick={() => { setNotice(''); setPage(page + 1) }}>Sonraki<span className="sr-only"> karşılaştırma sayfası</span></button></nav>
+            <nav className="lab-pagination" aria-label="Karşılaştırma sayfaları"><Pager status={`Sayfa ${page} · ${data.totalCount} sonuç`} previousLabel="Önceki karşılaştırma sayfası" nextLabel="Sonraki karşılaştırma sayfası"
+              previousDisabled={page <= 1 || state.pending} nextDisabled={page * LAB_HISTORY_PAGE_SIZE >= data.totalCount || state.pending}
+              onPrevious={() => { setNotice(''); setPage(page - 1) }} onNext={() => { setNotice(''); setPage(page + 1) }} /></nav>
           </>)}
   </section>
 }

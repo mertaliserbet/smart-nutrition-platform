@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { Pager } from '../../core/components/Pager'
 import { WebSessionError } from '../auth/webSessionApi'
 import { useWorkspaceRead, useWorkspaceSession } from '../workspace/workspaceSession'
 import { createMealLogComment, getMealLogComments, validCommentText } from './mealLogCommentApi'
@@ -87,11 +88,8 @@ function CommentContent({ mealLogId, onAccessDenied, compact = false }: { mealLo
           <p className="meal-comment-text">{item.text}</p>
         </li>
       })}</ol>
-      <div className="meal-comment-pagination">
-        <button className="button button-secondary" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Önceki yorum sayfası</button>
-        <span>{state.data!.totalCount} yorum/yanıt · Sayfa {page}</span>
-        <button className="button button-secondary" disabled={page * 10 >= state.data!.totalCount} onClick={() => setPage(value => value + 1)}>Sonraki yorum sayfası</button>
-      </div>
+      <Pager className="pager-row" status={`${state.data!.totalCount} yorum/yanıt · Sayfa ${page}`} previousLabel="Önceki yorum sayfası" nextLabel="Sonraki yorum sayfası"
+        previousDisabled={page <= 1} nextDisabled={page * 10 >= state.data!.totalCount} onPrevious={() => setPage(value => value - 1)} onNext={() => setPage(value => value + 1)} />
     </details>}
     <form onSubmit={submit} aria-label="Diyetisyen yorumu yaz">
       <label className={compact ? 'sr-only' : undefined} htmlFor={fieldId}>Öğüne yorumunuz</label>

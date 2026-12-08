@@ -2,6 +2,8 @@ import { DateField } from '../../core/components/DateField'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { EmptyState } from '../../core/components/EmptyState'
+import { Icon } from '../../core/components/Icon'
+import { Pager } from '../../core/components/Pager'
 import { WebSessionError } from '../auth/webSessionApi'
 import { useWorkspaceRead, useWorkspaceSession } from '../workspace/workspaceSession'
 import { BodyMeasurementList } from './ClientRecordViews'
@@ -58,8 +60,8 @@ function BodyMeasurementContent({ clientId }: { clientId: string }) {
     setError(''); setPage(1); setRange({ from: from?.toISOString(), to: to?.toISOString() })
   }
 
-  return <section className="card" aria-label="Vücut ölçümleri">
-    <header className="card-header"><div><h2>Vücut ölçümleri</h2><p>Danışanın açık paylaşım izniyle görüntülenen ölçüm kayıtları.</p></div><span className="neutral-badge">Salt okunur</span></header>
+  return <section className="card measurement-panel" aria-label="Vücut ölçümleri">
+    <header className="card-header"><div><h2>Vücut ölçümleri</h2><p>Danışanın açık paylaşım izniyle görüntülenen ölçüm kayıtları.</p></div><span className="card-header-actions"><span className="neutral-badge">Salt okunur</span><button className="button button-secondary pager-refresh" aria-label="Ölçümleri yenile" disabled={state.pending} onClick={refresh}><Icon name="refresh" />Yenile</button></span></header>
     <form className="meal-preview-filters" aria-label="Ölçüm tarihi filtresi" onSubmit={applyFilter}
       onReset={() => { setError(''); setFromInput(''); setToInput(''); setPage(1); setRange({}) }}>
       <p id="measurement-time-zone">Filtre saatleri UTC (UTC+00:00); başlangıç dahil, bitiş hariçtir. Kayıt saatleri cihazın saat diliminde gösterilir.</p>
@@ -76,12 +78,8 @@ function BodyMeasurementContent({ clientId }: { clientId: string }) {
       {state.data.items.length === 0
         ? <EmptyState icon="chart" title={state.data.totalCount > 0 ? 'Bu sayfada ölçüm kaydı kalmadı' : range.from || range.to ? 'Bu aralıkta ölçüm kaydı yok' : 'Henüz ölçüm kaydı yok'}>Tarih aralığını değiştirebilir, önceki sayfaya dönebilir veya ölçümleri yenileyebilirsiniz.</EmptyState>
         : <BodyMeasurementList clientId={clientId} records={state.data.items} />}
-      <div className="meal-preview-pagination">
-        <button className="button button-secondary" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Önceki ölçüm sayfası</button>
-        <p role="status">{state.data.totalCount} ölçüm · Sayfa {page}</p>
-        <button className="button button-secondary" disabled={page * 10 >= state.data.totalCount} onClick={() => setPage(value => value + 1)}>Sonraki ölçüm sayfası</button>
-      </div>
+      <Pager className="record-pager" status={`${state.data.totalCount} ölçüm · Sayfa ${page}`} previousLabel="Önceki ölçüm sayfası" nextLabel="Sonraki ölçüm sayfası"
+        previousDisabled={page <= 1} nextDisabled={page * 10 >= state.data.totalCount} onPrevious={() => setPage(value => value - 1)} onNext={() => setPage(value => value + 1)} />
     </>}
-    <div className="panel-actions"><button className="button button-secondary" disabled={state.pending} onClick={refresh}>Ölçümleri yenile</button></div>
   </section>
 }

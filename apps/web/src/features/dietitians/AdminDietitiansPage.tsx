@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { WorkspaceLayout } from '../workspace/WorkspaceLayout'
 import { EmptyState } from '../../core/components/EmptyState'
 import { Icon } from '../../core/components/Icon'
+import { Pager } from '../../core/components/Pager'
 import { getAccount, getCsrf, WebSessionError } from '../auth/webSessionApi'
 import { listApplications, verifyDietitian } from './dietitianApi'
 import type { DietitianReviewItem } from './dietitianApi'
@@ -72,9 +73,11 @@ export function AdminDietitiansPage() {
     {pending && <p role="status">İşlem sürüyor…</p>}
     {message && <p className="form-message error-message" role="alert">{message}</p>}
     {notice && <p className="form-message" role="status">{notice}</p>}
-    <section className="card"><header className="card-header"><div><h2>{verified ? 'Onaylı diyetisyenler' : 'İnceleme bekleyen başvurular'}</h2>
-      <p>{total === undefined ? 'Başvurular kontrol ediliyor' : verified ? `Onaylı diyetisyen: ${total}` : `İnceleme bekleyen başvuru: ${total}`}</p></div>
+    <section className="card admin-review-card"><header className="card-header"><div><h2>{verified ? 'Onaylı diyetisyenler' : 'İnceleme bekleyen başvurular'}</h2>
+      <p>{total === undefined ? 'Başvurular kontrol ediliyor' : verified ? `Onaylı diyetisyen: ${total}` : `İnceleme bekleyen başvuru: ${total}`}</p>
+      {!verified && <p className="admin-review-note">Onay öncesinde uzmanın e-posta doğrulamasını tamamlaması gerekir.</p>}</div>
       <label className="panel-filter">Başvuru durumu<Select value={String(verified)} disabled={pending} onChange={event => { void load(1, event.target.value === 'true') }}><option value="false">Onay bekleyen</option><option value="true">Onaylı</option></Select></label>
+      <button className="button button-secondary pager-refresh" aria-label="Başvuruları yeniden kontrol et" disabled={pending} onClick={() => { void load() }}><Icon name="refresh" />Yenile</button>
     </header>
     {!pending && total === 0 && <EmptyState icon="shield" title={verified ? 'Onaylı diyetisyen bulunmuyor.' : 'İnceleme bekleyen başvuru bulunmuyor.'}>Başvuruları yenileyerek güncel listeyi kontrol edebilirsiniz.</EmptyState>}
     <ul className="expert-review-list admin-review-list" aria-label={verified ? 'Onaylı diyetisyenler' : 'Bekleyen uzman başvuruları'}>
@@ -82,13 +85,8 @@ export function AdminDietitiansPage() {
         {!row.isVerified && <button className="button button-primary" disabled={pending || !csrf.current} onClick={() => { void approve(row.id) }} aria-label={`${row.displayName} için uzman onayı ver`}>Uzmanı onayla<Icon name="check" /></button>}
       </li>)}
     </ul>
-    {!verified && <p className="panel-description panel-inset">Onay öncesinde uzmanın e-posta doğrulamasını tamamlaması gerekir.</p>}
-    <div className="panel-pagination">
-      <button className="button button-secondary" disabled={pending || page <= 1} onClick={() => { void load(page - 1) }}>Önceki sayfa</button>
-      <span>Sayfa {page}</span>
-      <button className="button button-secondary" disabled={pending || total === undefined || page * 10 >= total} onClick={() => { void load(page + 1) }}>Sonraki sayfa</button>
-    </div>
-    <div className="panel-actions"><button className="button button-secondary" disabled={pending} onClick={() => { void load() }}>Başvuruları yeniden kontrol et</button></div>
+    <Pager className="admin-review-pager" status={`Sayfa ${page}`} previousLabel="Önceki sayfa" nextLabel="Sonraki sayfa" previousDisabled={pending || page <= 1}
+      nextDisabled={pending || total === undefined || page * 10 >= total} onPrevious={() => { void load(page - 1) }} onNext={() => { void load(page + 1) }} />
     </section>
     {message && !profile && <Link className="text-link" to="/yonetici-giris">Yönetici girişine dön</Link>}
   </WorkspaceLayout>

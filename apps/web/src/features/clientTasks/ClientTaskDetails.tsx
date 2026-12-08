@@ -1,3 +1,4 @@
+import { Pager } from '../../core/components/Pager'
 import type { PagedResponse } from '../relationships/relationshipApi'
 import type { ClientTaskResponse, ClientTaskVersionResponse } from './clientTaskApi'
 import { isOpenTask, taskStatusLabels } from './clientTaskApi'
@@ -27,7 +28,8 @@ export function ClientTaskDetails({ task, versions, page, disabled, editing, con
         <p className="task-description">{row.snapshot.description}</p><p>Son tarih: <TaskTime value={row.snapshot.dueAt} /></p><p>Hatırlatma tercihi: {row.snapshot.isReminderEnabled ? 'Açık' : 'Kapalı'}</p>
       </li>)}</ol>
       {versions.items.length === 0 && <p>Bu geçmiş sayfasında kayıt yok.</p>}
-      <div className="task-actions task-pagination"><button className="button button-secondary" disabled={disabled || page <= 1} onClick={() => onPage(page - 1)}>Önceki görev sürümleri</button><span>{versions.totalCount} değişiklik · Sayfa {page}</span><button className="button button-secondary" disabled={disabled || page * 10 >= versions.totalCount} onClick={() => onPage(page + 1)}>Sonraki görev sürümleri</button></div>
+      <Pager className="task-history-pager" status={`${versions.totalCount} değişiklik · Sayfa ${page}`} previousLabel="Önceki görev sürümleri" nextLabel="Sonraki görev sürümleri"
+        previousDisabled={disabled || page <= 1} nextDisabled={disabled || page * 10 >= versions.totalCount} onPrevious={() => onPage(page - 1)} onNext={() => onPage(page + 1)} />
     </section>
   </section>
 }

@@ -2,6 +2,7 @@ import { Select } from '../../core/components/Select'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../../core/components/Icon'
+import { Pager } from '../../core/components/Pager'
 import { EmptyState } from '../../core/components/EmptyState'
 import { MealLogPanel } from '../clients/MealLogPanel'
 import { ReportsOverview } from './ReportsOverview'
@@ -73,7 +74,8 @@ export function ClientFeaturePage({ feature }: { feature: keyof typeof content }
     {selectedClient.message && <div className="form-message error-message" role="alert"><p>{selectedClient.message}</p><button className="button button-secondary" onClick={selectedClient.refresh}>Seçilen danışanı yeniden dene</button><button className="button button-secondary" onClick={() => setSelected('')}>Seçimi temizle</button></div>}
     {state.message && <div className="form-message error-message" role="alert"><p>{state.message}</p><button className="button button-secondary" onClick={state.refresh}>Yeniden dene</button></div>}
     {state.data && state.data.totalCount === 0 && <section className="card"><EmptyState icon="users" title={query ? 'Aramanıza uygun danışan bulunamadı' : 'Henüz aktif danışanınız yok'}>{query ? 'Başka bir adla arayın veya aramayı temizleyin.' : 'Bağlantılar bölümünden davet kodu oluşturabilir ve gelen talepleri yanıtlayabilirsiniz.'}</EmptyState>{query && <button className="button button-secondary" onClick={() => { setInput(''); setQuery(''); setPage(1) }}>Aramayı temizle</button>}</section>}
-    {state.data && state.data.totalCount > 10 && <nav className="feature-client-pages" aria-label="Danışan seçim sayfaları"><button className="button button-secondary" disabled={page === 1 || busy} onClick={() => changeClient(() => { setSelected(''); setPage(value => value - 1) })}>Önceki danışanlar</button><span>Sayfa {page}</span><button className="button button-secondary" disabled={page * 10 >= state.data.totalCount || busy} onClick={() => changeClient(() => { setSelected(''); setPage(value => value + 1) })}>Sonraki danışanlar</button></nav>}
+    {state.data && state.data.totalCount > 10 && <nav className="feature-client-pages" aria-label="Danışan seçim sayfaları"><Pager status={`Sayfa ${page}`} previousLabel="Önceki danışanlar" nextLabel="Sonraki danışanlar" previousDisabled={page === 1 || busy} nextDisabled={page * 10 >= state.data.totalCount || busy}
+      onPrevious={() => changeClient(() => { setSelected(''); setPage(value => value - 1) })} onNext={() => changeClient(() => { setSelected(''); setPage(value => value + 1) })} /></nav>}
     {client && <div key={`${feature}:${client.id}`} className="feature-client-content"><div className="feature-client-caption"><span className="client-avatar" aria-hidden="true">{client.displayName.trim().slice(0, 1)}</span><strong>{client.displayName}</strong><span className="access-badge"><Icon name="check" />Aktif bağlantı</span></div>
       {feature === 'meals' && <MealLogPanel compact clientId={client.id} clientName={client.displayName} />}
       {feature === 'plans' && <NutritionPlanPanel compact showPrintAction clientId={client.id} clientName={client.displayName} onDirtyChange={setDirty} onBusyChange={setBusy} />}
