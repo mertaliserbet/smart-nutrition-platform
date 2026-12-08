@@ -1,6 +1,7 @@
 import { WebSessionError } from '../auth/webSessionApi'
 import { isUuid } from '../relationships/relationshipApi'
 import type { PagedResponse } from '../relationships/relationshipApi'
+import { mealLabels } from './clientTracking.types'
 import type { MealLog, MealLogItem } from './clientTracking.types'
 
 const invalid = () => new WebSessionError(500, 'Öğün yanıtı doğrulanamadı. Yeniden deneyin.')
@@ -15,7 +16,7 @@ const quantity = (value: unknown) => value === null || (typeof value === 'number
 function meal(value: unknown, clientId?: string): MealLog {
   const row = object(value, 'clientId,consumedAt,createdAt,foodAnalysisId,id,items,mealType,note,source')
   if (!isUuid(row.id) || !isUuid(row.clientId) || (clientId !== undefined && row.clientId !== clientId) || !instant(row.consumedAt) || !instant(row.createdAt) ||
-    !['breakfast', 'lunch', 'dinner', 'snack', 'other'].includes(row.mealType as string) ||
+    !Object.hasOwn(mealLabels, row.mealType as string) ||
     !['manual', 'wearable', 'ai_assisted'].includes(row.source as string) || !nullableId(row.foodAnalysisId) ||
     !(row.note === null || typeof row.note === 'string') || !Array.isArray(row.items) || row.items.length < 1 || row.items.length > 100) throw invalid()
   const items = row.items.map(value => {

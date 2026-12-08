@@ -29,7 +29,7 @@ function body(date = '2026-11-18', selected = versionId): NutritionPlanMealCompa
   const range = localDayRange(date)
   return { clientId, nutritionPlanVersion: { id: selected, nutritionPlanId: planId, versionNumber: selected === versionId ? 2 : 1, createdAt,
     snapshot: { ...snapshot, endDate: null } }, date, from: new Date(range.from).toISOString(), to: new Date(range.to).toISOString(), actual, caloriesDifferenceKcal: null,
-    meals: ['breakfast', 'lunch', 'dinner', 'snack', 'other'].map(type => ({ mealType: type as 'breakfast', plannedItems: type === 'breakfast' ? snapshot.items : [], actual: type === 'lunch' ? actual : empty() })) }
+    meals: ['breakfast', 'lunch', 'snack', 'afternoon_snack', 'dinner', 'late_snack', 'other'].map(type => ({ mealType: type as 'breakfast', plannedItems: type === 'breakfast' ? snapshot.items : [], actual: type === 'lunch' ? actual : empty() })) }
 }
 const versionList = () => Response.json({ items: [versionId, oldVersionId].map((id, i) => ({ id, nutritionPlanId: planId, versionNumber: 2 - i, createdAt: '2026-01-01T00:00:00Z' })), totalCount: 2 })
 function comparisonFor(path: string) {

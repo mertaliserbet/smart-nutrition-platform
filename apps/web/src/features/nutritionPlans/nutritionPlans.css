@@ -34,6 +34,9 @@
 .plan-meal-editor summary { cursor: pointer; min-height: 44px; font-weight: 600; overflow-wrap: anywhere; font-size: 15px; color: var(--brand-strong); padding-block: 8px; }
 .plan-save-bar { position: sticky; bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; z-index: 2; box-shadow: var(--shadow-popover); border-color: var(--border-strong); }
 .plan-copy-picker { padding: 24px; margin-block: 24px; }
+.plan-template-option { display: flex; gap: 8px; align-items: stretch; }
+.plan-template-option > .plan-source-option { flex: 1; }
+.plan-template-notice { color: var(--text-success, var(--brand-primary)); font-size: 13px; }
 .plan-copy-picker input { max-width: 100%; }
 .plan-copy-search { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-block: 20px; }
 .plan-copy-search label { display: grid; flex: 1 1 200px; gap: 8px; min-width: 0; }

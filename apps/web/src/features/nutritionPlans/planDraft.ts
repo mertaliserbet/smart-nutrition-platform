@@ -1,10 +1,10 @@
-import type { MealType, NutritionPlanResponse, PlanContentRequest } from './nutritionPlanApi'
+import type { MealType, NutritionPlanResponse, NutritionPlanSnapshot, NutritionPlanTemplate, PlanContentRequest } from './nutritionPlanApi'
 
 export const planDays = ['Her gün', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar']
 export type ItemForm = { key: string; day: string; meal: MealType; description: string; quantity: string; group: string; food: string; portion: string; servings: number }
 export type PlanDraft = { title: string; start: string; end: string; calories: string; water: string; carbs: string; protein: string; fat: string; items: ItemForm[] }
 export const blankItem = (day = ''): ItemForm => ({ key: crypto.randomUUID(), day, meal: 'breakfast', description: '', quantity: '', group: '', food: '', portion: '', servings: 0 })
-export function planDraft(initial?: NutritionPlanResponse): PlanDraft {
+export function planDraft(initial?: Omit<NutritionPlanSnapshot, 'startDate' | 'endDate'> & { startDate?: string; endDate?: string | null }): PlanDraft {
   return { title: initial?.title ?? '', start: initial?.startDate ?? '', end: initial?.endDate ?? '',
     calories: initial?.dailyCaloriesTargetKcal?.toString() ?? '', water: initial?.dailyWaterTargetMl?.toString() ?? '',
     carbs: initial?.carbsTargetPercent?.toString() ?? '', protein: initial?.proteinTargetPercent?.toString() ?? '', fat: initial?.fatTargetPercent?.toString() ?? '',
@@ -21,6 +21,11 @@ export function copyItems(items: ItemForm[], day?: string): ItemForm[] {
 }
 export function reusablePlanDraft(source: NutritionPlanResponse): PlanDraft {
   return { ...planDraft(), items: copyItems(planDraft(source).items) }
+}
+// Title and targets come along; dates are always chosen for the new client.
+export function templateDraft(template: NutritionPlanTemplate): PlanDraft {
+  const draft = planDraft(template)
+  return { ...draft, items: copyItems(draft.items) }
 }
 export function draftSignature(draft: PlanDraft) {
   return JSON.stringify({ ...draft, items: draft.items.map(({ key: _key, ...item }) => item) })
