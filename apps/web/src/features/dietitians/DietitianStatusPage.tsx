@@ -37,7 +37,8 @@ export function DietitianStatusPage() {
     {pending && <p role="status">Başvuru durumu okunuyor…</p>}
     {message && <p className="form-message error-message" role="alert">{message}</p>}
     {profile && <section aria-label="Başvuru durumu"><h2>{profile.displayName}</h2>
-      <p className="form-message">{profile.isVerified ? 'Uzman doğrulamanız tamamlandı.' : 'Başvurunuz Admin incelemesini bekliyor.'}</p>
+      <p className="form-message">{profile.isVerified ? 'Uzman doğrulamanız tamamlandı.' : profile.rejectionReason ? 'Başvurunuz reddedildi.' : 'Başvurunuz Admin incelemesini bekliyor.'}</p>
+      {profile.rejectionReason && <p>Gerekçe: {profile.rejectionReason}</p>}
       <p>Danışanlara erişim için aktif bağlantı ve danışanın ilgili paylaşım izni gerekir.</p>
     </section>}
     <div className="auth-status-actions">{profile?.isVerified && <Link className="button button-primary form-submit" to="/calisma-alani">Çalışma alanımı aç</Link>}

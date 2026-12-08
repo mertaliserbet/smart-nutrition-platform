@@ -131,8 +131,15 @@ class DietitianApi {
   );
 
   static DietitianStatusResponse _profile(Object? value) {
-    final row = _object(value, const ['id', 'displayName', 'isVerified']);
+    final row = _object(value, const [
+      'id',
+      'displayName',
+      'isVerified',
+      'rejectionReason',
+    ]);
+    final reason = row['rejectionReason'];
     if (!_uuid(row['id']) ||
+        (reason != null && (reason is! String || reason.trim().isEmpty)) ||
         row['displayName'] is! String ||
         (row['displayName'] as String).trim().isEmpty ||
         row['isVerified'] is! bool) {

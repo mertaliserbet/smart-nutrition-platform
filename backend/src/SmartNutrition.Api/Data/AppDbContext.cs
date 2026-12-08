@@ -32,6 +32,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<DietitianProfile> DietitianProfiles => Set<DietitianProfile>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
+    public DbSet<DietitianApplicationRejection> DietitianApplicationRejections => Set<DietitianApplicationRejection>();
     public DbSet<DietitianClientRelationship> DietitianClientRelationships => Set<DietitianClientRelationship>();
     public DbSet<DataSharingPermission> DataSharingPermissions => Set<DataSharingPermission>();
     public DbSet<NutritionPlan> NutritionPlans => Set<NutritionPlan>();
@@ -61,6 +62,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         RefreshToken.Configure(modelBuilder);
         DietitianProfile.Configure(modelBuilder);
         AuditEvent.Configure(modelBuilder);
+        DietitianApplicationRejection.Configure(modelBuilder);
         DietitianClientRelationship.Configure(modelBuilder);
         DataSharingPermission.Configure(modelBuilder);
         NutritionPlan.Configure(modelBuilder);

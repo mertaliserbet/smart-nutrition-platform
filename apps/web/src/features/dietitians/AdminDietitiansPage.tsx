@@ -6,7 +6,7 @@ import { EmptyState } from '../../core/components/EmptyState'
 import { Icon } from '../../core/components/Icon'
 import { Pager } from '../../core/components/Pager'
 import { getAccount, getCsrf, WebSessionError } from '../auth/webSessionApi'
-import { listApplications, verifyDietitian } from './dietitianApi'
+import { listApplications, rejectDietitian, verifyDietitian } from './dietitianApi'
 import type { DietitianReviewItem } from './dietitianApi'
 import './dietitians.css'
 
@@ -19,6 +19,7 @@ export function AdminDietitiansPage() {
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
   const [notice, setNotice] = useState('')
+  const [rejecting, setRejecting] = useState<{ id: string; reason: string }>()
   const operation = useRef<AbortController | null>(null)
   const csrf = useRef<string | null>(null)
   const navigate = useNavigate()
@@ -53,15 +54,16 @@ export function AdminDietitiansPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  async function approve(id: string) {
+  async function decide(id: string, reason?: string) {
     if (operation.current || !csrf.current) return
     const controller = new AbortController(); operation.current = controller
     setMessage(''); setNotice(''); setPending(true)
     try {
-      const result = await verifyDietitian(id, csrf.current, controller.signal)
+      const result = reason === undefined ? await verifyDietitian(id, csrf.current, controller.signal) : await rejectDietitian(id, reason, csrf.current, controller.signal)
       if (!controller.signal.aborted) {
         setItems(current => current.filter(row => row.id !== result.id)); setTotal(current => current === undefined ? undefined : Math.max(0, current - 1))
-        setNotice(`${result.displayName} için uzman onayı kaydedildi.`)
+        setRejecting(undefined)
+        setNotice(reason === undefined ? `${result.displayName} için uzman onayı kaydedildi.` : `${result.displayName} başvurusu reddedildi.`)
       }
     } catch (error) { if (!controller.signal.aborted) failed(error) }
     finally { if (!controller.signal.aborted) { operation.current = null; setPending(false) } }
@@ -82,7 +84,12 @@ export function AdminDietitiansPage() {
     {!pending && total === 0 && <EmptyState icon="shield" title={verified ? 'Onaylı diyetisyen bulunmuyor.' : 'İnceleme bekleyen başvuru bulunmuyor.'}>Başvuruları yenileyerek güncel listeyi kontrol edebilirsiniz.</EmptyState>}
     <ul className="expert-review-list admin-review-list" aria-label={verified ? 'Onaylı diyetisyenler' : 'Bekleyen uzman başvuruları'}>
       {items.map(row => <li key={row.id}><div className="connection-heading"><h2>{row.displayName}</h2><span className={row.isVerified ? 'access-badge' : 'neutral-badge'}>{row.isVerified ? 'Onaylı' : 'Onay bekliyor'}</span></div><p className="eyebrow license-label">MESLEKİ KAYIT AÇIKLAMASI</p><p className="expert-license">{row.licenseInfo}</p>
-        {!row.isVerified && <button className="button button-primary" disabled={pending || !csrf.current} onClick={() => { void approve(row.id) }} aria-label={`${row.displayName} için uzman onayı ver`}>Uzmanı onayla<Icon name="check" /></button>}
+        {!row.isVerified && rejecting?.id !== row.id && <div className="admin-review-actions"><button className="button button-primary" disabled={pending || !csrf.current} onClick={() => { void decide(row.id) }} aria-label={`${row.displayName} için uzman onayı ver`}>Uzmanı onayla<Icon name="check" /></button>
+          <button className="button button-secondary" disabled={pending || !csrf.current} onClick={() => setRejecting({ id: row.id, reason: '' })} aria-label={`${row.displayName} başvurusunu reddet`}>Reddet</button></div>}
+        {rejecting?.id === row.id && <form className="admin-reject-form" aria-label={`${row.displayName} başvurusunu reddet`} onSubmit={event => { event.preventDefault(); void decide(row.id, rejecting.reason.trim()) }}>
+          <label>Ret gerekçesi<small>Başvuru sahibine gösterilir.</small><textarea value={rejecting.reason} maxLength={1000} required rows={3} onChange={event => setRejecting({ id: row.id, reason: event.target.value })} /></label>
+          <div className="admin-review-actions"><button className="button button-primary" disabled={pending || !rejecting.reason.trim()}>Reddi kaydet</button><button className="button button-secondary" type="button" disabled={pending} onClick={() => setRejecting(undefined)}>Vazgeç</button></div>
+        </form>}
       </li>)}
     </ul>
     <Pager className="admin-review-pager" status={`Sayfa ${page}`} previousLabel="Önceki sayfa" nextLabel="Sonraki sayfa" previousDisabled={pending || page <= 1}

@@ -191,7 +191,7 @@ describe('real meal panel', () => {
       const url = String(path)
       if (url.endsWith('/csrf')) return Response.json({ requestToken: 'synthetic-csrf' })
       if (url.endsWith('/auth/me')) return Response.json({ id: otherId, displayName: 'Sentetik Uzman', email: 'expert@example.test', role: 'dietitian', isEmailVerified: true })
-      if (url.endsWith('/dietitians/me')) return Response.json({ id: expertId, displayName: 'Sentetik Uzman', isVerified: true })
+      if (url.endsWith('/dietitians/me')) return Response.json({ id: expertId, displayName: 'Sentetik Uzman', isVerified: true, rejectionReason: null })
       if (url.endsWith('/dashboard')) return Response.json({ clientId, displayName: 'Sentetik Danışan' })
       if (url.includes('/meal-logs?')) return new Response(null, { status: 403 })
       if (url.includes('/body-measurements?')) return new Response(null, { status: 403 })

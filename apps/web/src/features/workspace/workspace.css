@@ -65,6 +65,11 @@
 .admin-review-list { padding: 24px; margin: 0; }
 .admin-review-list .expert-license { font-size: 14px; padding: 16px; border-radius: 10px; background: var(--surface-page); margin-block: 10px 20px; }
 .admin-review-list .license-label { margin-top: 24px; font-size: 12px; }
+.admin-review-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.admin-reject-form { display: grid; gap: 12px; }
+.admin-reject-form label { display: grid; gap: 6px; font-weight: 600; }
+.admin-reject-form small { font-weight: 400; color: var(--text-secondary); }
+.admin-reject-form textarea { width: 100%; box-sizing: border-box; padding: 12px; resize: vertical; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text-primary); font: inherit; }
 @media (max-width: 700px) {
   .live-workspace .dashboard-heading > .button { margin-top: 0; margin-bottom: 20px; }
   .panel-pagination, .panel-actions, .connection-list li, .admin-review-list { padding: 18px; }

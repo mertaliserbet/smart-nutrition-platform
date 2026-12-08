@@ -58,7 +58,7 @@ describe('independent dashboard sections', () => {
       const url = String(path)
       if (url.endsWith('/csrf')) return Response.json({ requestToken: 'synthetic' })
       if (url.endsWith('/auth/me')) return Response.json({ id: client, displayName: 'Uzman', email: 'synthetic@example.test', role: 'dietitian', isEmailVerified: true })
-      if (url.endsWith('/dietitians/me')) return Response.json({ id: expert, displayName: 'Uzman', isVerified: true })
+      if (url.endsWith('/dietitians/me')) return Response.json({ id: expert, displayName: 'Uzman', isVerified: true, rejectionReason: null })
       if (url.includes('dietitian/clients')) return clients()
       return new Promise(resolve => { finish = resolve })
     })

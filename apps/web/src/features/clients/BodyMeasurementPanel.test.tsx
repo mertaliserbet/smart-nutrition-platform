@@ -240,7 +240,7 @@ describe('real measurement panel', () => {
       const path = String(input)
       if (path.endsWith('/csrf')) return Response.json({ requestToken: 'synthetic-csrf' })
       if (path.endsWith('/auth/me')) return Response.json({ id: otherId, displayName: 'Sentetik uzman', email: 'expert@example.test', role: 'client', isEmailVerified: true })
-      if (path.endsWith('/dietitians/me')) return Response.json({ id: expertId, displayName: 'Sentetik uzman', isVerified: true })
+      if (path.endsWith('/dietitians/me')) return Response.json({ id: expertId, displayName: 'Sentetik uzman', isVerified: true, rejectionReason: null })
       if (path.endsWith('/dashboard')) return Response.json({ clientId, displayName: 'Sentetik danışan' })
       if (path.includes('/body-measurements?')) return allowed ? result() : new Response(null, { status: 403 })
       if (path.includes('/nutrition-plans?')) return allowed ? new Response(null, { status: 403 }) : empty()

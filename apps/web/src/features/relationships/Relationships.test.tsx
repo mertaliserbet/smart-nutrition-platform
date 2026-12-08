@@ -9,7 +9,7 @@ const expert = '5b74318b-678d-4bf2-9b82-6a0b3d381376'
 const client = '17514097-4a19-4376-819e-045fe3180aae'
 const relationship = 'c428ae15-f14c-4685-a272-69a81225c9df'
 const account = (role = 'dietitian') => Response.json({ id: '8a0829e9-fbdd-486a-bc1d-128701513c04', displayName: 'Sentetik Uzman', email: 'expert@example.test', role, isEmailVerified: true })
-const status = (isVerified = true) => Response.json({ id: expert, displayName: 'Sentetik Uzman', isVerified })
+const status = (isVerified = true) => Response.json({ id: expert, displayName: 'Sentetik Uzman', isVerified, rejectionReason: null })
 const list = () => Response.json({ items: [{ id: client, displayName: 'Sentetik Danışan' }], totalCount: 1 })
 const relation = (state = 'pending') => ({ id: relationship, clientId: client, dietitianId: expert, status: state, requestedAt: '2026-10-29T09:00:00Z', respondedAt: state === 'pending' ? null : '2026-10-29T09:30:00Z', endedAt: state === 'ended' ? '2026-10-29T10:00:00Z' : null, clientDisplayName: 'Sentetik Danışan' })
 function setup(path = '/calisma-alani/danisanlar') {

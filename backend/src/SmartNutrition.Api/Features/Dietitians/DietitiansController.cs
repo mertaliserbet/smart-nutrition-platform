@@ -14,7 +14,7 @@ using SmartNutrition.Api.Models;
 
 namespace SmartNutrition.Api.Features.Dietitians;
 
-public sealed record DietitianStatusResponse(Guid Id, string DisplayName, bool IsVerified);
+public sealed record DietitianStatusResponse(Guid Id, string DisplayName, bool IsVerified, string? RejectionReason);
 public sealed record DietitianListItem(Guid Id, string DisplayName);
 public sealed record DietitianReviewItem(Guid Id, string DisplayName, string LicenseInfo, bool IsVerified);
 public sealed record PagedResponse<T>(IReadOnlyList<T> Items, int TotalCount);
@@ -59,7 +59,8 @@ public sealed class DietitiansController(AppDbContext database, DietitianApplica
         if (!Guid.TryParse(User.FindFirst("sub")?.Value, out var userId)) return Unauthorized(ApiErrors.Create(HttpContext, 401));
         var profile = await database.DietitianProfiles.AsNoTracking()
             .Where(x => x.UserId == userId && x.User.Role != UserRole.Admin && x.User.IsEmailVerified)
-            .Select(x => new DietitianStatusResponse(x.Id, x.DisplayName, x.IsVerified)).SingleOrDefaultAsync(cancellationToken);
+            .Select(x => new DietitianStatusResponse(x.Id, x.DisplayName, x.IsVerified,
+                database.DietitianApplicationRejections.Where(r => r.DietitianProfileId == x.Id).Select(r => r.Reason).FirstOrDefault())).SingleOrDefaultAsync(cancellationToken);
         return profile is null ? NotFound(ApiErrors.Create(HttpContext, 404)) : Ok(profile);
     }
 
