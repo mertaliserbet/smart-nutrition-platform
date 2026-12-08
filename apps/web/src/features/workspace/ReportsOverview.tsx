@@ -18,7 +18,7 @@ async function permitted<T>(read: () => Promise<T>) {
   }
 }
 
-export function ReportsOverview({ clientId, clientName, totalClients }: { clientId: string; clientName: string; totalClients: number }) {
+export function ReportsOverview({ clientId, clientName }: { clientId: string; clientName: string }) {
   const [start, setStart] = useState(() => { const date = new Date(); date.setDate(date.getDate() - 27); return dateValue(date) })
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(start) && Number.isFinite(Date.parse(`${start}T00:00:00`))
   const loadMeals = useCallback((signal: AbortSignal) => permitted(async () => {
@@ -31,7 +31,13 @@ export function ReportsOverview({ clientId, clientName, totalClients }: { client
       return { from: a, to: b, count: data.totalCount }
     }))
   }), [clientId, start, valid])
-  const loadPlans = useCallback((signal: AbortSignal) => permitted(() => getNutritionPlans(clientId, 1, signal)), [clientId])
+  // shortcut: reads at most 10 pages (100 programs) for status counts; upgrade to a server summary if clients exceed that.
+  const loadPlans = useCallback((signal: AbortSignal) => permitted(async () => {
+    const first = await getNutritionPlans(clientId, 1, signal)
+    const pages = Math.min(10, Math.ceil(first.totalCount / 10))
+    const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, index) => getNutritionPlans(clientId, index + 2, signal)))
+    return { totalCount: first.totalCount, items: [first, ...rest].flatMap(page => page.items) }
+  }), [clientId])
   const loadMeasurements = useCallback((signal: AbortSignal) => permitted(() => getBodyMeasurements(clientId, 1, {}, signal)), [clientId])
   const meals = useWorkspaceRead(loadMeals), plans = useWorkspaceRead(loadPlans), measurements = useWorkspaceRead(loadMeasurements)
   const weeks = meals.data?.kind === 'ready' ? meals.data.value : undefined
@@ -41,7 +47,7 @@ export function ReportsOverview({ clientId, clientName, totalClients }: { client
   const maximum = Math.max(8, Math.ceil(Math.max(0, ...weeks?.map(week => week.count) ?? []) / 8) * 8)
   const states = [['active', 'Aktif'], ['draft', 'Taslak'], ['archived', 'Arşiv']] as const
   const end = new Date(`${start}T12:00:00`); end.setDate(end.getDate() + 27)
-  const { refresh: refreshMeals } = meals, { refresh: refreshPlans } = plans, { refresh: refreshMeasurements } = measurements
+  const { revalidate: refreshMeals } = meals, { revalidate: refreshPlans } = plans, { revalidate: refreshMeasurements } = measurements
   useEffect(() => {
     const refresh = () => { if (document.visibilityState === 'visible') { refreshMeals(); refreshPlans(); refreshMeasurements() } }
     window.addEventListener('focus', refresh)
@@ -55,8 +61,9 @@ export function ReportsOverview({ clientId, clientName, totalClients }: { client
     const link = document.createElement('a'); link.href = url; link.download = 'limely-danisan-ozeti.csv'; link.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
-  const metrics: { icon: IconName; label: string; value: number | undefined }[] = [
-    { icon: 'users', label: 'Listelenen danışan', value: totalClients }, { icon: 'meal', label: 'Dönemdeki öğün', value: mealCount },
+  const lastMeasurement = measures ? measures.items[0] ? new Date(measures.items[0].measuredAt).toLocaleDateString('tr-TR') : 'Kayıt yok' : undefined
+  const metrics: { icon: IconName; label: string; value: number | string | undefined }[] = [
+    { icon: 'meal', label: 'Dönemdeki öğün', value: mealCount }, { icon: 'calendar', label: 'Son ölçüm', value: lastMeasurement },
     { icon: 'plan', label: 'Kayıtlı program', value: programs?.totalCount }, { icon: 'chart', label: 'Kayıtlı ölçüm', value: measures?.totalCount },
   ]
   return <div className="reports-overview">
@@ -67,12 +74,12 @@ export function ReportsOverview({ clientId, clientName, totalClients }: { client
       {meals.pending && <p role="status">Öğün sayıları okunuyor…</p>}{meals.message && <p role="alert">{meals.message}</p>}{meals.data?.kind === 'denied' && <p role="alert">{meals.data.message}</p>}
       {weeks && <figure className="weekly-record-chart"><svg viewBox="0 0 680 220" role="img" aria-label="Seçilen danışanın haftalara göre öğün sayıları">{[0, 1, 2, 3, 4, 5, 6, 7, 8].map(tick => <g key={tick}><line x1="40" x2="678" y1={194 - tick * 21} y2={194 - tick * 21} className="report-grid-line" /><text x="30" y={199 - tick * 21} textAnchor="end">{Math.round(maximum * tick / 8)}</text></g>)}{weeks.map((week, index) => <g key={week.from.toISOString()}><rect x={70 + index * 155} y={194 - week.count / maximum * 163} width="115" height={week.count / maximum * 163} rx="8" className="report-week-bar" /><text x={127.5 + index * 155} y={182 - week.count / maximum * 163} textAnchor="middle" className="report-week-value">{week.count}</text><text x={127.5 + index * 155} y="218" textAnchor="middle">{index + 1}. Hafta</text></g>)}</svg><figcaption>{start} – {dateValue(end)} · Öğün kaydı adedi</figcaption></figure>}
       {meals.message && <button className="button button-secondary" onClick={meals.refresh}>Öğün sayılarını yeniden dene</button>}
-    </section><section className="card report-chart-card"><header><h2>Program durumu</h2><span className="neutral-badge">{programs ? `Gösterilen: ${programs.items.length}` : '—'}</span></header>
+    </section><section className="card report-chart-card"><header><h2>Program durumu</h2><span className="neutral-badge">{programs ? `Toplam: ${programs.totalCount}` : '—'}</span></header>
       {plans.pending && <p role="status">Programlar okunuyor…</p>}{plans.message && <p role="alert">{plans.message}</p>}{plans.data?.kind === 'denied' && <p role="alert">{plans.data.message}</p>}
-      {programs && <><div className="program-status-bars">{states.map(([status, label]) => { const count = programs.items.filter(plan => plan.status === status).length; return <div key={status}><span>{label}</span><span className="program-status-track"><span style={{ width: `${count / Math.max(programs.items.length, 1) * 100}%` }} /></span><strong>{count}</strong></div> })}</div><p className="program-status-caption">İlk {programs.items.length} programın durumu. Toplam {programs.totalCount} kayıtlı program.</p></>}
+      {programs && <><div className="program-status-bars">{states.map(([status, label]) => { const count = programs.items.filter(plan => plan.status === status).length; return <div key={status}><span>{label}</span><span className="program-status-track"><span style={{ width: `${count / Math.max(programs.items.length, 1) * 100}%` }} /></span><strong>{count}</strong></div> })}</div><p className="program-status-caption">{programs.items.length < programs.totalCount ? `İlk ${programs.items.length} programın durumu. ` : ''}Toplam {programs.totalCount} kayıtlı program.</p></>}
       {plans.message && <button className="button button-secondary" onClick={plans.refresh}>Programları yeniden dene</button>}
     </section></div>
-    <div className="report-summary-grid"><section className="card report-chart-card"><header><h2>Danışan bazında takip özeti</h2></header><div className="client-table-scroll" tabIndex={0} role="region" aria-label="Seçilen danışanın rapor özeti"><table className="client-table"><thead><tr><th scope="col">Danışan</th><th scope="col">Öğün kaydı</th><th scope="col">Son ölçüm</th><th scope="col">Program</th></tr></thead><tbody><tr><td><div className="table-client"><span className="client-avatar" aria-hidden="true">{clientName.slice(0, 1)}</span><strong>{clientName}</strong></div></td><td>{mealCount ?? '—'}</td><td>{measures?.items[0] ? new Date(measures.items[0].measuredAt).toLocaleDateString('tr-TR') : measures ? 'Kayıt yok' : '—'}</td><td>{programs?.totalCount ?? '—'}</td></tr></tbody></table></div>{measurements.pending && <p role="status">Ölçümler okunuyor…</p>}{measurements.message && <p role="alert">{measurements.message}</p>}{measurements.data?.kind === 'denied' && <p role="alert">{measurements.data.message}</p>}</section>
+    <div className="report-summary-grid">{(measurements.pending || measurements.message || measurements.data?.kind === 'denied') && <section className="card report-chart-card"><header><h2>Ölçümler</h2></header>{measurements.pending && <p role="status">Ölçümler okunuyor…</p>}{measurements.message && <p role="alert">{measurements.message}</p>}{measurements.data?.kind === 'denied' && <p role="alert">{measurements.data.message}</p>}</section>}
     <section className="card report-chart-card"><header><h2>Bu dönem öne çıkanlar</h2></header><div className="report-highlights"><p><Icon name="meal" /><strong>{mealCount ?? '—'}</strong> seçili dönemde öğün kaydı</p><p><Icon name="plan" /><strong>{programs?.items.filter(plan => plan.status === 'draft').length ?? '—'}</strong> taslak program</p></div><div className="expert-pagination"><Link className="button button-primary" to={`/calisma-alani/danisanlar/${clientId}?bolum=program`}>Programlara git</Link><Link className="button button-secondary" to={`/calisma-alani/danisanlar/${clientId}`}>Danışanı aç</Link></div></section></div>
     <div className="inline-note"><Icon name="info" /><p>Öğün sayıları seçili 28 günlük dönemden; program ve ölçüm adetleri kayıtlı toplamdan gelir. Kayıt sayısı genel uyum veya sağlık değerlendirmesi değildir.</p></div>
   </div>

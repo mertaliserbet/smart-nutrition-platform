@@ -154,7 +154,7 @@ describe('meal comment panel', () => {
     expect(screen.getByLabelText('Öğüne yorumunuz')).toHaveValue('')
     expect(fetch.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(1)
   })
-  it('rechecks an open section periodically and purges comments on visibility changes', async () => {
+  it('rechecks an open section periodically and keeps the unsent comment across visibility changes', async () => {
     vi.useFakeTimers()
     try {
       const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
@@ -164,10 +164,14 @@ describe('meal comment panel', () => {
       expect(screen.getByText('Danışan yanıtı')).toBeVisible()
       await act(async () => { await vi.advanceTimersByTimeAsync(30_000) })
       expect(fetch).toHaveBeenCalledTimes(2)
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Yarım kalan sentetik yorum' } })
       visibility.mockReturnValue('hidden'); await act(async () => document.dispatchEvent(new Event('visibilitychange')))
-      expect(screen.queryByText(root().text)).not.toBeInTheDocument()
+      expect(screen.getAllByText(root().text)[0]).toBeVisible()
+      expect(fetch).toHaveBeenCalledTimes(2)
       visibility.mockReturnValue('visible'); await act(async () => document.dispatchEvent(new Event('visibilitychange')))
       expect(screen.getByText('Henüz yorum veya yanıt yok.')).toBeVisible()
+      expect(screen.getByRole('textbox')).toHaveValue('Yarım kalan sentetik yorum')
+      const unload = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(unload); expect(unload.defaultPrevented).toBe(true)
     } finally { vi.useRealTimers() }
   })
 })

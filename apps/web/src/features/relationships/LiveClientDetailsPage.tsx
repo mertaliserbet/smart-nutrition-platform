@@ -21,17 +21,16 @@ export function LiveClientDetailsPage() {
 }
 
 function ClientDetails({ clientId }: { clientId: string }) {
-  const load = useCallback((signal: AbortSignal) => document.visibilityState === 'visible'
-    ? getClientDashboard(clientId, signal) : Promise.resolve(undefined), [clientId])
-  const state = useWorkspaceRead<ClientDashboardResponse | undefined>(load)
+  const load = useCallback((signal: AbortSignal) => getClientDashboard(clientId, signal), [clientId])
+  const state = useWorkspaceRead<ClientDashboardResponse>(load)
   const { refresh, revalidate } = state
   useEffect(() => {
+    // Hidden tabs keep the open sections so unsaved program and task drafts survive; access is rechecked on return.
     const visible = () => { if (document.visibilityState === 'visible') revalidate() }
-    const visibility = () => { if (document.visibilityState === 'visible') revalidate(); else refresh() }
     const timer = window.setInterval(visible, 30_000)
-    window.addEventListener('focus', visible); document.addEventListener('visibilitychange', visibility)
-    return () => { window.clearInterval(timer); window.removeEventListener('focus', visible); document.removeEventListener('visibilitychange', visibility) }
-  }, [refresh, revalidate])
+    window.addEventListener('focus', visible); document.addEventListener('visibilitychange', visible)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', visible); document.removeEventListener('visibilitychange', visible) }
+  }, [revalidate])
   return <>
     <Link className="text-link back-link" to="/calisma-alani/danisanlar"><Icon name="back" />Danışan listesine dön</Link>
     <div className="client-detail-banner"><span className="client-avatar large-avatar" aria-hidden="true">{state.data?.displayName.trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toLocaleUpperCase('tr-TR') || <Icon name="users" />}</span><div className="page-heading"><p className="eyebrow">DANIŞAN TAKİBİ</p><h1 tabIndex={-1}>{state.data?.displayName ?? 'Danışan detayı'}</h1><p>Beslenme programları, görevler ve paylaşılan günlük kayıtlar.</p></div>{state.data && <span className="access-badge"><Icon name="check" />Aktif bağlantı</span>}</div>

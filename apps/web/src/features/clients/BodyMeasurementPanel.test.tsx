@@ -113,15 +113,14 @@ describe('real measurement panel', () => {
     expect(screen.queryByText('Henüz ölçüm kaydı yok')).not.toBeInTheDocument()
   })
 
-  it('clears charts while hidden and rechecks permission on return', async () => {
+  it('keeps charts while hidden and rechecks permission on return', async () => {
     const visible = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
     const request = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(result()).mockResolvedValueOnce(new Response(null, { status: 403 }))
     render(panel()); await screen.findByText('73,123456789 kg')
     expect(screen.getByRole('img', { name: 'Kilo gelişimi (kg): 1 kayıt' })).toBeVisible()
     visible.mockReturnValue('hidden')
     act(() => document.dispatchEvent(new Event('visibilitychange')))
-    expect(screen.queryByRole('article')).not.toBeInTheDocument()
-    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Kilo gelişimi (kg): 1 kayıt' })).toBeVisible()
     expect(request).toHaveBeenCalledTimes(1)
     visible.mockReturnValue('visible')
     act(() => document.dispatchEvent(new Event('visibilitychange')))
@@ -177,7 +176,7 @@ describe('real measurement panel', () => {
     expect(await screen.findByText('11 ölçüm · Sayfa 2')).toBeVisible()
   })
 
-  it('sends UTC filters, rejects invalid intervals, resets paging and clears inputs', async () => {
+  it('sends device-local filters as UTC instants, rejects invalid intervals, resets paging and clears inputs', async () => {
     let listReads = 0
     const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async input => historyResponse(input) ?? (++listReads <= 2 ? result(clientId, 11) : empty()))
     const user = userEvent.setup(); render(panel()); await screen.findByText('73,123456789 kg')
@@ -191,7 +190,7 @@ describe('real measurement panel', () => {
     await user.click(screen.getByRole('button', { name: 'Ölçümleri filtrele' }))
     expect(await screen.findByText('Bu aralıkta ölçüm kaydı yok')).toBeVisible()
     const listCalls = () => request.mock.calls.filter(([url]) => !String(url).includes('sortOrder'))
-    expect(Object.fromEntries(new URL(String(listCalls()[2]?.[0]), 'https://localhost').searchParams)).toEqual({ page: '1', pageSize: '10', from: '2026-11-18T09:00:00.000Z', to: '2026-11-18T10:00:00.000Z' })
+    expect(Object.fromEntries(new URL(String(listCalls()[2]?.[0]), 'https://localhost').searchParams)).toEqual({ page: '1', pageSize: '10', from: new Date('2026-11-18T09:00').toISOString(), to: new Date('2026-11-18T10:00').toISOString() })
     await user.click(screen.getByRole('button', { name: 'Ölçüm filtresini temizle' }))
     expect(await screen.findByText('Henüz ölçüm kaydı yok')).toBeVisible()
     expect(screen.getByLabelText('Ölçüm başlangıcı')).toHaveValue('')
@@ -215,8 +214,9 @@ describe('real measurement panel', () => {
     const request = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(result()).mockRejectedValueOnce(new TypeError('Synthetic offline'))
     render(panel()); await screen.findByText('73,123456789 kg')
     act(() => window.dispatchEvent(new Event('focus')))
-    expect(screen.queryByText('73,123456789 kg')).not.toBeInTheDocument()
+    expect(screen.getByText('73,123456789 kg')).toBeVisible()
     expect(await screen.findByRole('alert')).toHaveTextContent('sunucuya ulaşılamadı')
+    expect(screen.queryByText('73,123456789 kg')).not.toBeInTheDocument()
     expect(screen.queryByText('0 ölçüm')).not.toBeInTheDocument(); expect(request).toHaveBeenCalledTimes(2)
   })
 

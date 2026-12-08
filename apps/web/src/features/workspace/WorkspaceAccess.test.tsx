@@ -144,7 +144,7 @@ describe('administrator workspace', () => {
     await user.click(avatar)
     expect(screen.getByText('synthetic@example.test')).toBeVisible()
     await user.tab()
-    expect(screen.getByRole('link', { name: 'Hesabım' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Çıkış yap' })).toHaveFocus()
     await user.keyboard('{Escape}')
     expect(avatar).toHaveFocus()
     expect(screen.queryByRole('button', { name: 'Çıkış yap' })).not.toBeInTheDocument()

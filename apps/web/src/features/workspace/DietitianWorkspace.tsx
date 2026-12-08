@@ -16,11 +16,12 @@ export function DietitianWorkspace() {
   const [profile, setProfile] = useState<{ displayName: string; email: string; token: string }>()
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
+  const [accessDenied, setAccessDenied] = useState(false)
   const operation = useRef<AbortController | null>(null)
   const navigate = useNavigate()
   const onFailure = useCallback((error: unknown) => {
     if (error instanceof WebSessionError && [400, 401, 403].includes(error.status)) {
-      setSession(undefined); setProfile(undefined); setMessage(error.message)
+      setSession(undefined); setProfile(undefined); setMessage(error.message); setAccessDenied(error.status === 403)
       if (error.status === 401) navigate('/giris', { replace: true })
       return true
     }
@@ -29,10 +30,11 @@ export function DietitianWorkspace() {
   async function load() {
     if (operation.current) return
     const controller = new AbortController(); operation.current = controller
-    setSession(undefined); setProfile(undefined); setMessage(''); setPending(true)
+    setSession(undefined); setProfile(undefined); setMessage(''); setAccessDenied(false); setPending(true)
     try {
       const token = await getCsrf(controller.signal)
       const user = await getAccount(controller.signal)
+      if (user.role === 'admin') { if (!controller.signal.aborted) navigate('/yonetim/uzmanlar', { replace: true }); return }
       if (user.role !== 'dietitian' && user.role !== 'client') throw new WebSessionError(403, 'Bu çalışma alanı doğrulanmış diyetisyenler içindir.')
       const profile = await getDietitianStatus(controller.signal)
       if (!controller.signal.aborted) {
@@ -52,7 +54,7 @@ export function DietitianWorkspace() {
   return <WorkspaceLayout audience="dietitian" profile={profile}>
         {pending && <><h1 tabIndex={-1}>Çalışma alanı</h1><p role="status">Hesap ve uzman doğrulaması kontrol ediliyor…</p></>}
         {message && <><h1 tabIndex={-1}>Çalışma alanı</h1><p className="form-message error-message" role="alert">{message}</p>
-          <Link className="text-link" to="/uzman-basvurusu">Diyetisyen başvuru seçeneklerini aç</Link></>}
+          {accessDenied && <Link className="text-link" to="/uzman-basvurusu">Diyetisyen başvuru seçeneklerini aç</Link>}</>}
         {!session && !pending && <button className="button button-secondary" onClick={() => { void load() }}>Erişimi yeniden kontrol et</button>}
         {session && <WorkspaceContext.Provider value={session}><ClientListProvider key={`${session.dietitianId}:${session.token}`}><Routes>
           <Route index element={<LiveDashboardPage />} />

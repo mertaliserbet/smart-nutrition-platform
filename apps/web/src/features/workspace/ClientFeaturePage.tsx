@@ -54,9 +54,7 @@ export function ClientFeaturePage({ feature }: { feature: keyof typeof content }
   }, [selected, client, setSelected])
   const copy = content[feature]
   return <div className={`reference-feature reference-${feature}`}>
-    <div className="dashboard-heading"><div className="page-heading"><h1 tabIndex={-1}>{copy.title}</h1><p>{copy.description}</p></div>
-      {feature === 'meals' && <Link className="button button-primary" to="/calisma-alani/baglantilar"><Icon name="plus" />Danışan ekle</Link>}</div>
-    {feature === 'meals' && <div className="meal-review-status"><span>Tüm öğünler</span><span>Yorumlarla geri bildirim</span></div>}
+    <div className="dashboard-heading"><div className="page-heading"><h1 tabIndex={-1}>{copy.title}</h1><p>{copy.description}</p></div></div>
     <div className="feature-client-toolbar">
       <details className="feature-search-disclosure"><summary aria-label="Danışan arama seçenekleri"><Icon name="search" /></summary><form onSubmit={event => { event.preventDefault(); changeClient(() => { setPage(1); setQuery(input.trim()); setSelected('') }) }} aria-label="Bölümde danışan ara">
         <label className="search-field"><Icon name="search" /><span className="sr-only">Danışan ara</span><input type="search" value={input} placeholder="Danışan adıyla ara" onChange={event => setInput(event.target.value)} /></label>
@@ -79,7 +77,7 @@ export function ClientFeaturePage({ feature }: { feature: keyof typeof content }
     {client && <div key={`${feature}:${client.id}`} className="feature-client-content"><div className="feature-client-caption"><span className="client-avatar" aria-hidden="true">{client.displayName.trim().slice(0, 1)}</span><strong>{client.displayName}</strong><span className="access-badge"><Icon name="check" />Aktif bağlantı</span></div>
       {feature === 'meals' && <MealLogPanel compact clientId={client.id} clientName={client.displayName} />}
       {feature === 'plans' && <NutritionPlanPanel compact showPrintAction clientId={client.id} clientName={client.displayName} onDirtyChange={setDirty} onBusyChange={setBusy} />}
-      {feature === 'reports' && <ReportsOverview clientId={client.id} clientName={client.displayName} totalClients={state.data!.totalCount} />}
+      {feature === 'reports' && <ReportsOverview clientId={client.id} clientName={client.displayName} />}
     </div>}
     {transition && <PlanConfirmation title="Danışanı değiştir" confirmLabel="Değişiklikleri sil ve devam et" onCancel={() => setTransition(undefined)} onConfirm={() => { const run = transition.run; setTransition(undefined); setDirty(false); run() }}><p>Kaydedilmemiş program değişiklikleri var. Danışanı veya listeyi değiştirdiğinizde bu taslak silinecek.</p></PlanConfirmation>}
   </div>
