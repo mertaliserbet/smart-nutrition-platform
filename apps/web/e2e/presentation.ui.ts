@@ -303,9 +303,8 @@ test('program draft, meal selection, keyboard menus and empty client search', as
   await page.getByRole('button', { name: 'Yeni program oluştur' }).click()
   await expect(page.getByLabel('Program başlığı', { exact: true })).toBeFocused()
   await page.getByLabel('Program başlığı', { exact: true }).fill('Sentetik düzenlenebilir taslak')
-  await page.getByRole('combobox', { name: 'Danışan seç', exact: true }).selectOption(previewClients[1]!.id)
-  await expect(page.getByRole('alertdialog', { name: 'Danışanı değiştir' })).toBeVisible()
-  await page.getByRole('button', { name: 'Düzenlemeye dön' }).click()
+  // The editor hides the client picker, so a draft cannot be dropped by switching clients mid-edit.
+  await expect(page.getByRole('combobox', { name: 'Danışan seç', exact: true })).toBeHidden()
   await expect(page.getByLabel('Program başlığı', { exact: true })).toHaveValue('Sentetik düzenlenebilir taslak')
   await fits(page)
   await page.screenshot({ path: testInfo.outputPath('program-editor-1585.png'), fullPage: true })
