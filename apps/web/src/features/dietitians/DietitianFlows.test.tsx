@@ -170,7 +170,7 @@ describe('dietitian application and administrator verification', () => {
 
   it('confirms an approval only after an exact response and does not resend it automatically', async () => {
     const request = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(csrf()).mockResolvedValueOnce(account()).mockResolvedValueOnce(review())
-      .mockResolvedValueOnce(Response.json({ id: expertId, displayName: 'Sentetik Uzman', isVerified: true }))
+      .mockResolvedValueOnce(Response.json({ id: expertId, displayName: 'Sentetik Uzman', isVerified: true, rejectionReason: null }))
     const { user } = page('/yonetim/uzmanlar')
     await user.click(await screen.findByRole('button', { name: 'Sentetik Uzman için uzman onayı ver' }))
     expect(await screen.findByText('Sentetik Uzman için uzman onayı kaydedildi.')).toBeVisible()
@@ -179,6 +179,28 @@ describe('dietitian application and administrator verification', () => {
     expect(request.mock.calls[3]?.[1]).toMatchObject({ method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-TOKEN': 'synthetic-csrf' } })
     expect(request.mock.calls[3]?.[1]?.body).toBeUndefined()
     expect(request).toHaveBeenCalledTimes(4)
+  })
+
+  it('rejects only with a written reason and sends it to the reject endpoint', async () => {
+    const request = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(csrf()).mockResolvedValueOnce(account()).mockResolvedValueOnce(review())
+      .mockResolvedValueOnce(Response.json({ id: expertId, displayName: 'Sentetik Uzman', isVerified: false, rejectionReason: 'Sentetik belge eksik' }))
+    const { user } = page('/yonetim/uzmanlar')
+    await user.click(await screen.findByRole('button', { name: 'Sentetik Uzman başvurusunu reddet' }))
+    expect(screen.getByRole('button', { name: 'Reddi kaydet' })).toBeDisabled()
+    await user.type(screen.getByLabelText(/Ret gerekçesi/), ' Sentetik belge eksik ')
+    await user.click(screen.getByRole('button', { name: 'Reddi kaydet' }))
+    expect(await screen.findByText('Sentetik Uzman başvurusu reddedildi.')).toBeVisible()
+    expect(request.mock.calls[3]?.[0]).toBe(`/api/v1/admin/dietitians/${expertId}/reject`)
+    expect(JSON.parse(request.mock.calls[3]?.[1]?.body as string)).toEqual({ reason: 'Sentetik belge eksik' })
+    expect(request).toHaveBeenCalledTimes(4)
+  })
+
+  it('shows a rejected application with its reason', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(account('dietitian'))
+      .mockResolvedValueOnce(Response.json({ id: expertId, displayName: 'Sentetik Uzman', isVerified: false, rejectionReason: 'Sentetik belge eksik' }))
+    page('/uzman/basvuru-durumu')
+    expect(await screen.findByText('Başvurunuz reddedildi.')).toBeVisible()
+    expect(screen.getByText('Gerekçe: Sentetik belge eksik')).toBeVisible()
   })
 
   it('clears private application content and old CSRF on a context failure', async () => {
@@ -206,7 +228,7 @@ describe('dietitian application and administrator verification', () => {
 
   it.each([false, true])('shows the server application status isVerified=%s without claiming health access', async isVerified => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(account('dietitian'))
-      .mockResolvedValueOnce(Response.json({ id: expertId, displayName: 'Sentetik Uzman', isVerified }))
+      .mockResolvedValueOnce(Response.json({ id: expertId, displayName: 'Sentetik Uzman', isVerified, rejectionReason: null }))
     page('/uzman/basvuru-durumu')
     expect(await screen.findByText(isVerified ? 'Uzman doğrulamanız tamamlandı.' : 'Başvurunuz Admin incelemesini bekliyor.')).toBeVisible()
     expect(screen.getByText(/aktif bağlantı ve danışanın ilgili paylaşım izni/)).toBeVisible()

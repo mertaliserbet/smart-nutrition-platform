@@ -519,6 +519,37 @@ namespace SmartNutrition.Api.Data.Migrations
                     b.ToTable("audit_events", (string)null);
                 });
 
+            modelBuilder.Entity("SmartNutrition.Api.Features.Dietitians.DietitianApplicationRejection", b =>
+                {
+                    b.Property<Guid>("DietitianProfileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dietitian_profile_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("RejectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("rejected_at");
+
+                    b.Property<Guid>("RejectedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rejected_by_user_id");
+
+                    b.HasKey("DietitianProfileId")
+                        .HasName("pk_dietitian_application_rejections");
+
+                    b.HasIndex("RejectedByUserId")
+                        .HasDatabaseName("ix_dietitian_application_rejections_rejected_by_user_id");
+
+                    b.ToTable("dietitian_application_rejections", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_dietitian_application_rejections_reason", "char_length(btrim(reason)) BETWEEN 1 AND 1000");
+                        });
+                });
+
             modelBuilder.Entity("SmartNutrition.Api.Features.Dietitians.DietitianProfile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2484,6 +2515,23 @@ namespace SmartNutrition.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("fk_audit_events_users_actor_user_id");
+                });
+
+            modelBuilder.Entity("SmartNutrition.Api.Features.Dietitians.DietitianApplicationRejection", b =>
+                {
+                    b.HasOne("SmartNutrition.Api.Features.Dietitians.DietitianProfile", null)
+                        .WithOne()
+                        .HasForeignKey("SmartNutrition.Api.Features.Dietitians.DietitianApplicationRejection", "DietitianProfileId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_dietitian_application_rejections_dietitian_profiles");
+
+                    b.HasOne("SmartNutrition.Api.Features.Auth.User", null)
+                        .WithMany()
+                        .HasForeignKey("RejectedByUserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_dietitian_application_rejections_users_rejected_by");
                 });
 
             modelBuilder.Entity("SmartNutrition.Api.Features.Dietitians.DietitianProfile", b =>

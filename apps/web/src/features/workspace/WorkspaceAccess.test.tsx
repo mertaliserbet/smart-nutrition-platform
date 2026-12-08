@@ -8,7 +8,7 @@ const userId = '17e6d4ad-128a-4b08-9f7c-4be6e9aa10b2'
 const expertId = '5b74318b-678d-4bf2-9b82-6a0b3d381376'
 const clientId = '17514097-4a19-4376-819e-045fe3180aae'
 const userAccount = (role = 'client') => ({ id: userId, displayName: 'Sentetik Hesap', email: 'synthetic@example.test', role, isEmailVerified: true })
-const profile = (isVerified = true) => ({ id: expertId, displayName: 'Sentetik Uzman', isVerified })
+const profile = (isVerified = true) => ({ id: expertId, displayName: 'Sentetik Uzman', isVerified, rejectionReason: null })
 const empty = () => Response.json({ items: [], totalCount: 0 })
 
 function page(path = '/giris') {
@@ -158,7 +158,7 @@ describe('administrator workspace', () => {
     const request = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json({ requestToken: 'csrf' }))
       .mockResolvedValueOnce(Response.json(userAccount('admin'))).mockResolvedValueOnce(empty())
       .mockResolvedValueOnce(Response.json({ requestToken: 'csrf' })).mockResolvedValueOnce(Response.json(userAccount('admin')))
-      .mockResolvedValueOnce(Response.json({ items: [{ ...profile(), licenseInfo: 'Sentetik mesleki kayıt' }], totalCount: 1 }))
+      .mockResolvedValueOnce(Response.json({ items: [{ id: expertId, displayName: 'Sentetik Uzman', isVerified: true, licenseInfo: 'Sentetik mesleki kayıt' }], totalCount: 1 }))
     const { user } = page('/yonetim')
     await screen.findByText('İnceleme bekleyen başvuru bulunmuyor.')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Başvuru durumu' }), 'true')

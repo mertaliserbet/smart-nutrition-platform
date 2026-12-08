@@ -14,8 +14,8 @@ public sealed class AuditEvent
     public DateTimeOffset CreatedAt { get; private set; }
     public string? Metadata { get; private set; }
     private AuditEvent() { }
-    internal AuditEvent(Guid actor, Guid resource, DateTimeOffset now)
-    { ActorUserId = actor; ResourceId = resource; CreatedAt = now; }
+    internal AuditEvent(Guid actor, Guid resource, DateTimeOffset now, string action = "dietitian_verified")
+    { ActorUserId = actor; ResourceId = resource; CreatedAt = now; Action = action; }
     internal static void Configure(ModelBuilder builder)
     {
         var events = builder.Entity<AuditEvent>();

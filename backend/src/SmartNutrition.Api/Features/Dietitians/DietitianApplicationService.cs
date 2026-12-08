@@ -62,7 +62,7 @@ public sealed class DietitianApplicationService(AppDbContext database, ILookupNo
         var profile = new DietitianProfile(user, request.DisplayName!, request.LicenseInfo!);
         await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
-        return new(profile.Id, profile.DisplayName, profile.IsVerified);
+        return new(profile.Id, profile.DisplayName, profile.IsVerified, null);
     }
 
     public async Task<User> ApplyAsync(DietitianApplicationRequest request, CancellationToken cancellationToken)

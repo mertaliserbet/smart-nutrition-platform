@@ -89,10 +89,12 @@ public sealed record RelationshipRequest
     // Explicitly avoid the record-generated secret dump.
     public override string ToString() => nameof(RelationshipRequest);
 }
+// ClientDisplayName lets the dietitian see who sent a pending request before accepting it.
 public sealed record RelationshipResponse(Guid Id, Guid ClientId, Guid DietitianId, RelationshipStatus Status,
-    DateTimeOffset RequestedAt, DateTimeOffset? RespondedAt, DateTimeOffset? EndedAt)
+    DateTimeOffset RequestedAt, DateTimeOffset? RespondedAt, DateTimeOffset? EndedAt, string ClientDisplayName)
 {
-    internal static RelationshipResponse From(DietitianClientRelationship row) => new(row.Id, row.ClientId, row.DietitianId, row.Status, row.RequestedAt, row.RespondedAt, row.EndedAt);
+    internal static RelationshipResponse From(DietitianClientRelationship row, string clientDisplayName) =>
+        new(row.Id, row.ClientId, row.DietitianId, row.Status, row.RequestedAt, row.RespondedAt, row.EndedAt, clientDisplayName);
 }
 public sealed class InvitationCodeResponse(string code, DateTimeOffset expiresAt)
 { public string InvitationCode { get; } = code; public DateTimeOffset ExpiresAt { get; } = expiresAt; }

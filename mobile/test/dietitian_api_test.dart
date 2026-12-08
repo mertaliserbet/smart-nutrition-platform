@@ -28,6 +28,7 @@ Map<String, Object?> relationship() => {
   'requestedAt': '2026-11-02T10:00:00Z',
   'respondedAt': null,
   'endedAt': null,
+  'clientDisplayName': 'Synthetic client',
 };
 
 void main() {
@@ -407,6 +408,7 @@ void main() {
           'id': expertId,
           'displayName': 'Synthetic expert',
           'isVerified': false,
+          'rejectionReason': null,
         });
       };
       final status = await api.applyExisting(
@@ -798,7 +800,12 @@ void main() {
     () async {
       resource = (r) => reply(r, 200, {
         'items': [
-          {'id': expertId, 'displayName': 'Synthetic', 'isVerified': true},
+          {
+            'id': expertId,
+            'displayName': 'Synthetic',
+            'isVerified': true,
+            'rejectionReason': null,
+          },
         ],
         'totalCount': 1,
       });

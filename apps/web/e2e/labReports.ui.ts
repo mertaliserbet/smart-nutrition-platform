@@ -15,7 +15,7 @@ async function fixtures(page: Page, image?: Buffer) {
     const json = (value: unknown, status = 200) => route.fulfill({ status, json: value, headers: { 'Cache-Control': 'no-store' } })
     if (path.endsWith('/auth/csrf')) return json({ requestToken: 'synthetic-lab-csrf' })
     if (path.endsWith('/auth/me')) return json({ id: '99999999-9999-4999-8999-999999999999', displayName: 'Sentetik Diyetisyen', email: 'lab@example.test', role: 'dietitian', isEmailVerified: true })
-    if (path.endsWith('/dietitians/me')) return json({ id: labExpertId, displayName: 'Sentetik Diyetisyen', isVerified: true })
+    if (path.endsWith('/dietitians/me')) return json({ id: labExpertId, displayName: 'Sentetik Diyetisyen', isVerified: true, rejectionReason: null })
     if (path.endsWith('/dashboard')) return json({ clientId: labClientId, displayName: 'Sentetik Danışan' })
     if (path.includes('lab-reports')) {
       expect(request.headers()['x-profile-context']).toBe('dietitian')

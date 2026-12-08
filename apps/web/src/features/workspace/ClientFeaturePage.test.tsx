@@ -15,7 +15,7 @@ function api() {
     const url = new URL(String(input), window.location.origin), path = url.pathname
     if (path === '/api/v1/auth/csrf') return Response.json({ requestToken: 'synthetic-csrf' })
     if (path === '/api/v1/auth/me') return Response.json({ id: '20000000-0000-4000-8000-000000000001', displayName: 'Sentetik Uzman', email: 'synthetic@example.test', role: 'dietitian', isEmailVerified: true })
-    if (path === '/api/v1/dietitians/me') return Response.json({ id: '30000000-0000-4000-8000-000000000001', displayName: 'Sentetik Uzman', isVerified: true })
+    if (path === '/api/v1/dietitians/me') return Response.json({ id: '30000000-0000-4000-8000-000000000001', displayName: 'Sentetik Uzman', isVerified: true, rejectionReason: null })
     if (path === '/api/v1/dietitian/clients') {
       const query = url.searchParams.get('query') ?? ''
       const items = clients.filter(client => client.displayName.includes(query))

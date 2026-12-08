@@ -44,7 +44,7 @@ async function fixtures(page: Page) {
     const json = (body: unknown, status = 200) => route.fulfill({ status, json: body })
     if (path.endsWith('/auth/csrf')) return json({ requestToken: 'synthetic-presentation-csrf' })
     if (path.endsWith('/auth/me')) return json({ id: userId, displayName: 'Sentetik Diyetisyen', email: 'presentation@example.test', role: 'dietitian', isEmailVerified: true })
-    if (path.endsWith('/dietitians/me')) return json({ id: expertId, displayName: 'Sentetik Diyetisyen', isVerified: true })
+    if (path.endsWith('/dietitians/me')) return json({ id: expertId, displayName: 'Sentetik Diyetisyen', isVerified: true, rejectionReason: null })
     if (path === '/api/v1/dietitian/clients') {
       const query = url.searchParams.get('query')?.toLocaleLowerCase('tr-TR') ?? ''
       const items = previewClients.filter(item => item.displayName.toLocaleLowerCase('tr-TR').includes(query))

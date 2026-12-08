@@ -1,11 +1,11 @@
 import { WebSessionError } from '../auth/webSessionApi'
 
-export type DietitianStatusResponse = { id: string; displayName: string; isVerified: boolean }
-export type DietitianReviewItem = DietitianStatusResponse & { licenseInfo: string }
+export type DietitianStatusResponse = { id: string; displayName: string; isVerified: boolean; rejectionReason: string | null }
+export type DietitianReviewItem = Omit<DietitianStatusResponse, 'rejectionReason'> & { licenseInfo: string }
 export type DietitianApplicationRequest = { email: string; password: string; displayName: string; licenseInfo: string }
 const uuid = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i
 
-async function send(path: string, signal: AbortSignal, method = 'GET', token?: string, body?: DietitianApplicationRequest): Promise<unknown> {
+async function send(path: string, signal: AbortSignal, method = 'GET', token?: string, body?: object): Promise<unknown> {
   let response: Response
   try {
     response = await fetch(`/api/v1/${path}`, {
@@ -14,7 +14,7 @@ async function send(path: string, signal: AbortSignal, method = 'GET', token?: s
       ...(body ? { body: JSON.stringify(body) } : {}),
     })
   } catch { throw new WebSessionError(0, 'İşlem sonucu doğrulanamadı. Bağlantınızı kontrol edip tekrar deneyin.') }
-  if (response.status !== (body ? 201 : 200)) {
+  if (response.status !== (body && !token ? 201 : 200)) {
     const message = response.status === 401 ? 'Oturumunuz doğrulanamadı. Yeniden giriş yapın.'
       : response.status === 403 ? 'Bu işlem için yetkiniz bulunmuyor.'
       : response.status === 404 ? 'Bu hesaba bağlı bir diyetisyen başvurusu bulunmuyor.'
@@ -31,10 +31,11 @@ async function send(path: string, signal: AbortSignal, method = 'GET', token?: s
 function status(value: unknown, review = false): DietitianStatusResponse | DietitianReviewItem {
   if (typeof value !== 'object' || value === null) throw new WebSessionError(500, 'Uzman bilgileri doğrulanamadı.')
   const row = value as Record<string, unknown>
-  if (Object.keys(row).sort().join(',') !== (review ? 'displayName,id,isVerified,licenseInfo' : 'displayName,id,isVerified') ||
+  if (Object.keys(row).sort().join(',') !== (review ? 'displayName,id,isVerified,licenseInfo' : 'displayName,id,isVerified,rejectionReason') ||
     typeof row.id !== 'string' || !uuid.test(row.id) || /^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(row.id) ||
     typeof row.displayName !== 'string' || !row.displayName.trim() || typeof row.isVerified !== 'boolean' ||
-    (review && (typeof row.licenseInfo !== 'string' || !row.licenseInfo.trim())))
+    (review && (typeof row.licenseInfo !== 'string' || !row.licenseInfo.trim())) ||
+    (!review && row.rejectionReason !== null && (typeof row.rejectionReason !== 'string' || !row.rejectionReason.trim() || row.isVerified)))
     throw new WebSessionError(500, 'Uzman bilgileri doğrulanamadı.')
   return row as DietitianStatusResponse | DietitianReviewItem
 }
@@ -67,5 +68,12 @@ export async function verifyDietitian(id: string, token: string, signal: AbortSi
   if (!uuid.test(id)) throw new WebSessionError(400, 'Başvuru doğrulanamadı.')
   const value = status(await send(`admin/dietitians/${id}/verify`, signal, 'POST', token))
   if (value.id !== id || !value.isVerified) throw new WebSessionError(500, 'Onay sonucu doğrulanamadı.')
+  return value
+}
+
+export async function rejectDietitian(id: string, reason: string, token: string, signal: AbortSignal) {
+  if (!uuid.test(id)) throw new WebSessionError(400, 'Başvuru doğrulanamadı.')
+  const value = status(await send(`admin/dietitians/${id}/reject`, signal, 'POST', token, { reason })) as DietitianStatusResponse
+  if (value.id !== id || value.isVerified || value.rejectionReason === null) throw new WebSessionError(500, 'Ret sonucu doğrulanamadı.')
   return value
 }

@@ -11,7 +11,7 @@ const code = 'ABCDEFGH234567AB'
 function setup(expiresAt = new Date(Date.now() + 60_000).toISOString(), value = code) {
   const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_, options) => options?.method === 'POST'
     ? Response.json({ invitationCode: value, expiresAt })
-    : Response.json({ items: [{ id: '33333333-3333-4333-8333-333333333333', clientId, dietitianId, status: 'pending', requestedAt: '2026-11-20T09:00:00Z', respondedAt: null, endedAt: null }], totalCount: 1 }))
+    : Response.json({ items: [{ id: '33333333-3333-4333-8333-333333333333', clientId, dietitianId, status: 'pending', requestedAt: '2026-11-20T09:00:00Z', respondedAt: null, endedAt: null, clientDisplayName: 'Sentetik Danışan' }], totalCount: 1 }))
   const view = render(<MemoryRouter><WorkspaceContext.Provider value={{ token: 'synthetic', dietitianId, onFailure: () => false }}><ConnectionsPage /></WorkspaceContext.Provider></MemoryRouter>)
   return { ...view, request }
 }
@@ -19,7 +19,7 @@ describe('connection identity and invitation clipboard', () => {
   it('cancels ending with Escape, traps keyboard focus and sends only the explicitly confirmed relationship', async () => {
     const user = userEvent.setup()
     const relationshipId = '33333333-3333-4333-8333-333333333333'
-    const active = { id: relationshipId, clientId, dietitianId, status: 'active', requestedAt: '2026-11-20T09:00:00Z', respondedAt: '2026-11-20T10:00:00Z', endedAt: null }
+    const active = { id: relationshipId, clientId, dietitianId, status: 'active', requestedAt: '2026-11-20T09:00:00Z', respondedAt: '2026-11-20T10:00:00Z', endedAt: null, clientDisplayName: 'Sentetik Danışan' }
     let ended = false
     let finish!: (response: Response) => void
     const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async (path, options) => {
@@ -58,7 +58,7 @@ describe('connection identity and invitation clipboard', () => {
   })
   it('shows the honest missing name and request time without UUIDs or active-client lookups', async () => {
     const { request } = setup()
-    expect(await screen.findByRole('heading', { name: 'Danışan adı mevcut değil' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Sentetik Danışan' })).toBeVisible()
     expect(screen.getByText(/Talep:/).querySelector('time')).toHaveAttribute('dateTime', '2026-11-20T09:00:00Z')
     expect(document.body.textContent).not.toContain(clientId)
     expect(request).toHaveBeenCalledTimes(1)

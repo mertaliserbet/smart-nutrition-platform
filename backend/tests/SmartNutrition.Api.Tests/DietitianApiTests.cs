@@ -202,6 +202,31 @@ public sealed class DietitianApiTests
     private static Task<HttpResponseMessage> Application(HttpClient client) => client.PostAsJsonAsync(Apply,
         new { email = "expert@example.test", password = Password, displayName = " Sentetik Uzman ", licenseInfo = " Sentetik mesleki açıklama " });
 
+    [PostgresFact]
+    public async Task RejectionNeedsAReasonLeavesTheQueueIsAuditedAndIsShownToTheApplicant()
+    {
+        await using var factory = await RegistrationApiFactory.CreateAsync(webSessions: true);
+        var setup = await SeedAdmin(factory); using var admin = factory.Client();
+        using var login = await SignIn(admin, setup.Codes[0]); Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        using var applicant = factory.Client(); using var applied = await Application(applicant);
+        await using var db = factory.Database(); var profile = await db.DietitianProfiles.SingleAsync();
+        await db.Users.Where(x => x.Id == profile.UserId).ExecuteUpdateAsync(setters => setters.SetProperty(x => x.IsEmailVerified, true));
+        using var blank = await Reject(admin, profile.Id, "  "); Assert.Equal(HttpStatusCode.BadRequest, blank.StatusCode);
+        using var rejected = await Reject(admin, profile.Id, " Sentetik belge eksik ");
+        Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
+        var body = await rejected.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(body.GetProperty("isVerified").GetBoolean()); Assert.Equal("Sentetik belge eksik", body.GetProperty("rejectionReason").GetString());
+        using var repeated = await Reject(admin, profile.Id, "Başka gerekçe"); Assert.Equal(HttpStatusCode.OK, repeated.StatusCode);
+        using var approve = await Verify(admin, profile.Id); Assert.Equal(HttpStatusCode.Conflict, approve.StatusCode);
+        var audit = await db.AuditEvents.SingleAsync(); Assert.Equal("dietitian_rejected", audit.Action); Assert.Null(audit.Metadata);
+        using var list = await admin.GetAsync(Review + "?isVerified=false&page=1&pageSize=10");
+        Assert.Equal(0, (await list.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("totalCount").GetInt32());
+        using var token = await applicant.PostAsJsonAsync("/api/v1/auth/login", new { email = "expert@example.test", password = Password });
+        applicant.DefaultRequestHeaders.Authorization = new("Bearer", (await token.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString());
+        var own = await applicant.GetFromJsonAsync<JsonElement>("/api/v1/dietitians/me");
+        Assert.Equal("Sentetik belge eksik", own.GetProperty("rejectionReason").GetString());
+    }
+
     private static async Task<(string Key, string[] Codes)> SeedAdmin(RegistrationApiFactory factory)
     {
         using var scope = factory.Services.CreateScope(); var services = scope.ServiceProvider;
@@ -227,6 +252,12 @@ public sealed class DietitianApiTests
     private static async Task<HttpResponseMessage> Verify(HttpClient client, Guid id)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{Review}/{id}/verify");
+        request.Headers.Add("Origin", "https://localhost"); request.Headers.Add("X-CSRF-TOKEN", await Csrf(client));
+        return await client.SendAsync(request);
+    }
+    private static async Task<HttpResponseMessage> Reject(HttpClient client, Guid id, string reason)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{Review}/{id}/reject") { Content = JsonContent.Create(new { reason }) };
         request.Headers.Add("Origin", "https://localhost"); request.Headers.Add("X-CSRF-TOKEN", await Csrf(client));
         return await client.SendAsync(request);
     }
