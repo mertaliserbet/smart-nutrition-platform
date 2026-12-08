@@ -4,9 +4,9 @@ import type { PagedResponse } from '../relationships/relationshipApi'
 
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'other'
 export type NutritionPlanStatus = 'draft' | 'active' | 'archived'
-export type NutritionPlanItemRequest = { dayOfWeek: number | null; mealType: MealType; description: string; recommendedQuantity: string | null; sortOrder: number; recipeId: null; alternativeGroupId: string | null }
+export type NutritionPlanItemRequest = { dayOfWeek: number | null; mealType: MealType; description: string; recommendedQuantity: string | null; sortOrder: number; recipeId: null; alternativeGroupId: string | null; foodItemId: string | null; foodPortionId: string | null; servings: number | null }
 export type NutritionPlanItem = NutritionPlanItemRequest & { id: string; nutritionPlanId: string }
-export type NutritionPlanSnapshot = { title: string; startDate: string; endDate: string | null; dailyCaloriesTargetKcal: number | null; dailyWaterTargetMl: number | null; items: NutritionPlanItem[] }
+export type NutritionPlanSnapshot = { title: string; startDate: string; endDate: string | null; dailyCaloriesTargetKcal: number | null; dailyWaterTargetMl: number | null; carbsTargetPercent: number | null; proteinTargetPercent: number | null; fatTargetPercent: number | null; items: NutritionPlanItem[] }
 export type NutritionPlanResponse = NutritionPlanSnapshot & { id: string; clientId: string; dietitianId: string | null; status: NutritionPlanStatus; createdAt: string; versionId: string; versionNumber: number }
 export type NutritionPlanVersionInfo = { id: string; nutritionPlanId: string; versionNumber: number; createdAt: string }
 export type NutritionPlanVersionResponse = NutritionPlanVersionInfo & { snapshot: NutritionPlanSnapshot }
@@ -23,17 +23,27 @@ function object(value: unknown, keys: string): Record<string, unknown> {
 const date = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value
 const instant = (value: unknown) => typeof value === 'string' && Number.isFinite(Date.parse(value)) && /(?:Z|[+-]\d\d:\d\d)$/.test(value)
 const target = (value: unknown) => value === null || (typeof value === 'number' && Number.isFinite(value) && value > 0)
+const percent = (value: unknown) => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 100
+function macros(data: Record<string, unknown>) {
+  const values = [data.carbsTargetPercent, data.proteinTargetPercent, data.fatTargetPercent]
+  return values.every(value => value === null) || (values.every(percent) && (values as number[]).reduce((sum, value) => sum + value, 0) === 100)
+}
+export const itemKeys = 'alternativeGroupId,dayOfWeek,description,foodItemId,foodPortionId,id,mealType,nutritionPlanId,recipeId,recommendedQuantity,servings,sortOrder'
+const food = (row: Record<string, unknown>) => row.foodItemId === null
+  ? row.foodPortionId === null && row.servings === null
+  : isUuid(row.foodItemId) && typeof row.servings === 'number' && row.servings >= 0.5 && row.servings <= 20 && Number.isInteger(row.servings * 2) &&
+    (row.foodPortionId === null || (typeof row.foodPortionId === 'string' && row.foodPortionId.length > 0 && row.foodPortionId.length <= 64))
 
 function snapshot(data: Record<string, unknown>, planId: string): NutritionPlanSnapshot {
   if (typeof data.title !== 'string' || !data.title.trim() || !date(data.startDate) || !(data.endDate === null || date(data.endDate)) ||
     (typeof data.endDate === 'string' && data.endDate < data.startDate) || !target(data.dailyCaloriesTargetKcal) || !target(data.dailyWaterTargetMl) ||
-    !Array.isArray(data.items) || data.items.length < 1 || data.items.length > 100) throw invalid()
+    !macros(data) || !Array.isArray(data.items) || data.items.length < 1 || data.items.length > 100) throw invalid()
   const items = data.items.map(value => {
-    const row = object(value, 'alternativeGroupId,dayOfWeek,description,id,mealType,nutritionPlanId,recipeId,recommendedQuantity,sortOrder')
+    const row = object(value, itemKeys)
     if (!isUuid(row.id) || row.nutritionPlanId !== planId || !(row.dayOfWeek === null || (Number.isInteger(row.dayOfWeek) && (row.dayOfWeek as number) >= 1 && (row.dayOfWeek as number) <= 7)) ||
       typeof row.mealType !== 'string' || !Object.hasOwn(mealLabels, row.mealType) || typeof row.description !== 'string' || !row.description.trim() ||
       !(row.recommendedQuantity === null || typeof row.recommendedQuantity === 'string') || !Number.isSafeInteger(row.sortOrder) || (row.sortOrder as number) < 0 ||
-      row.recipeId !== null || !(row.alternativeGroupId === null || isUuid(row.alternativeGroupId))) throw invalid()
+      row.recipeId !== null || !(row.alternativeGroupId === null || isUuid(row.alternativeGroupId)) || !food(row)) throw invalid()
     return row as NutritionPlanItem
   })
   if (new Set(items.map(row => row.id)).size !== items.length || new Set(items.map(row => row.sortOrder)).size !== items.length) throw invalid()
@@ -41,10 +51,11 @@ function snapshot(data: Record<string, unknown>, planId: string): NutritionPlanS
   for (const row of items) if (row.alternativeGroupId) groups.set(row.alternativeGroupId, [...(groups.get(row.alternativeGroupId) ?? []), row])
   if ([...groups.values()].some(rows => rows.length < 2 || rows.some(row => row.dayOfWeek !== rows[0]?.dayOfWeek || row.mealType !== rows[0]?.mealType))) throw invalid()
   return { title: data.title, startDate: data.startDate, endDate: data.endDate as string | null, dailyCaloriesTargetKcal: data.dailyCaloriesTargetKcal as number | null,
-    dailyWaterTargetMl: data.dailyWaterTargetMl as number | null, items: items.sort((a, b) => a.sortOrder - b.sortOrder) }
+    dailyWaterTargetMl: data.dailyWaterTargetMl as number | null,
+    carbsTargetPercent: data.carbsTargetPercent as number | null, proteinTargetPercent: data.proteinTargetPercent as number | null, fatTargetPercent: data.fatTargetPercent as number | null, items: items.sort((a, b) => a.sortOrder - b.sortOrder) }
 }
 function plan(value: unknown, clientId: string): NutritionPlanResponse {
-  const row = object(value, 'clientId,createdAt,dailyCaloriesTargetKcal,dailyWaterTargetMl,dietitianId,endDate,id,items,startDate,status,title,versionId,versionNumber')
+  const row = object(value, 'carbsTargetPercent,clientId,createdAt,dailyCaloriesTargetKcal,dailyWaterTargetMl,dietitianId,endDate,fatTargetPercent,id,items,proteinTargetPercent,startDate,status,title,versionId,versionNumber')
   if (!isUuid(row.id) || row.clientId !== clientId || !(row.dietitianId === null || isUuid(row.dietitianId)) ||
     !['draft', 'active', 'archived'].includes(row.status as string) || !instant(row.createdAt) || !isUuid(row.versionId) || !Number.isSafeInteger(row.versionNumber) || (row.versionNumber as number) < 1) throw invalid()
   return { ...(row as NutritionPlanResponse), ...snapshot(row, row.id) }
@@ -110,5 +121,5 @@ export function parseNutritionPlanVersion(value: unknown, planId: string, versio
   const { snapshot: content, ...metadata } = row
   const info = versionInfo(metadata, planId)
   if (info.id !== versionId) throw invalid()
-  return { ...info, snapshot: snapshot(object(content, 'dailyCaloriesTargetKcal,dailyWaterTargetMl,endDate,items,startDate,title'), planId) }
+  return { ...info, snapshot: snapshot(object(content, 'carbsTargetPercent,dailyCaloriesTargetKcal,dailyWaterTargetMl,endDate,fatTargetPercent,items,proteinTargetPercent,startDate,title'), planId) }
 }

@@ -1,5 +1,5 @@
 import { WebSessionError } from '../auth/webSessionApi'
-import { mealLabels, parseNutritionPlanVersion } from './nutritionPlanApi'
+import { itemKeys, mealLabels, parseNutritionPlanVersion } from './nutritionPlanApi'
 import type { MealType, NutritionPlanItem, NutritionPlanVersionResponse } from './nutritionPlanApi'
 
 export type NutritionValueSummary = { knownTotal: number; missingItemCount: number }
@@ -73,7 +73,7 @@ export async function getMealComparison(clientId: string, planId: string, versio
     if (meal.mealType !== types[index] || !Array.isArray(meal.plannedItems)) throw invalid()
     const expected = version.snapshot.items.filter(item => item.mealType === meal.mealType && (item.dayOfWeek === null || item.dayOfWeek === day)).sort((a, b) => a.sortOrder - b.sortOrder)
     if (meal.plannedItems.length !== expected.length || meal.plannedItems.some((value, i) => {
-      const item = object(value, 'alternativeGroupId,dayOfWeek,description,id,mealType,nutritionPlanId,recipeId,recommendedQuantity,sortOrder')
+      const item = object(value, itemKeys)
       const target = expected[i]
       return !target || Object.keys(item).some(key => item[key] !== target[key as keyof NutritionPlanItem])
     })) throw invalid()

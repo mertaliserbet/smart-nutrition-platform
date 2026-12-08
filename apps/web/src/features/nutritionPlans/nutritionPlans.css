@@ -157,7 +157,6 @@
 .plan-workbench button { cursor: pointer; }
 .plan-workbench button:disabled { cursor: not-allowed; }
 .plan-workbench :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-.plan-icon-slot { display: inline-block; width: 18px; height: 18px; flex: 0 0 18px; }
 .plan-return { display: inline-flex; align-items: center; gap: 6px; padding: 8px 0; margin: 0 0 14px; border: 0; background: transparent; color: var(--text-secondary); text-align: left; font-size: 13px; }
 .plan-editor-heading { margin-bottom: 20px; min-width: 0; }
 .plan-editor-heading h2 { font: 800 30px/1.3 var(--font-heading); letter-spacing: -.7px; margin: 0 0 4px; }
@@ -185,14 +184,10 @@
 .plan-summary-days > button { min-height: 36px; min-width: 36px; padding: 8px; border: 0; border-radius: 11px; background: transparent; color: var(--text-secondary); font-size: 12px; }
 .plan-summary-days > button[aria-pressed='true'] { background: var(--brand-primary); color: var(--on-brand); }
 .plan-summary-body { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 22px; align-items: center; }
-.plan-summary-empty { text-align: center; color: var(--text-muted); }
-.plan-empty-ring { display: grid; place-items: center; width: 120px; height: 120px; border: 15px solid var(--surface-subtle); outline: 1px solid var(--border); border-radius: 50%; margin: 0 auto 12px; font-size: 12px; font-weight: 600; }
-.plan-summary-empty small { display: block; font-size: 10px; }
 .plan-summary-metrics { display: grid; gap: 14px; }
 .plan-summary-metrics > div > div:first-child { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 12px; }
 .plan-summary-metrics strong { font-weight: 500; }
 .plan-summary-metrics span { color: var(--text-muted); font-size: 11px; }
-.plan-empty-track { height: 10px; border-radius: 8px; background: var(--surface-subtle); }
 .plan-work-area { display: grid; grid-template-columns: minmax(230px, .28fr) minmax(0, .72fr); gap: 18px; align-items: start; min-width: 0; }
 .plan-suggestion-panel { padding: 20px; }
 .plan-search { display: flex; align-items: center; gap: 8px; padding: 0 10px; min-height: 44px; border: 1px solid var(--border-strong); border-radius: 14px; }
@@ -203,14 +198,6 @@
 .plan-selected-cell { display: flex; gap: 8px; align-items: center; color: var(--text-secondary); font-size: 11px; }
 .plan-selected-cell strong { display: block; color: var(--text-primary); margin-top: 4px; font-size: 12px; }
 .plan-panel-caption { font-size: 11px; line-height: 1.6; color: var(--text-muted); margin: 12px 0; }
-.plan-reusable-list { list-style: none; margin: 12px 0; padding: 0; max-height: 290px; overflow-y: auto; overflow-wrap: anywhere; scrollbar-width: thin; }
-.plan-reusable-list li { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
-.plan-food-slot { flex: 0 0 32px; width: 32px; height: 32px; background: var(--brand-soft); border-radius: 50%; }
-.plan-reusable-list li > div { min-width: 0; flex: 1; }
-.plan-reusable-list strong { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; font-weight: 600; }
-.plan-reusable-list small { display: block; margin-top: 4px; font-size: 10px; color: var(--text-secondary); }
-.plan-reusable-list li > div > div { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; }
-.plan-reusable-list button { min-height: 30px; padding: 2px 0; border: 0; background: transparent; color: var(--brand-primary); font-size: 11px; text-decoration: underline; text-underline-offset: 3px; }
 .plan-suggestion-panel > .button { width: 100%; min-height: 40px; font-size: 12px; padding-inline: 8px; }
 .plan-item-form { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
 .plan-item-form h4 { margin: 0 0 14px; font: 800 14px/1.5 var(--font-heading); }
@@ -241,7 +228,7 @@
 .plan-week-table tbody th { padding-top: 14px; }
 .plan-week-table thead button { width: 100%; padding: 12px 4px; min-height: 40px; border: 0; border-radius: 13px; background: var(--surface-page); color: var(--text-primary); font-size: 11px; font-weight: 700; }
 .plan-week-table thead [aria-pressed='true'] { background: var(--brand-primary); color: var(--on-brand); }
-.plan-week-table td { height: 140px; min-width: 0; padding: 5px; vertical-align: top; border: 1px solid transparent; border-radius: 13px; background: var(--surface-page); }
+.plan-week-table td { height: 120px; min-width: 0; padding: 5px; vertical-align: top; border: 1px solid transparent; border-radius: 13px; background: var(--surface-page); }
 .plan-week-table td.is-selected { border-color: var(--brand-primary); box-shadow: 0 0 0 1px var(--brand-primary); }
 .plan-cell-select { width: 100%; min-height: 32px; padding: 7px 4px; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); font-size: 10px; text-align: left; }
 .plan-cell-select[aria-pressed='true'] { color: var(--brand-primary); background: var(--brand-soft); font-weight: 700; }
@@ -275,8 +262,6 @@
   .plan-summary-days { width: 100%; flex-shrink: 1; gap: 0; overflow-x: auto; }
   .plan-summary-days > button { flex: 1; min-width: 34px; padding: 8px 4px; font-size: 10px; }
   .plan-summary-body { grid-template-columns: 80px minmax(0, 1fr); gap: 12px; }
-  .plan-empty-ring { width: 72px; height: 72px; border-width: 9px; font-size: 10px; }
-  .plan-summary-empty small { font-size: 9px; }
   .plan-summary-metrics > div > div:first-child { flex-wrap: wrap; gap: 2px; font-size: 11px; }
   .plan-summary-metrics span { font-size: 10px; }
   .plan-suggestion-panel { display: block; }
@@ -353,3 +338,100 @@
 :is(.plan-suggestion-panel, .plan-item-form) > .button { min-height: 42px; font-size: 14px; }
 .plan-week-table td { height: 96px; }
 @media (max-width: 600px) { .plan-editor-heading h2 { font-size: 22px; } }
+
+/* Besin kataloğu, sürükle-bırak ve toplamlar (plan-workbench). */
+.plan-workbench { --plan-carbs: #E2BC4B; --plan-protein: #3D7756; --plan-fat: #D9895B; --plan-kcal: #83B977; }
+.plan-workbench .icon { width: 18px; height: 18px; }
+.plan-top-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: stretch; margin-bottom: 18px; }
+.plan-top-row > .plan-workbench-card { margin-bottom: 0; }
+.plan-goals > .plan-goal-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.plan-goals > .plan-macro-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.plan-goals .form-field > label { min-height: 0; }
+.plan-goals > p strong { color: var(--text-primary); }
+.plan-summary-ring { display: grid; justify-items: center; gap: 10px; }
+.plan-macro-ring { position: relative; display: grid; place-items: center; width: 124px; height: 124px; border-radius: 50%; background: var(--surface-subtle); }
+.plan-macro-ring::before { content: ''; position: absolute; inset: 16px; border-radius: 50%; background: var(--surface); }
+.plan-macro-ring > span { position: relative; max-width: 80px; text-align: center; font-size: 12px; font-weight: 700; line-height: 1.3; }
+.plan-summary-ring > ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; margin: 0; padding: 0; list-style: none; font-size: 11px; color: var(--text-secondary); }
+.plan-summary-ring > ul > li::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: var(--plan-carbs); }
+.plan-summary-ring > ul > li.is-protein::before { background: var(--plan-protein); }
+.plan-summary-ring > ul > li.is-fat::before { background: var(--plan-fat); }
+.plan-summary-ring > small { font-size: 10px; color: var(--text-muted); text-align: center; }
+.plan-summary-metrics > div > div:first-child { align-items: baseline; }
+.plan-summary-metrics > div > div:first-child > span { margin-left: auto; }
+.plan-summary-metrics em { min-width: 44px; padding: 2px 7px; border-radius: 10px; background: var(--surface-subtle); color: var(--text-secondary); font-size: 11px; font-style: normal; font-weight: 700; text-align: center; }
+.plan-track { position: relative; height: 10px; border-radius: 8px; background: var(--surface-subtle); }
+.plan-track > i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--plan-kcal); }
+.plan-summary-metrics .is-carbs .plan-track > i { background: var(--plan-carbs); }
+.plan-summary-metrics .is-protein .plan-track > i { background: var(--plan-protein); }
+.plan-summary-metrics .is-fat .plan-track > i { background: var(--plan-fat); }
+.plan-track > b { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 2px; background: var(--text-primary); }
+.is-on-target { --plan-tone: var(--brand-soft); --plan-tone-text: var(--leaf); }
+.is-near-target { --plan-tone: #FBF1CC; --plan-tone-text: #6E5410; }
+.is-off-target { --plan-tone: var(--tone-rose-bg); --plan-tone-text: var(--tone-rose-text); }
+.plan-summary-metrics em:is(.is-on-target, .is-near-target, .is-off-target) { background: var(--plan-tone); color: var(--plan-tone-text); }
+.plan-work-area { grid-template-columns: 290px minmax(0, 1fr); }
+.plan-selected-cell { align-items: flex-start; margin-top: 2px; line-height: 1.5; }
+.plan-food-list { list-style: none; margin: 12px 0 14px; padding: 0 4px 0 0; max-height: 470px; overflow-y: auto; scrollbar-width: thin; }
+.plan-food-list > li + li { border-top: 1px solid var(--border); }
+.plan-food-list button { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 9px 6px; border: 0; border-radius: 12px; background: transparent; color: var(--text-primary); text-align: left; cursor: grab; }
+.plan-food-list button:hover:not(:disabled) { background: var(--surface-page); }
+.plan-food-list button > span:nth-child(2) { min-width: 0; }
+.plan-food-list strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; font-weight: 600; line-height: 1.4; }
+.plan-food-list small { display: block; margin-top: 2px; color: var(--text-muted); font-size: 10px; line-height: 1.4; }
+.plan-food-kcal { display: grid; justify-items: end; font-size: 13px; font-weight: 800; }
+.plan-food-kcal > small { margin: 0; font-weight: 500; }
+.plan-food-icon { display: inline-grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-primary); }
+.plan-food-icon > svg { width: 18px; height: 18px; }
+.plan-food-icon.is-free .icon { width: 16px; height: 16px; }
+.plan-card { margin: 4px 0; padding: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); cursor: grab; }
+.plan-card:active { cursor: grabbing; }
+.plan-card:has(> .plan-suggestion-card[aria-pressed='true']) { border-color: var(--brand-primary); box-shadow: 0 0 0 1px var(--brand-primary); }
+.plan-card > .plan-suggestion-card { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 0; border: 0; background: transparent; }
+.plan-card .plan-food-icon { width: 22px; height: 22px; }
+.plan-card .plan-food-icon > svg { width: 13px; height: 13px; }
+.plan-card .plan-food-icon.is-free .icon { width: 12px; height: 12px; }
+.plan-card .plan-suggestion-card > span { min-width: 0; margin: 0; }
+.plan-card .plan-suggestion-card strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; font-size: 11px; font-weight: 600; line-height: 1.35; }
+.plan-card .plan-suggestion-card strong + span { margin-top: 2px; }
+.plan-card-actions { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 5px; }
+.plan-stepper { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-page); }
+.plan-stepper > button { display: grid; place-items: center; width: 20px; height: 22px; padding: 0; border: 0; background: transparent; color: var(--text-primary); font-size: 14px; line-height: 1; }
+.plan-stepper > button:disabled { color: var(--border-strong); }
+.plan-stepper > output { min-width: 22px; font-size: 11px; font-weight: 700; text-align: center; }
+.plan-card-remove { display: grid; place-items: center; width: 22px; height: 22px; margin-left: auto; padding: 0; border: 0; border-radius: 6px; background: transparent; opacity: .55; }
+.plan-card-remove:hover { opacity: 1; background: var(--tone-rose-bg); }
+.plan-card-remove .icon { width: 12px; height: 12px; }
+.plan-week-table td.is-drop-target, .plan-everyday > div > section.is-drop-target { border-color: var(--leaf); border-style: dashed; background: var(--brand-soft); }
+.plan-cell-empty { padding: 10px 4px; }
+.plan-cell-total { display: block; margin-top: 4px; padding-right: 2px; color: var(--text-secondary); font-size: 10px; font-weight: 700; text-align: right; }
+.plan-week-table tfoot th { padding-top: 12px; }
+.plan-week-table td.plan-day-total { height: auto; padding: 8px 6px; text-align: center; background: var(--plan-tone, var(--surface-page)); color: var(--plan-tone-text, var(--text-primary)); }
+.plan-day-total > strong { display: block; font: 800 15px/1.3 var(--font-heading); }
+.plan-day-total > small { font-size: 10px; }
+.plan-total-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 11px; color: var(--text-secondary); }
+.plan-total-legend > li::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; background: var(--plan-tone); border: 1px solid var(--plan-tone-text); }
+/* Hücreler dar: ikon yalnız katalogda ve Her gün alanında, kart içeriği alt alta. */
+.plan-week-table .plan-food-icon { display: none; }
+.plan-week-table .plan-card { padding: 5px 6px; }
+.plan-week-table .plan-suggestion-card, .plan-week-table .plan-suggestion-card strong { overflow-wrap: break-word; hyphens: auto; }
+.plan-card-actions { flex-wrap: wrap; }
+@media (min-width: 1201px) {
+  .plan-week-table { min-width: 0; border-spacing: 5px; }
+  .plan-week-table tr > th:first-child { width: 56px; }
+}
+@media (max-width: 1440px) { .plan-work-area { grid-template-columns: 250px minmax(0, 1fr); } }
+@media (max-width: 1200px) {
+  .plan-top-row { grid-template-columns: minmax(0, 1fr); }
+  .plan-week-table { min-width: 820px; }
+}
+@media (max-width: 900px) {
+  .plan-work-area { grid-template-columns: minmax(0, 1fr); }
+  .plan-food-list { max-height: 320px; }
+}
+@media (max-width: 600px) {
+  .plan-goals > .plan-goal-fields { grid-template-columns: minmax(0, 1fr); }
+  .plan-macro-ring { width: 84px; height: 84px; }
+  .plan-macro-ring::before { inset: 11px; }
+  .plan-macro-ring > span { font-size: 10px; max-width: 56px; }
+}

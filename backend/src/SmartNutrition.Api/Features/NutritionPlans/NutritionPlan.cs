@@ -14,9 +14,11 @@ internal sealed class NutritionPlanStatusJsonConverter : JsonStringEnumConverter
 { public NutritionPlanStatusJsonConverter() : base(JsonNamingPolicy.SnakeCaseLower, false) { } }
 
 public sealed record NutritionPlanItem(Guid Id, Guid NutritionPlanId, int? DayOfWeek, MealType MealType,
-    string Description, string? RecommendedQuantity, int SortOrder, Guid? RecipeId, Guid? AlternativeGroupId);
+    string Description, string? RecommendedQuantity, int SortOrder, Guid? RecipeId, Guid? AlternativeGroupId,
+    Guid? FoodItemId = null, string? FoodPortionId = null, decimal? Servings = null);
 public sealed record NutritionPlanSnapshot(string Title, DateOnly StartDate, DateOnly? EndDate,
-    decimal? DailyCaloriesTargetKcal, decimal? DailyWaterTargetMl, IReadOnlyList<NutritionPlanItem> Items);
+    decimal? DailyCaloriesTargetKcal, decimal? DailyWaterTargetMl, IReadOnlyList<NutritionPlanItem> Items,
+    int? CarbsTargetPercent = null, int? ProteinTargetPercent = null, int? FatTargetPercent = null);
 
 public sealed class NutritionPlan
 {
@@ -33,15 +35,20 @@ public sealed class NutritionPlan
     public DateOnly? EndDate { get; private set; }
     public decimal? DailyCaloriesTargetKcal { get; private set; }
     public decimal? DailyWaterTargetMl { get; private set; }
+    public int? CarbsTargetPercent { get; private set; }
+    public int? ProteinTargetPercent { get; private set; }
+    public int? FatTargetPercent { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public int VersionNumber { get; private set; }
     [JsonIgnore] public string ItemsJson { get; private set; } = "[]";
     internal NutritionPlanSnapshot Snapshot() => new(Title, StartDate, EndDate, DailyCaloriesTargetKcal, DailyWaterTargetMl,
-        JsonSerializer.Deserialize<List<NutritionPlanItem>>(ItemsJson, Json) ?? throw new InvalidOperationException("Program content is unavailable."));
+        JsonSerializer.Deserialize<List<NutritionPlanItem>>(ItemsJson, Json) ?? throw new InvalidOperationException("Program content is unavailable."),
+        CarbsTargetPercent, ProteinTargetPercent, FatTargetPercent);
     internal void Revise(NutritionPlanSnapshot content)
     {
         Title = content.Title; StartDate = content.StartDate; EndDate = content.EndDate;
         DailyCaloriesTargetKcal = content.DailyCaloriesTargetKcal; DailyWaterTargetMl = content.DailyWaterTargetMl;
+        CarbsTargetPercent = content.CarbsTargetPercent; ProteinTargetPercent = content.ProteinTargetPercent; FatTargetPercent = content.FatTargetPercent;
         ItemsJson = JsonSerializer.Serialize(content.Items, Json); VersionNumber++;
     }
     internal void SetStatus(NutritionPlanStatus status) => Status = status;
@@ -53,6 +60,7 @@ public sealed class NutritionPlan
             table.HasCheckConstraint("ck_nutrition_plans_title", "char_length(btrim(title)) BETWEEN 1 AND 120");
             table.HasCheckConstraint("ck_nutrition_plans_dates", "end_date IS NULL OR end_date >= start_date");
             table.HasCheckConstraint("ck_nutrition_plans_targets", "(daily_calories_target_kcal IS NULL OR (daily_calories_target_kcal > 0 AND daily_calories_target_kcal < 'Infinity'::numeric)) AND (daily_water_target_ml IS NULL OR (daily_water_target_ml > 0 AND daily_water_target_ml < 'Infinity'::numeric))");
+            table.HasCheckConstraint("ck_nutrition_plans_macro_targets", "(carbs_target_percent IS NULL AND protein_target_percent IS NULL AND fat_target_percent IS NULL) OR (carbs_target_percent BETWEEN 0 AND 100 AND protein_target_percent BETWEEN 0 AND 100 AND fat_target_percent BETWEEN 0 AND 100 AND carbs_target_percent + protein_target_percent + fat_target_percent = 100)");
             table.HasCheckConstraint("ck_nutrition_plans_status", "status IN ('draft','active','archived') AND version_number > 0");
             table.HasCheckConstraint("ck_nutrition_plans_items", "jsonb_typeof(items) = 'array' AND jsonb_array_length(items) BETWEEN 1 AND 100");
         });
@@ -62,6 +70,8 @@ public sealed class NutritionPlan
         rows.Property(x => x.StartDate).HasColumnName("start_date").HasColumnType("date"); rows.Property(x => x.EndDate).HasColumnName("end_date").HasColumnType("date");
         rows.Property(x => x.DailyCaloriesTargetKcal).HasColumnName("daily_calories_target_kcal").HasColumnType("numeric");
         rows.Property(x => x.DailyWaterTargetMl).HasColumnName("daily_water_target_ml").HasColumnType("numeric");
+        rows.Property(x => x.CarbsTargetPercent).HasColumnName("carbs_target_percent"); rows.Property(x => x.ProteinTargetPercent).HasColumnName("protein_target_percent");
+        rows.Property(x => x.FatTargetPercent).HasColumnName("fat_target_percent");
         rows.Property(x => x.CreatedAt).HasColumnName("created_at"); rows.Property(x => x.VersionNumber).HasColumnName("version_number");
         rows.Property(x => x.ItemsJson).HasColumnName("items").HasColumnType("jsonb").IsRequired();
         rows.HasOne<ClientProfile>().WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("fk_nutrition_plans_client_id");
@@ -104,10 +114,11 @@ public sealed class NutritionPlanVersion
 
 public sealed record NutritionPlanResponse(Guid Id, Guid ClientId, Guid? DietitianId, string Title, NutritionPlanStatus Status,
     DateOnly StartDate, DateOnly? EndDate, decimal? DailyCaloriesTargetKcal, decimal? DailyWaterTargetMl, DateTimeOffset CreatedAt,
-    IReadOnlyList<NutritionPlanItem> Items, Guid VersionId, int VersionNumber)
+    IReadOnlyList<NutritionPlanItem> Items, Guid VersionId, int VersionNumber, int? CarbsTargetPercent, int? ProteinTargetPercent, int? FatTargetPercent)
 {
     internal static NutritionPlanResponse From(NutritionPlan plan, Guid versionId) => new(plan.Id, plan.ClientId, plan.DietitianId, plan.Title,
-        plan.Status, plan.StartDate, plan.EndDate, plan.DailyCaloriesTargetKcal, plan.DailyWaterTargetMl, plan.CreatedAt, plan.Snapshot().Items, versionId, plan.VersionNumber);
+        plan.Status, plan.StartDate, plan.EndDate, plan.DailyCaloriesTargetKcal, plan.DailyWaterTargetMl, plan.CreatedAt, plan.Snapshot().Items, versionId, plan.VersionNumber,
+        plan.CarbsTargetPercent, plan.ProteinTargetPercent, plan.FatTargetPercent);
 }
 public sealed record NutritionPlanVersionInfo(Guid Id, Guid NutritionPlanId, int VersionNumber, DateTimeOffset CreatedAt);
 public sealed record NutritionPlanVersionResponse(Guid Id, Guid NutritionPlanId, int VersionNumber, DateTimeOffset CreatedAt, NutritionPlanSnapshot Snapshot);

@@ -7,6 +7,8 @@ import { NutritionPlanPanel } from './NutritionPlanPanel'
 import { NutritionPlanEditor } from './NutritionPlanEditor'
 import { copyItems, draftContent, planDraft, reusablePlanDraft } from './planDraft'
 import type { NutritionPlanResponse, PlanContentRequest } from './nutritionPlanApi'
+import type { CatalogFood } from './foodCatalogApi'
+vi.mock('./foodCatalogApi', async importOriginal => ({ ...await importOriginal<typeof import('./foodCatalogApi')>(), loadFoodCatalog: () => Promise.resolve([]) }))
 
 const client = '11111111-1111-4111-8111-111111111111', expert = '22222222-2222-4222-8222-222222222222'
 const sourceClient = '33333333-3333-4333-8333-333333333333', planId = '44444444-4444-4444-8444-444444444444'
@@ -14,12 +16,16 @@ const group = '55555555-5555-4555-8555-555555555555'
 const session = { token: 'synthetic', dietitianId: expert, onFailure: vi.fn(() => false) }
 const plan = (changes: Partial<NutritionPlanResponse> = {}): NutritionPlanResponse => ({
   id: planId, clientId: client, dietitianId: expert, title: 'Kaynak başlığı', startDate: '2026-11-18', endDate: '2026-11-30',
-  dailyCaloriesTargetKcal: 1900, dailyWaterTargetMl: 2100, status: 'draft', createdAt: '2026-11-18T10:00:00Z',
+  dailyCaloriesTargetKcal: 1900, dailyWaterTargetMl: 2100, carbsTargetPercent: null, proteinTargetPercent: null, fatTargetPercent: null, status: 'draft', createdAt: '2026-11-18T10:00:00Z',
   versionId: '66666666-6666-4666-8666-666666666666', versionNumber: 1,
   items: [0, 1].map(i => ({ id: `77777777-7777-4777-8777-77777777777${i}`, nutritionPlanId: planId, dayOfWeek: 1,
-    mealType: 'breakfast', description: `Sentetik seçenek ${i + 1}`, recommendedQuantity: '1 porsiyon', sortOrder: i, recipeId: null, alternativeGroupId: group })), ...changes,
+    mealType: 'breakfast', description: `Sentetik seçenek ${i + 1}`, recommendedQuantity: '1 porsiyon', sortOrder: i, recipeId: null, alternativeGroupId: group, foodItemId: null, foodPortionId: null, servings: null })), ...changes,
 })
 const list = (items = [plan()], totalCount = items.length) => Response.json({ items, totalCount })
+const foods: CatalogFood[] = [
+  { id: '88888888-8888-4888-8888-888888888881', name: 'Yulaf ezmesi', category: 'oats', basisGrams: 100, portions: [{ id: 'p-oat', label: '1 kase', grams: 30 }], kcal: 380, protein: 13, carbs: 67, fat: 7 },
+  { id: '88888888-8888-4888-8888-888888888882', name: 'Elma', category: 'fresh-fruit', basisGrams: 100, portions: [], kcal: 52, protein: .3, carbs: 14, fat: .2 },
+]
 function setup(clientId = client, context = session) {
   const view = render(<WorkspaceContext.Provider value={context}><NutritionPlanPanel clientId={clientId} clientName="Hedef Sentetik Ada" /></WorkspaceContext.Provider>)
   return { ...view, user: userEvent.setup() }
@@ -126,25 +132,51 @@ describe('weekly plan editing', () => {
     expect(save.mock.calls[1]![0].items).toHaveLength(3)
     expect(save.mock.calls[1]![0].items.some(row => row.dayOfWeek === 2)).toBe(false)
     expect(screen.getByText('Veri yok')).toBeVisible()
-    expect(screen.getAllByText('Besin değeri yok')).toHaveLength(4)
+    expect(screen.getByText(/serbest metin öneri toplama katılmaz/)).toBeVisible()
   })
-  it('searches existing suggestions and reuses an entire alternative group in the selected cell', async () => {
+  it('adds catalog foods by click and drag, steps servings, moves cards and totals linked foods only', async () => {
     const save = vi.fn(async (_value: PlanContentRequest) => {})
     const user = userEvent.setup()
-    render(<NutritionPlanEditor initial={plan()} busy={false} onSave={save} onCancel={() => {}} />)
-    fireEvent.change(screen.getByLabelText('Öneri ara'), { target: { value: 'bulunmayan' } })
-    expect(screen.getByRole('list', { name: 'Mevcut öneriler' })).toBeEmptyDOMElement()
-    fireEvent.change(screen.getByLabelText('Öneri ara'), { target: { value: 'seçenek' } })
-    await user.click(screen.getByRole('button', { name: 'Perşembe Öğle hücresini seç' }))
-    const options = within(screen.getByRole('list', { name: 'Mevcut öneriler' }))
-    expect(options.getByText(/Birini seçin/)).toBeVisible()
-    await user.click(options.getByRole('button', { name: 'Grubu ekle' }))
+    render(<NutritionPlanEditor initial={plan()} busy={false} onSave={save} onCancel={() => {}} loadFoods={async () => foods} />)
+    const catalog = await screen.findByRole('list', { name: 'Besin kataloğu' })
+    fireEvent.change(screen.getByLabelText('Besin ara'), { target: { value: 'yulaf' } })
+    expect(within(catalog).getAllByRole('button')).toHaveLength(1)
+    fireEvent.change(screen.getByLabelText('Besin ara'), { target: { value: '' } })
+    await user.click(screen.getByRole('button', { name: 'Meyve' }))
+    expect(within(catalog).getByRole('button', { name: 'Elma besinini seçili hücreye ekle' })).toBeVisible()
+    expect(within(catalog).queryByRole('button', { name: /Yulaf/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Tümü' }))
+    await user.click(screen.getByRole('button', { name: 'Salı Kahvaltı hücresini seç' }))
+    await user.click(within(catalog).getByRole('button', { name: 'Yulaf ezmesi besinini seçili hücreye ekle' }))
+    await user.click(screen.getByRole('button', { name: 'Yulaf ezmesi porsiyon artır' }))
+    expect(screen.getByLabelText('Yulaf ezmesi porsiyon')).toHaveTextContent('1,5')
+    expect(screen.getAllByText('171 kcal').length).toBeGreaterThan(0)
+    const transfer = (data: Record<string, string>) => ({ types: Object.keys(data), getData: (type: string) => data[type] ?? '', setData: (type: string, value: string) => { data[type] = value }, effectAllowed: '', dropEffect: '' })
+    const dragged: Record<string, string> = {}
+    fireEvent.dragStart(within(catalog).getByRole('button', { name: 'Elma besinini seçili hücreye ekle' }), { dataTransfer: transfer(dragged) })
+    const target = screen.getByRole('button', { name: 'Cuma Öğle hücresini seç' }).closest('td')!
+    fireEvent.dragOver(target, { dataTransfer: transfer(dragged) }); fireEvent.drop(target, { dataTransfer: transfer(dragged) })
+    const card: Record<string, string> = {}
+    fireEvent.dragStart(screen.getByRole('button', { name: 'Yulaf ezmesi önerisini düzenle' }).closest('.plan-card')!, { dataTransfer: transfer(card) })
+    const dinner = screen.getByRole('button', { name: 'Çarşamba Akşam hücresini seç' }).closest('td')!
+    fireEvent.drop(dinner, { dataTransfer: transfer(card) })
     await user.click(screen.getByRole('button', { name: 'Yeni sürüm kaydet' }))
-    const copied = save.mock.calls[0]![0].items.filter(row => row.dayOfWeek === 4)
-    expect(copied).toHaveLength(2)
-    expect(copied.every(row => row.mealType === 'lunch')).toBe(true)
-    expect(copied[0]!.alternativeGroupId).toBe(copied[1]!.alternativeGroupId)
-    expect(copied[0]!.alternativeGroupId).not.toBe(group)
+    const items = save.mock.calls[0]![0].items
+    expect(items.find(row => row.foodItemId === foods[0]!.id)).toMatchObject({ dayOfWeek: 3, mealType: 'dinner', servings: 1.5, foodPortionId: 'p-oat', description: 'Yulaf ezmesi', recommendedQuantity: '1,5 × 1 kase (30 g)' })
+    expect(items.find(row => row.foodItemId === foods[1]!.id)).toMatchObject({ dayOfWeek: 5, mealType: 'lunch', servings: 1, foodPortionId: null })
+    await user.click(screen.getByRole('button', { name: 'Elma kaldır' }))
+    expect(screen.queryByRole('button', { name: 'Elma önerisini düzenle' })).not.toBeInTheDocument()
+  })
+  it('keeps macro targets all-or-none and summing to 100', async () => {
+    const save = vi.fn(async (_value: PlanContentRequest) => {})
+    const user = userEvent.setup()
+    render(<NutritionPlanEditor initial={plan()} busy={false} onSave={save} onCancel={() => {}} loadFoods={async () => foods} />)
+    fireEvent.change(screen.getByLabelText('Karbonhidrat (%)'), { target: { value: '50' } })
+    await user.click(screen.getByRole('button', { name: 'Yeni sürüm kaydet' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('toplamı 100'); expect(save).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Protein (%)'), { target: { value: '20' } }); fireEvent.change(screen.getByLabelText('Yağ (%)'), { target: { value: '30' } })
+    await user.click(screen.getByRole('button', { name: 'Yeni sürüm kaydet' }))
+    expect(save.mock.calls[0]![0]).toMatchObject({ carbsTargetPercent: 50, proteinTargetPercent: 20, fatTargetPercent: 30 })
   })
   it('locks day, cell, copy, suggestion and navigation actions for an in-flight save', () => {
     render(<NutritionPlanEditor initial={plan()} busy onSave={async () => {}} onCancel={() => {}} onPrint={() => {}} onCopy={() => {}} />)
@@ -310,6 +342,7 @@ describe('copying only authorized own program structure', () => {
     await user.click(await screen.findByRole('button', { name: 'Yeni program oluştur' }))
     fireEvent.change(screen.getByLabelText('Program başlığı'), { target: { value: 'Mevcut taslak' } })
     fireEvent.change(screen.getByLabelText('Başlangıç tarihi'), { target: { value: '2026-11-21' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Öğün önerisi ekle' }))
     fireEvent.change(screen.getByLabelText('Öğün 1 açıklaması'), { target: { value: 'Mevcut öğün' } })
     await choose(user)
     const pending = request.mock.calls.find(([path]) => String(path) === `/api/v1/nutrition-plans/${planId}`)![1]!.signal!

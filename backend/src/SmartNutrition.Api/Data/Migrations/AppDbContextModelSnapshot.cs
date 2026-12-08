@@ -2085,6 +2085,10 @@ namespace SmartNutrition.Api.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int?>("CarbsTargetPercent")
+                        .HasColumnType("integer")
+                        .HasColumnName("carbs_target_percent");
+
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uuid")
                         .HasColumnName("client_id");
@@ -2109,10 +2113,18 @@ namespace SmartNutrition.Api.Data.Migrations
                         .HasColumnType("date")
                         .HasColumnName("end_date");
 
+                    b.Property<int?>("FatTargetPercent")
+                        .HasColumnType("integer")
+                        .HasColumnName("fat_target_percent");
+
                     b.Property<string>("ItemsJson")
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("items");
+
+                    b.Property<int?>("ProteinTargetPercent")
+                        .HasColumnType("integer")
+                        .HasColumnName("protein_target_percent");
 
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date")
@@ -2148,6 +2160,8 @@ namespace SmartNutrition.Api.Data.Migrations
                             t.HasCheckConstraint("ck_nutrition_plans_dates", "end_date IS NULL OR end_date >= start_date");
 
                             t.HasCheckConstraint("ck_nutrition_plans_items", "jsonb_typeof(items) = 'array' AND jsonb_array_length(items) BETWEEN 1 AND 100");
+
+                            t.HasCheckConstraint("ck_nutrition_plans_macro_targets", "(carbs_target_percent IS NULL AND protein_target_percent IS NULL AND fat_target_percent IS NULL) OR (carbs_target_percent BETWEEN 0 AND 100 AND protein_target_percent BETWEEN 0 AND 100 AND fat_target_percent BETWEEN 0 AND 100 AND carbs_target_percent + protein_target_percent + fat_target_percent = 100)");
 
                             t.HasCheckConstraint("ck_nutrition_plans_status", "status IN ('draft','active','archived') AND version_number > 0");
 
