@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-24T09:00:00Z'))
 })
 
-const previewClients = ['Deniz', 'İpek', 'Işık', 'Çağla', 'Öykü', 'Şule'].map((name, index) => ({ id: `10000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, displayName: `Örnek ${name}` }))
+const previewClients = ['Deniz', 'İpek', 'Işık', 'Çağla', 'Öykü', 'Şule'].map((name, index) => ({ id: `10000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, displayName: `Örnek ${name}`, lastMealLoggedAt: null, activeNutritionPlanId: null }))
 function getPreviewRecords(clientId: string) {
   const mealLogs = ['lunch', 'snack', 'dinner'].map((mealType, index) => {
     const id = `20000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`
@@ -50,7 +50,8 @@ async function fixtures(page: Page) {
       const items = previewClients.filter(item => item.displayName.toLocaleLowerCase('tr-TR').includes(query))
       return json({ items, totalCount: items.length })
     }
-    if (path === '/api/v1/dietitian-relationships') return json({ items: [], totalCount: 0 })
+    if (path === '/api/v1/dietitian-relationships' || path === '/api/v1/dietitian/meal-review-queue') return json({ items: [], totalCount: 0 })
+    if (path === '/api/v1/dietitian/overview') return json(Object.fromEntries(['noMealToday', 'overdueTasks', 'recentLabReports', 'noActivePlan'].map(key => [key, { count: 0, clients: [] }])))
     if (path === '/api/v1/food-items') {
       const page = Number(url.searchParams.get('page')), size = Number(url.searchParams.get('pageSize'))
       return json({ items: foodItems.slice((page - 1) * size, page * size), totalCount: foodItems.length })

@@ -21,7 +21,8 @@ function api(role = 'client', verified = true) {
     if (path === '/api/v1/auth/csrf') return Response.json({ requestToken: 'synthetic-csrf' })
     if (path === '/api/v1/auth/web-session' || path === '/api/v1/auth/me') return Response.json(userAccount(role))
     if (path === '/api/v1/dietitians/me') return Response.json(profile(verified))
-    if (path.startsWith('/api/v1/dietitian/clients?') || path.startsWith('/api/v1/dietitian-relationships?')) return empty()
+    if (path.startsWith('/api/v1/dietitian/clients?') || path.startsWith('/api/v1/dietitian-relationships?') || path.startsWith('/api/v1/dietitian/meal-review-queue?')) return empty()
+    if (path.startsWith('/api/v1/dietitian/overview?')) return Response.json(Object.fromEntries(['noMealToday', 'overdueTasks', 'recentLabReports', 'noActivePlan'].map(key => [key, { count: 0, clients: [] }])))
     throw new Error(`Unexpected test request: ${path}`)
   })
 }
@@ -105,7 +106,7 @@ describe('workspace entry and session recovery', () => {
     let reads = 0
     request.mockImplementation((input, options) => {
       if (String(input).startsWith('/api/v1/dietitian/clients?')) return Promise.resolve(++reads === 1
-        ? Response.json({ items: [{ id: clientId, displayName: 'Sentetik Danışan' }], totalCount: 12 })
+        ? Response.json({ items: [{ id: clientId, displayName: 'Sentetik Danışan', lastMealLoggedAt: null, activeNutritionPlanId: null }], totalCount: 12 })
         : new Response(null, { status: 500 }))
       return original(input, options)
     })

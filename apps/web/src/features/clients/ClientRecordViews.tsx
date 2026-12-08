@@ -2,13 +2,11 @@ import { Icon } from '../../core/components/Icon'
 import { EmptyState } from '../../core/components/EmptyState'
 import { useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { ActivityLog, BodyMeasurement, LabFlag, LabReport, LabResult, MealLog, MealType, RecordSource, WaterLog } from './clientTracking.types'
+import { mealLabels } from './clientTracking.types'
+import type { ActivityLog, BodyMeasurement, LabFlag, LabReport, LabResult, MealLog, RecordSource, WaterLog } from './clientTracking.types'
 
 const sourceLabels: Record<RecordSource, string> = {
   manual: 'Manuel kayıt', wearable: 'Cihaz aktarımı', ai_assisted: 'AI destekli kayıt',
-}
-const mealLabels: Record<MealType, string> = {
-  breakfast: 'Kahvaltı', lunch: 'Öğle öğünü', dinner: 'Akşam öğünü', snack: 'Ara öğün', other: 'Diğer öğün',
 }
 const dateFormatter = new Intl.DateTimeFormat('tr-TR', {
   day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short',

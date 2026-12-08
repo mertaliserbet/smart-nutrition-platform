@@ -35,14 +35,24 @@ public sealed class LabReportAccess(AppDbContext database, RelationshipAccessSer
         if (active && row.Status != RelationshipStatus.Active) throw new ResourceOperationException(409);
         return row;
     }
-    internal IQueryable<ConsentRecord> ValidConsents(Guid relationshipId, Guid userId, bool manualCreation = false)
+    private IQueryable<ConsentRecord> CurrentConsents(bool manualCreation)
     {
         var version = policy.Version; var hash = policy.Hash; var legacyHash = policy.LegacyHash;
         var allowLegacy = policy.IsSynthetic && !manualCreation;
         var available = policy.Available;
-        return database.ConsentRecords.Where(x => available && x.RelationshipId == relationshipId && x.UserId == userId &&
+        return database.ConsentRecords.Where(x => available &&
             x.ConsentType == "lab_report_sharing" && x.Scope == "relationship" && x.Granted && x.WithdrawnAt == null &&
             (x.PolicyVersion == version && x.PolicyTextHash == hash || allowLegacy && x.PolicyVersion == LabConsentPolicy.LegacySyntheticVersion && x.PolicyTextHash == legacyHash));
+    }
+    internal IQueryable<ConsentRecord> ValidConsents(Guid relationshipId, Guid userId, bool manualCreation = false) =>
+        CurrentConsents(manualCreation).Where(x => x.RelationshipId == relationshipId && x.UserId == userId);
+    // Same rule as RequireGrant, for every relationship in one query.
+    internal IQueryable<Guid> GrantedRelationshipIds()
+    {
+        var consents = CurrentConsents(false);
+        return database.DataSharingPermissions.Where(x => x.Category == "lab_reports" && x.IsGranted && x.ConsentRecordId != null &&
+            consents.Any(c => c.Id == x.ConsentRecordId && c.RelationshipId == x.RelationshipId && database.DietitianClientRelationships.Any(r =>
+                r.Id == x.RelationshipId && database.ClientProfiles.Any(p => p.Id == r.ClientId && p.UserId == c.UserId)))).Select(x => x.RelationshipId);
     }
     internal async Task ValidateConsent(Guid id, Guid relationship, Guid user, CancellationToken token, bool current = true)
     {

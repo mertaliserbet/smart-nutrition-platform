@@ -11,7 +11,7 @@ using SmartNutrition.Api.Models;
 
 namespace SmartNutrition.Api.Features.Relationships;
 
-public sealed record ClientListItem(Guid Id, string DisplayName);
+public sealed record ClientListItem(Guid Id, string DisplayName, DateTimeOffset? LastMealLoggedAt, Guid? ActiveNutritionPlanId);
 public sealed record ClientDashboardResponse(Guid ClientId, string DisplayName);
 
 [ApiController, Route("api/v1/dietitian/clients")]
@@ -26,9 +26,12 @@ public sealed class DietitianClientsController(AppDbContext database, Relationsh
         if (actor.DietitianId is null || !actor.IsDietitianVerified) throw new ResourceOperationException(403);
         return actor;
     }
-    private IQueryable<ClientProfile> Clients(Guid dietitianId) => database.ClientProfiles.AsNoTracking().Where(client =>
-        client.User.IsEmailVerified && client.User.Role == UserRole.Client && database.DietitianClientRelationships.Any(relationship =>
-            relationship.ClientId == client.Id && relationship.DietitianId == dietitianId && relationship.Status == RelationshipStatus.Active));
+    private IQueryable<ClientProfile> Clients(Guid dietitianId) => ActiveClients(database, dietitianId);
+    internal static IQueryable<ClientProfile> ActiveClients(AppDbContext database, Guid dietitianId, string? sharedCategory = null) =>
+        database.ClientProfiles.AsNoTracking().Where(client => client.User.IsEmailVerified && client.User.Role == UserRole.Client &&
+            database.DietitianClientRelationships.Any(relationship => relationship.ClientId == client.Id && relationship.DietitianId == dietitianId &&
+                relationship.Status == RelationshipStatus.Active && (sharedCategory == null || database.DataSharingPermissions.Any(permission =>
+                    permission.RelationshipId == relationship.Id && permission.Category == sharedCategory && permission.IsGranted))));
 
     [HttpGet, ProducesResponseType<PagedResponse<ClientListItem>>(200)]
     public async Task<IActionResult> List([FromQuery, BindRequired] int page, [FromQuery, BindRequired] int pageSize,
@@ -44,7 +47,13 @@ public sealed class DietitianClientsController(AppDbContext database, Relationsh
         }
         var total = await clients.CountAsync(token);
         var ordered = sortOrder == "desc" ? clients.OrderByDescending(x => x.DisplayName).ThenBy(x => x.Id) : clients.OrderBy(x => x.DisplayName).ThenBy(x => x.Id);
-        return Ok(new PagedResponse<ClientListItem>(await ordered.Skip((page - 1) * pageSize).Take(pageSize).Select(x => new ClientListItem(x.Id, x.DisplayName)).ToListAsync(token), total));
+        var dietitianId = actor.DietitianId!.Value;
+        var meals = ActiveClients(database, dietitianId, "meal_logs"); var plans = ActiveClients(database, dietitianId, "nutrition_plans");
+        // Each field stays null unless its own sharing category is granted.
+        return Ok(new PagedResponse<ClientListItem>(await ordered.Skip((page - 1) * pageSize).Take(pageSize).Select(x => new ClientListItem(x.Id, x.DisplayName,
+            meals.Any(c => c.Id == x.Id) ? database.MealLogs.Where(m => m.ClientId == x.Id).Max(m => (DateTimeOffset?)m.ConsumedAt) : null,
+            plans.Any(c => c.Id == x.Id) ? database.NutritionPlans.Where(p => p.ClientId == x.Id && p.Status == NutritionPlans.NutritionPlanStatus.Active).Select(p => (Guid?)p.Id).FirstOrDefault() : null))
+            .ToListAsync(token), total));
     }
     [HttpGet("{clientId:guid}/dashboard"), ProducesResponseType<ClientDashboardResponse>(200)]
     public async Task<IActionResult> Dashboard(Guid clientId, CancellationToken token)

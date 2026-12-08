@@ -3,7 +3,9 @@ import { WebSessionError } from '../auth/webSessionApi'
 export type RelationshipStatus = 'pending' | 'active' | 'rejected' | 'ended'
 export type RelationshipResponse = { id: string; clientId: string; dietitianId: string; status: RelationshipStatus; requestedAt: string; respondedAt: string | null; endedAt: string | null; clientDisplayName: string }
 export type InvitationCodeResponse = { invitationCode: string; expiresAt: string }
-export type ClientListItem = { id: string; displayName: string }
+export type ClientListItem = { id: string; displayName: string; lastMealLoggedAt: string | null; activeNutritionPlanId: string | null }
+export type FollowUpGroup = { count: number; clients: { id: string; displayName: string }[] }
+export type DietitianOverview = Record<'noMealToday' | 'overdueTasks' | 'recentLabReports' | 'noActivePlan', FollowUpGroup>
 export type ClientDashboardResponse = { clientId: string; displayName: string }
 export type PagedResponse<T> = { items: T[]; totalCount: number }
 export const isUuid = (value: unknown): value is string => typeof value === 'string' && /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(value) && !/^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(value)
@@ -69,12 +71,26 @@ export async function createInvitation(token: string, signal: AbortSignal): Prom
 export async function getClients(page: number, query: string, sort: string, signal: AbortSignal) {
   const params = new URLSearchParams({ page: String(page), pageSize: '10', query, sortOrder: sort })
   const result = paged(await send(`dietitian/clients?${params}`, signal), value => {
-    const row = object(value, 'displayName,id')
-    if (!isUuid(row.id) || typeof row.displayName !== 'string' || !row.displayName.trim()) throw invalid()
+    const row = object(value, 'activeNutritionPlanId,displayName,id,lastMealLoggedAt')
+    if (!isUuid(row.id) || typeof row.displayName !== 'string' || !row.displayName.trim() ||
+      !(row.lastMealLoggedAt === null || timestamp(row.lastMealLoggedAt)) || !(row.activeNutritionPlanId === null || isUuid(row.activeNutritionPlanId))) throw invalid()
     return row as ClientListItem
   })
   if (new Set(result.items.map(row => row.id)).size !== result.items.length) throw invalid()
   return result
+}
+export async function getOverview(signal: AbortSignal): Promise<DietitianOverview> {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+  const data = object(await send(`dietitian/overview?${new URLSearchParams({ timeZone })}`, signal), 'noActivePlan,noMealToday,overdueTasks,recentLabReports')
+  for (const group of Object.values(data)) {
+    const row = object(group, 'clients,count')
+    if (!Number.isSafeInteger(row.count) || !Array.isArray(row.clients) || row.clients.length > 5 || (row.count as number) < row.clients.length) throw invalid()
+    for (const client of row.clients) {
+      const item = object(client, 'displayName,id')
+      if (!isUuid(item.id) || typeof item.displayName !== 'string' || !item.displayName.trim()) throw invalid()
+    }
+  }
+  return data as DietitianOverview
 }
 export async function getClientDashboard(clientId: string, signal: AbortSignal) {
   if (!isUuid(clientId)) throw new WebSessionError(404, 'Danışan bulunamadı.')

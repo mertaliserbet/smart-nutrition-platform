@@ -195,7 +195,7 @@ public sealed class InfrastructureTests
             "/api/v1/lab-reports/{id}/versions", "/api/v1/lab-reports/{id}/versions/{versionId}",
             "/api/v1/lab-reports/{id}/verifications", "/api/v1/lab-reports/{id}/insights",
             "/api/v1/dietitian/clients/{clientId}/lab-reports", "/api/v1/dietitian/clients/{clientId}/lab-reports/result-history",
-            "/api/v1/meal-logs", "/api/v1/meal-logs/{mealLogId}", "/api/v1/meal-logs/{mealLogId}/comments", "/api/v1/dietitian/clients/{clientId}/meal-logs",
+            "/api/v1/meal-logs", "/api/v1/meal-logs/{mealLogId}", "/api/v1/meal-logs/{mealLogId}/comments", "/api/v1/dietitian/clients/{clientId}/meal-logs", "/api/v1/dietitian/meal-review-queue", "/api/v1/dietitian/overview",
             "/api/v1/personal-nutrition-targets", "/api/v1/body-measurements", "/api/v1/body-measurements/{bodyMeasurementId}", "/api/v1/dietitian/clients/{clientId}/body-measurements",
             "/api/v1/water-logs", "/api/v1/water-logs/{waterLogId}", "/api/v1/water-logs/daily-total",
             "/api/v1/dietitian/clients/{clientId}/water-logs", "/api/v1/dietitian/clients/{clientId}/water-logs/daily-total", "/api/v1/dietitian/clients/{clientId}/water-logs/daily-history",

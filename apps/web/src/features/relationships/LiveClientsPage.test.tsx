@@ -19,13 +19,22 @@ function setup(start = '/calisma-alani/danisanlar') {
     const url = new URL(String(input), 'https://localhost')
     if (url.pathname.includes('relationships')) return Response.json({ items: [], totalCount: 0 })
     const page = Number(url.searchParams.get('page'))
-    return Response.json({ items: total === 0 || (page - 1) * 10 >= total ? [] : [{ id, displayName: 'Sentetik Ada' }], totalCount: total })
+    return Response.json({ items: total === 0 || (page - 1) * 10 >= total ? [] : [{ id, displayName: 'Sentetik Ada', lastMealLoggedAt: null, activeNutritionPlanId: null }], totalCount: total })
   })
   const tree = (token: string) => <MemoryRouter initialEntries={[start]}><WorkspaceContext.Provider value={{ ...session, token }}><ClientListProvider key={token}><Link to="/calisma-alani">Genel Bakış</Link><Routes>
     <Route path="/calisma-alani" element={<LiveDashboardPage />} /><Route path="/calisma-alani/danisanlar" element={<LiveClientsPage />} /><Route path="/calisma-alani/danisanlar/:id" element={<Detail />} />
   </Routes></ClientListProvider></WorkspaceContext.Provider></MemoryRouter>
   return { ...render(tree('synthetic')), tree, request, user: userEvent.setup(), count: (value: number) => { total = value } }
 }
+describe('client list follow-up columns', () => {
+  it('shows the last shared meal time and marks an active program', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ items: [{ id, displayName: 'Sentetik Ada', lastMealLoggedAt: '2026-12-08T09:30:00Z', activeNutritionPlanId: id }], totalCount: 1 }))
+    render(<MemoryRouter><WorkspaceContext.Provider value={session}><ClientListProvider><LiveClientsPage /></ClientListProvider></WorkspaceContext.Provider></MemoryRouter>)
+    await screen.findByText('Sentetik Ada')
+    expect(screen.getByRole('cell', { name: /8 Ara/ })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Sentetik Ada programlarını aç' })).toHaveTextContent('Aktif programı aç')
+  })
+})
 describe('client list return position', () => {
   it('opens a numbered page with the current search and reports the returned range', async () => {
     const { user, request } = setup(); await screen.findByText('Sentetik Ada')

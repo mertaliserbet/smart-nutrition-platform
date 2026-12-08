@@ -7,6 +7,7 @@ import App from '../../App'
 const clients = Array.from({ length: 11 }, (_, index) => ({
   id: `10000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
   displayName: `Sentetik Danışan ${String(index + 1).padStart(2, '0')}`,
+  lastMealLoggedAt: null, activeNutritionPlanId: null,
 }))
 const first = clients[0]!, second = clients[1]!, last = clients[10]!
 
@@ -28,6 +29,7 @@ function api() {
       if (!client) return new Response(null, { status: 404 })
       return Response.json(detail[2] === 'dashboard' ? { clientId: client.id, displayName: client.displayName } : { items: [], totalCount: 0 })
     }
+    if (path === '/api/v1/dietitian/meal-review-queue') return Response.json({ items: [], totalCount: 0 })
     if (path === '/api/v1/nutrition-plans') return Response.json({ items: [], totalCount: 0 })
     throw new Error(`Unexpected test request: ${path}`)
   })
@@ -46,6 +48,20 @@ async function selected(clientId: string) {
 }
 
 describe('client selection across workspace features', () => {
+  it('opens the client of a meal waiting for review from the queue', async () => {
+    const request = api(), original = request.getMockImplementation()!
+    const meal = '40000000-0000-4000-8000-000000000001'
+    request.mockImplementation((input, options) => String(input).startsWith('/api/v1/dietitian/meal-review-queue?') ? Promise.resolve(Response.json({ totalCount: 1, items: [{
+      clientId: second.id, clientDisplayName: second.displayName, meal: { id: meal, clientId: second.id, mealType: 'lunch', consumedAt: '2026-12-08T09:30:00Z', createdAt: '2026-12-08T09:31:00Z',
+        note: null, source: 'manual', foodAnalysisId: null, items: [{ id: '50000000-0000-4000-8000-000000000001', mealLogId: meal, foodItemId: null, recipeId: null,
+          displayName: 'Sentetik mercimek çorbası', quantityGrams: 250, caloriesKcal: null, proteinGrams: null, carbsGrams: null, fatGrams: null, isEstimated: false }] } }] })) : original(input, options))
+    const { user } = page()
+    await selected(first.id)
+    const queue = screen.getByRole('region', { name: 'Yorum bekleyen öğünler' })
+    await user.click(await within(queue).findByRole('button', { name: /Sentetik mercimek çorbası/ }))
+    await selected(second.id)
+  })
+
   it('keeps the chosen client across meals, plans, reports and back/forward navigation', async () => {
     api()
     const { user } = page()

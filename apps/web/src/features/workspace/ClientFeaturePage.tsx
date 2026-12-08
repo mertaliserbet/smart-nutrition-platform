@@ -5,6 +5,7 @@ import { Icon } from '../../core/components/Icon'
 import { Pager } from '../../core/components/Pager'
 import { EmptyState } from '../../core/components/EmptyState'
 import { MealLogPanel } from '../clients/MealLogPanel'
+import { MealReviewQueue } from '../clients/MealReviewQueue'
 import { ReportsOverview } from './ReportsOverview'
 import { NutritionPlanPanel } from '../nutritionPlans/NutritionPlanPanel'
 import { PlanConfirmation } from '../nutritionPlans/PlanConfirmation'
@@ -55,6 +56,7 @@ export function ClientFeaturePage({ feature }: { feature: keyof typeof content }
   const copy = content[feature]
   return <div className={`reference-feature reference-${feature}`}>
     <div className="dashboard-heading"><div className="page-heading"><h1 tabIndex={-1}>{copy.title}</h1><p>{copy.description}</p></div></div>
+    {feature === 'meals' && <MealReviewQueue onOpen={id => changeClient(() => setSelected(id))} />}
     <div className="feature-client-toolbar">
       <details className="feature-search-disclosure"><summary aria-label="Danışan arama seçenekleri"><Icon name="search" /></summary><form onSubmit={event => { event.preventDefault(); changeClient(() => { setPage(1); setQuery(input.trim()); setSelected('') }) }} aria-label="Bölümde danışan ara">
         <label className="search-field"><Icon name="search" /><span className="sr-only">Danışan ara</span><input type="search" value={input} placeholder="Danışan adıyla ara" onChange={event => setInput(event.target.value)} /></label>

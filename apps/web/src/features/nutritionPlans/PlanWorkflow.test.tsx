@@ -240,7 +240,7 @@ describe('copying only authorized own program structure', () => {
     let deny = options.denied ?? false
     const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async (path, init) => {
       const url = String(path)
-      if (url.includes('/dietitian/clients?')) return Response.json({ items: [{ id: sourceClient, displayName: 'Kaynak Sentetik Deniz' }], totalCount: 11 })
+      if (url.includes('/dietitian/clients?')) return Response.json({ items: [{ id: sourceClient, displayName: 'Kaynak Sentetik Deniz', lastMealLoggedAt: null, activeNutritionPlanId: null }], totalCount: 11 })
       if (url === `/api/v1/nutrition-plans/${planId}`) return deny ? new Response(null, { status: 403 }) : Response.json(options.foreign || options.personal ? { ...source, dietitianId: options.personal ? null : group } : source)
       if (init?.method === 'POST') return Response.json(plan(), { status: 201 })
       if (url.includes(`clientId=${sourceClient}`)) return list([source, plan({ ...source, id: '88888888-8888-4888-8888-888888888888', dietitianId: null, title: 'Kişisel', items: source.items.map(row => ({ ...row, nutritionPlanId: '88888888-8888-4888-8888-888888888888' })) })])

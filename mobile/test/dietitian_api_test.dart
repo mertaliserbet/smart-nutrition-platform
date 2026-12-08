@@ -796,6 +796,33 @@ void main() {
     );
   });
   test(
+    'client list accepts follow-up fields and rejects a missing one',
+    () async {
+      resource = (r) => reply(r, 200, {
+        'items': [
+          {
+            'id': clientId,
+            'displayName': 'Synthetic client',
+            'lastMealLoggedAt': '2026-12-08T09:30:00+00:00',
+            'activeNutritionPlanId': null,
+          },
+        ],
+        'totalCount': 1,
+      });
+      expect(
+        (await api.clients(1)).items.single.displayName,
+        'Synthetic client',
+      );
+      resource = (r) => reply(r, 200, {
+        'items': [
+          {'id': clientId, 'displayName': 'Synthetic client'},
+        ],
+        'totalCount': 1,
+      });
+      await expectLater(api.clients(1), throwsA(isA<DietitianApiException>()));
+    },
+  );
+  test(
     'malformed directory, wrong relation status and fake successful acceptance are rejected',
     () async {
       resource = (r) => reply(r, 200, {
