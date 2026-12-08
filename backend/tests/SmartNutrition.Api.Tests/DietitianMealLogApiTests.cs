@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SmartNutrition.Api.Features.Auth;
+using SmartNutrition.Api.Features.ClientTasks;
 using SmartNutrition.Api.Features.Dietitians;
 using SmartNutrition.Api.Features.Relationships;
 using SmartNutrition.Api.Models;
@@ -67,6 +68,63 @@ public sealed class DietitianMealLogApiTests
         Assert.Equal(ordered.OrderDescending(), ordered);
         Assert.All(all.GetProperty("items").EnumerateArray(), row => Assert.Equal(pair.Client.Id, row.GetProperty("clientId").GetGuid()));
     }
+
+    [PostgresFact]
+    public async Task ReviewQueueListsOnlyRecentSharedMealsTheDietitianHasNotAnswered()
+    {
+        await using var factory = await RegistrationApiFactory.CreateAsync(mealLogSharing: true); var pair = await Seed(factory);
+        using var owner = Bearer(factory, pair.Owner, "client"); using var expert = Bearer(factory, pair.Expert);
+        var answered = await Meal(owner, Recent(-2)); var waiting = await Meal(owner, Recent(-1)); await Meal(owner, Recent(-20 * 24));
+        var stranger = await Seed(factory); using var other = Bearer(factory, stranger.Owner, "client"); await Meal(other, Recent(-1));
+        using var comment = await expert.PostAsJsonAsync($"/api/v1/meal-logs/{answered.GetProperty("id").GetGuid()}/comments", new { text = "Synthetic G2 answer" });
+        Assert.Equal(HttpStatusCode.Created, comment.StatusCode);
+        var page = await expert.GetFromJsonAsync<JsonElement>("/api/v1/dietitian/meal-review-queue?page=1&pageSize=10");
+        Assert.Equal(1, page.GetProperty("totalCount").GetInt32()); var row = page.GetProperty("items")[0];
+        Assert.Equal(new[] { "clientDisplayName", "clientId", "meal" }, row.EnumerateObject().Select(x => x.Name).Order());
+        Assert.Equal("Synthetic G2 client", row.GetProperty("clientDisplayName").GetString());
+        Assert.Equal(waiting.GetRawText(), row.GetProperty("meal").GetRawText());
+        foreach (var query in new[] { "page=1", "page=1&pageSize=101", "page=1&pageSize=10&extra=1" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await expert.GetAsync($"/api/v1/dietitian/meal-review-queue?{query}")).StatusCode);
+        using var revoked = await owner.PatchAsJsonAsync($"/api/v1/data-sharing-permissions/{pair.Permission.Id}", new { isGranted = false });
+        Assert.Equal(HttpStatusCode.OK, revoked.StatusCode);
+        Assert.Equal(0, (await expert.GetFromJsonAsync<JsonElement>("/api/v1/dietitian/meal-review-queue?page=1&pageSize=10")).GetProperty("totalCount").GetInt32());
+    }
+
+    [PostgresFact]
+    public async Task OverviewAndClientListFollowEachSharingCategory()
+    {
+        await using var factory = await RegistrationApiFactory.CreateAsync(mealLogSharing: true); var pair = await Seed(factory);
+        using var owner = Bearer(factory, pair.Owner, "client"); using var expert = Bearer(factory, pair.Expert);
+        const string overview = "/api/v1/dietitian/overview?timeZone=Europe%2FIstanbul";
+        int Count(JsonElement body, string group) => body.GetProperty(group).GetProperty("count").GetInt32();
+        var before = await expert.GetFromJsonAsync<JsonElement>(overview);
+        Assert.Equal(new[] { "noActivePlan", "noMealToday", "overdueTasks", "recentLabReports" }, before.EnumerateObject().Select(x => x.Name).Order());
+        Assert.Equal(1, Count(before, "noMealToday")); Assert.Equal(1, Count(before, "noActivePlan"));
+        Assert.Equal(0, Count(before, "overdueTasks")); Assert.Equal(0, Count(before, "recentLabReports"));
+        Assert.Equal(pair.Client.Id, before.GetProperty("noMealToday").GetProperty("clients")[0].GetProperty("id").GetGuid());
+        var meal = await Meal(owner, Recent(0));
+        await using (var db = factory.Database())
+        {
+            var created = DateTimeOffset.UtcNow.AddDays(-3);
+            db.DataSharingPermissions.Add(new DataSharingPermission(pair.Relationship.Id, true, DateTimeOffset.UtcNow, "client_tasks"));
+            db.ClientTasks.Add(new ClientTask(pair.Client.Id, pair.Relationship.DietitianId, pair.Relationship.Id, "Synthetic overdue task", created.AddDays(1), created));
+            await db.SaveChangesAsync();
+        }
+        var after = await expert.GetFromJsonAsync<JsonElement>(overview);
+        Assert.Equal(0, Count(after, "noMealToday")); Assert.Equal(1, Count(after, "overdueTasks"));
+        var list = await expert.GetFromJsonAsync<JsonElement>("/api/v1/dietitian/clients?page=1&pageSize=10"); var item = list.GetProperty("items")[0];
+        Assert.Equal(meal.GetProperty("consumedAt").GetDateTimeOffset(), item.GetProperty("lastMealLoggedAt").GetDateTimeOffset());
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("activeNutritionPlanId").ValueKind);
+        using var revoked = await owner.PatchAsJsonAsync($"/api/v1/data-sharing-permissions/{pair.Permission.Id}", new { isGranted = false });
+        Assert.Equal(HttpStatusCode.OK, revoked.StatusCode);
+        list = await expert.GetFromJsonAsync<JsonElement>("/api/v1/dietitian/clients?page=1&pageSize=10");
+        Assert.Equal(JsonValueKind.Null, list.GetProperty("items")[0].GetProperty("lastMealLoggedAt").ValueKind);
+        Assert.Equal(0, Count(await expert.GetFromJsonAsync<JsonElement>(overview), "noMealToday"));
+        foreach (var query in new[] { "", "?timeZone=Mars%2FBase", "?timeZone=UTC&extra=1" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await expert.GetAsync("/api/v1/dietitian/overview" + query)).StatusCode);
+    }
+
+    private static string Recent(int hours) => DateTimeOffset.UtcNow.AddMinutes(-1).AddHours(hours).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'");
 
     [PostgresFact]
     public async Task AuthorizedEmptyClientReturnsRealEmptyPage()

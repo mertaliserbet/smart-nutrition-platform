@@ -10,14 +10,22 @@ internal static class WaterLogCalendar
         if (from >= to || from.TimeOfDay != TimeSpan.Zero || to.TimeOfDay != TimeSpan.Zero ||
             from.Date == DateTime.MaxValue.Date || to.Date != from.Date.AddDays(1)) throw new ResourceOperationException(400);
     }
-    internal static (DateTimeOffset From, DateTimeOffset To)[] Days(DateTimeOffset from, DateTimeOffset to, string? timeZone)
+    private static TimeZoneInfo Zone(string? timeZone)
     {
         if (string.IsNullOrEmpty(timeZone) || timeZone.Length > 128 ||
             timeZone != "UTC" && !TimeZoneInfo.TryConvertIanaIdToWindowsId(timeZone, out _)) throw new ResourceOperationException(400);
-        TimeZoneInfo zone;
-        try { zone = TimeZoneInfo.FindSystemTimeZoneById(timeZone); }
+        try { return TimeZoneInfo.FindSystemTimeZoneById(timeZone); }
         catch (TimeZoneNotFoundException) { throw new ResourceOperationException(400); }
         catch (InvalidTimeZoneException) { throw new ResourceOperationException(400); }
+    }
+    internal static (DateTimeOffset From, DateTimeOffset To) Today(DateTimeOffset now, string? timeZone)
+    {
+        var zone = Zone(timeZone); var date = TimeZoneInfo.ConvertTime(now, zone).Date;
+        return Days(new(date, zone.GetUtcOffset(date)), new(date.AddDays(1), zone.GetUtcOffset(date.AddDays(1))), timeZone)[0];
+    }
+    internal static (DateTimeOffset From, DateTimeOffset To)[] Days(DateTimeOffset from, DateTimeOffset to, string? timeZone)
+    {
+        var zone = Zone(timeZone);
         var count = (to.Date - from.Date).Days;
         if (from.TimeOfDay != TimeSpan.Zero || to.TimeOfDay != TimeSpan.Zero || count is < 1 or > MaximumDays)
             throw new ResourceOperationException(400);

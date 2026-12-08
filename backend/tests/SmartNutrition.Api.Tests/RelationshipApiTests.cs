@@ -119,7 +119,8 @@ public sealed class RelationshipApiTests
         using var accepted = await dietitian.PostAsync($"{Root}/{id}/accept", null); Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
         using var list = await dietitian.GetAsync("/api/v1/dietitian/clients?page=1&pageSize=10&query=synthetic&sortOrder=desc");
         var body = await list.Content.ReadFromJsonAsync<JsonElement>(); var item = body.GetProperty("items")[0];
-        Assert.Equal(new[] { "displayName", "id" }, item.EnumerateObject().Select(x => x.Name).Order());
+        Assert.Equal(new[] { "activeNutritionPlanId", "displayName", "id", "lastMealLoggedAt" }, item.EnumerateObject().Select(x => x.Name).Order());
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("lastMealLoggedAt").ValueKind); Assert.Equal(JsonValueKind.Null, item.GetProperty("activeNutritionPlanId").ValueKind);
         using var detail = await dietitian.GetAsync($"/api/v1/dietitian/clients/{client.ProfileId}/dashboard");
         var dashboard = await detail.Content.ReadFromJsonAsync<JsonElement>(); Assert.Equal(new[] { "clientId", "displayName" }, dashboard.EnumerateObject().Select(x => x.Name).Order());
         using var unseen = await other.GetAsync($"/api/v1/dietitian/clients/{client.ProfileId}/dashboard"); Assert.Equal(HttpStatusCode.NotFound, unseen.StatusCode);

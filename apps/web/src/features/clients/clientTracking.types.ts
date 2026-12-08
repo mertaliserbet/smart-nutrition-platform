@@ -87,3 +87,7 @@ export type LabReport = {
   createdAt: string
   results: LabResult[]
 }
+
+export const mealLabels: Record<MealType, string> = {
+  breakfast: 'Kahvaltı', lunch: 'Öğle öğünü', dinner: 'Akşam öğünü', snack: 'Ara öğün', other: 'Diğer öğün',
+}

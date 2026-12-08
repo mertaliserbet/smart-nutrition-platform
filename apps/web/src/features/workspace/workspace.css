@@ -25,6 +25,13 @@
 .live-list-toolbar .search-field { flex: 1; }
 .live-list-toolbar .search-field input { width: 100%; }
 .live-client-list { list-style: none; padding: 0; margin: 0; }
+.follow-up-overview { padding: 24px; display: grid; gap: 16px; }
+.follow-up-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.follow-up-grid article { display: grid; align-content: start; gap: 8px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; }
+.follow-up-grid h3 { font-size: 14px; }
+.follow-up-grid .metric-value { font-size: 28px; }
+.follow-up-grid ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.follow-up-grid :is(p, small) { font-size: 12px; color: var(--text-secondary); }
 .live-client-list li + li { border-top: 1px solid var(--border); }
 .live-client-row { display: flex; align-items: center; gap: 16px; padding: 16px 20px; transition: background .15s; }
 .live-client-row:hover { background: var(--surface-subtle); }

@@ -12,9 +12,9 @@ const instant = (value: unknown) => typeof value === 'string' && Number.isFinite
 const nullableId = (value: unknown) => value === null || isUuid(value)
 const quantity = (value: unknown) => value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0)
 
-function meal(value: unknown, clientId: string): MealLog {
+function meal(value: unknown, clientId?: string): MealLog {
   const row = object(value, 'clientId,consumedAt,createdAt,foodAnalysisId,id,items,mealType,note,source')
-  if (!isUuid(row.id) || row.clientId !== clientId || !instant(row.consumedAt) || !instant(row.createdAt) ||
+  if (!isUuid(row.id) || !isUuid(row.clientId) || (clientId !== undefined && row.clientId !== clientId) || !instant(row.consumedAt) || !instant(row.createdAt) ||
     !['breakfast', 'lunch', 'dinner', 'snack', 'other'].includes(row.mealType as string) ||
     !['manual', 'wearable', 'ai_assisted'].includes(row.source as string) || !nullableId(row.foodAnalysisId) ||
     !(row.note === null || typeof row.note === 'string') || !Array.isArray(row.items) || row.items.length < 1 || row.items.length > 100) throw invalid()
@@ -27,6 +27,30 @@ function meal(value: unknown, clientId: string): MealLog {
   })
   if (new Set(items.map(item => item.id)).size !== items.length) throw invalid()
   return { ...row, items } as MealLog
+}
+
+export type MealReviewItem = { clientId: string; clientDisplayName: string; meal: MealLog }
+// Shared meals from the last 14 days that still have no comment from this dietitian.
+export async function getMealReviewQueue(page: number, signal: AbortSignal): Promise<PagedResponse<MealReviewItem>> {
+  let response: Response
+  try {
+    response = await fetch(`/api/v1/dietitian/meal-review-queue?page=${page}&pageSize=10`, {
+      method: 'GET', signal, credentials: 'same-origin', cache: 'no-store', redirect: 'error', headers: { 'X-Profile-Context': 'dietitian' },
+    })
+  } catch { throw new WebSessionError(0, 'Öğünler için sunucuya ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.') }
+  if (response.status !== 200)
+    throw new WebSessionError(response.status, response.status === 401 ? 'Oturumunuz sona ermiş olabilir. Yeniden giriş yapın.' : 'Yorum bekleyen öğünler okunamadı. Yeniden deneyin.')
+  let value: unknown
+  try { value = await response.json() } catch { throw invalid() }
+  const body = object(value, 'items,totalCount')
+  if (!Array.isArray(body.items) || body.items.length > 10 || !Number.isSafeInteger(body.totalCount) || (body.totalCount as number) < body.items.length) throw invalid()
+  const items = body.items.map(value => {
+    const row = object(value, 'clientDisplayName,clientId,meal')
+    if (!isUuid(row.clientId) || typeof row.clientDisplayName !== 'string' || !row.clientDisplayName.trim()) throw invalid()
+    return { clientId: row.clientId, clientDisplayName: row.clientDisplayName, meal: meal(row.meal, row.clientId) }
+  })
+  if (new Set(items.map(row => row.meal.id)).size !== items.length) throw invalid()
+  return { items, totalCount: body.totalCount as number }
 }
 
 export async function getMealLogs(clientId: string, page: number, range: { from?: string; to?: string }, signal: AbortSignal): Promise<PagedResponse<MealLog>> {

@@ -9,6 +9,8 @@ import { Icon } from '../../core/components/Icon'
 import { EmptyState } from '../../core/components/EmptyState'
 import { useClientListState } from './clientListState'
 
+const lastMeal = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
 export function LiveClientsPage() {
   const [params] = useSearchParams()
   const requested = params.get('bolum') ?? ''
@@ -37,10 +39,11 @@ export function LiveClientsPage() {
       {state.data && <>
         {state.data.totalCount === 0 && (query ? <EmptyState icon="search" title="Aramanıza uygun danışan bulunamadı"><button className="button button-secondary" onClick={() => { setInput(''); setQuery('') }}>Filtreyi temizle</button></EmptyState>
           : <EmptyState icon="users" title="Henüz aktif danışanınız yok">Bağlantılar bölümünden bir davet kodu oluşturabilirsiniz.</EmptyState>)}
-        {state.data.items.length > 0 && <div className="client-table-scroll" tabIndex={0} role="region" aria-label="Aktif danışanlar tablosu"><table className="client-table"><thead><tr><th scope="col">Danışan</th><th scope="col">Son ölçüm</th><th scope="col">Program</th><th scope="col">Durum</th><th scope="col">İşlem</th></tr></thead><tbody>{state.data.items.map(client => <tr key={client.id}>
+        {state.data.items.length > 0 && <div className="client-table-scroll" tabIndex={0} role="region" aria-label="Aktif danışanlar tablosu"><table className="client-table"><thead><tr><th scope="col">Danışan</th><th scope="col">Son öğün</th><th scope="col">Son ölçüm</th><th scope="col">Program</th><th scope="col">Durum</th><th scope="col">İşlem</th></tr></thead><tbody>{state.data.items.map(client => <tr key={client.id}>
           <td data-label="Danışan"><div className="table-client"><span className="client-avatar" aria-hidden="true">{client.displayName.trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toLocaleUpperCase('tr-TR')}</span><strong>{client.displayName}</strong></div></td>
+          <td data-label="Son öğün">{client.lastMealLoggedAt ? lastMeal.format(new Date(client.lastMealLoggedAt)) : '—'}</td>
           <td data-label="Son ölçüm"><Link className="table-detail-link" aria-label={`${client.displayName} ölçümlerini aç`} to={`/calisma-alani/danisanlar/${client.id}?bolum=olcum-su`}>Ölçümleri aç</Link></td>
-          <td data-label="Program"><Link className="table-detail-link" aria-label={`${client.displayName} programlarını aç`} to={`/calisma-alani/danisanlar/${client.id}?bolum=program`}>Programları aç</Link></td>
+          <td data-label="Program"><Link className="table-detail-link" aria-label={`${client.displayName} programlarını aç`} to={`/calisma-alani/danisanlar/${client.id}?bolum=program`}>{client.activeNutritionPlanId ? 'Aktif programı aç' : 'Programları aç'}</Link></td>
           <td data-label="Durum"><span className="access-badge"><Icon name="check" />Aktif bağlantı</span></td>
           <td data-label="İşlem"><Link className="button button-secondary table-profile-link" aria-label={`${client.displayName} için danışan detayını aç`} to={`/calisma-alani/danisanlar/${client.id}${section ? `?bolum=${section}` : ''}`}>{section ? 'Kayıtları aç' : 'Profili aç'}<Icon name="arrow" /></Link></td>
         </tr>)}</tbody></table></div>}

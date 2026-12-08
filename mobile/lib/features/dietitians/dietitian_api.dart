@@ -94,10 +94,20 @@ class DietitianApi {
     );
     _success(response, 200, asDietitian: true);
     return _page<ClientListItem>(response.body, (value) {
-      final row = _object(value, const ['id', 'displayName']);
+      final row = _object(value, const [
+        'id',
+        'displayName',
+        'lastMealLoggedAt',
+        'activeNutritionPlanId',
+      ]);
+      final lastMeal = row['lastMealLoggedAt'];
       if (!_uuid(row['id']) ||
           row['displayName'] is! String ||
-          (row['displayName'] as String).trim().isEmpty) {
+          (row['displayName'] as String).trim().isEmpty ||
+          !(lastMeal == null ||
+              lastMeal is String && DateTime.tryParse(lastMeal) != null) ||
+          !(row['activeNutritionPlanId'] == null ||
+              _uuid(row['activeNutritionPlanId']))) {
         throw const DietitianApiException.invalidResponse();
       }
       return (
