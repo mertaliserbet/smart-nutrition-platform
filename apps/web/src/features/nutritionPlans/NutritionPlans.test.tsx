@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { WorkspaceContext } from '../workspace/workspaceSession'
 import { NutritionPlanPanel } from './NutritionPlanPanel'
 import type { NutritionPlanResponse } from './nutritionPlanApi'
+vi.mock('./foodCatalogApi', async importOriginal => ({ ...await importOriginal<typeof import('./foodCatalogApi')>(), loadFoodCatalog: () => Promise.resolve([]) }))
 
 const clientId = '17514097-4a19-4376-819e-045fe3180aae'
 const dietitianId = '5b74318b-678d-4bf2-9b82-6a0b3d381376'
@@ -13,9 +14,9 @@ const nextVersionId = '7aa0636c-cd80-4845-9f49-3100d8354496'
 const itemId = 'e5a0eb64-90f3-495d-a426-f4ff9fa53ca6'
 const row = (changes: Partial<NutritionPlanResponse> = {}): NutritionPlanResponse => ({
   id: planId, clientId, dietitianId, title: 'Sentetik program', startDate: '2026-10-29', endDate: null,
-  dailyCaloriesTargetKcal: null, dailyWaterTargetMl: null, status: 'draft', versionNumber: 1, versionId,
+  dailyCaloriesTargetKcal: null, dailyWaterTargetMl: null, carbsTargetPercent: null, proteinTargetPercent: null, fatTargetPercent: null, status: 'draft', versionNumber: 1, versionId,
   createdAt: '2026-10-29T10:00:00Z', items: [{ id: itemId, nutritionPlanId: planId, dayOfWeek: null,
-    mealType: 'breakfast', description: 'Sentetik öğün önerisi', recommendedQuantity: null, sortOrder: 0, recipeId: null, alternativeGroupId: null }], ...changes,
+    mealType: 'breakfast', description: 'Sentetik öğün önerisi', recommendedQuantity: null, sortOrder: 0, recipeId: null, alternativeGroupId: null, foodItemId: null, foodPortionId: null, servings: null }], ...changes,
 })
 const list = (items: NutritionPlanResponse[] = []) => Response.json({ items, totalCount: items.length })
 const metadata = { id: versionId, nutritionPlanId: planId, versionNumber: 1, createdAt: '2026-10-29T10:00:00Z' }
@@ -29,6 +30,7 @@ function setup() {
 async function fill() {
   fireEvent.change(screen.getByLabelText('Program başlığı'), { target: { value: '  Sentetik program  ' } })
   fireEvent.change(screen.getByLabelText('Başlangıç tarihi'), { target: { value: '2026-10-29' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Öğün önerisi ekle' }))
   fireEvent.change(screen.getByLabelText('Öğün 1 açıklaması'), { target: { value: ' Sentetik öğün önerisi ' } })
 }
 
@@ -54,7 +56,7 @@ describe('nutrition program workspace', () => {
     expect(await screen.findByText('Taslak kaydedildi. Danışana atamak için programı etkinleştirin.')).toBeVisible()
     expect(request.mock.calls[1]?.[1]).toMatchObject({ method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'X-CSRF-TOKEN': 'synthetic-csrf' } })
     expect(JSON.parse(request.mock.calls[1]?.[1]?.body as string)).toEqual({ clientId, title: 'Sentetik program', startDate: '2026-10-29', endDate: null,
-      dailyCaloriesTargetKcal: null, dailyWaterTargetMl: null, items: [{ dayOfWeek: null, mealType: 'breakfast', description: 'Sentetik öğün önerisi', recommendedQuantity: null, sortOrder: 0, recipeId: null, alternativeGroupId: null }] })
+      dailyCaloriesTargetKcal: null, dailyWaterTargetMl: null, carbsTargetPercent: null, proteinTargetPercent: null, fatTargetPercent: null, items: [{ dayOfWeek: null, mealType: 'breakfast', description: 'Sentetik öğün önerisi', recommendedQuantity: null, sortOrder: 0, recipeId: null, alternativeGroupId: null, foodItemId: null, foodPortionId: null, servings: null }] })
     expect(request.mock.calls.some(([path]) => String(path).endsWith('/activate'))).toBe(false)
   })
 
@@ -106,15 +108,15 @@ describe('nutrition program workspace', () => {
     expect(request.mock.calls[1]?.[0]).toBe(`/api/v1/nutrition-plans/${planId}`)
     expect(request.mock.calls[1]?.[1]?.method).toBe('PATCH')
     const body = JSON.parse(request.mock.calls[1]?.[1]?.body as string)
-    expect(Object.keys(body).sort()).toEqual(['dailyCaloriesTargetKcal', 'dailyWaterTargetMl', 'endDate', 'items', 'startDate', 'title'])
+    expect(Object.keys(body).sort()).toEqual(['carbsTargetPercent', 'dailyCaloriesTargetKcal', 'dailyWaterTargetMl', 'endDate', 'fatTargetPercent', 'items', 'proteinTargetPercent', 'startDate', 'title'])
     expect(body.items[0]).not.toHaveProperty('id'); expect(body.items[0]).not.toHaveProperty('nutritionPlanId')
   })
 
   it('reads snapshots only under their parent program and offers no historical edit', async () => {
-    const current = row(); const { title, startDate, endDate, dailyCaloriesTargetKcal, dailyWaterTargetMl, items } = current
+    const current = row(); const { title, startDate, endDate, dailyCaloriesTargetKcal, dailyWaterTargetMl, carbsTargetPercent, proteinTargetPercent, fatTargetPercent, items } = current
     const request = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(list([current]))
       .mockResolvedValueOnce(Response.json({ items: [metadata], totalCount: 1 }))
-      .mockResolvedValueOnce(Response.json({ ...metadata, snapshot: { title: 'Eski sentetik başlık', startDate, endDate, dailyCaloriesTargetKcal, dailyWaterTargetMl, items } }))
+      .mockResolvedValueOnce(Response.json({ ...metadata, snapshot: { title: 'Eski sentetik başlık', startDate, endDate, dailyCaloriesTargetKcal, dailyWaterTargetMl, carbsTargetPercent, proteinTargetPercent, fatTargetPercent, items } }))
     const { user } = setup()
     await user.click(await screen.findByRole('button', { name: 'Sürüm geçmişini aç' }))
     await user.click(await screen.findByRole('button', { name: 'Sürüm 1' }))

@@ -1,14 +1,16 @@
 import type { MealType, NutritionPlanResponse, PlanContentRequest } from './nutritionPlanApi'
 
 export const planDays = ['Her gün', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar']
-export type ItemForm = { key: string; day: string; meal: MealType; description: string; quantity: string; group: string }
-export type PlanDraft = { title: string; start: string; end: string; calories: string; water: string; items: ItemForm[] }
-export const blankItem = (day = ''): ItemForm => ({ key: crypto.randomUUID(), day, meal: 'breakfast', description: '', quantity: '', group: '' })
+export type ItemForm = { key: string; day: string; meal: MealType; description: string; quantity: string; group: string; food: string; portion: string; servings: number }
+export type PlanDraft = { title: string; start: string; end: string; calories: string; water: string; carbs: string; protein: string; fat: string; items: ItemForm[] }
+export const blankItem = (day = ''): ItemForm => ({ key: crypto.randomUUID(), day, meal: 'breakfast', description: '', quantity: '', group: '', food: '', portion: '', servings: 0 })
 export function planDraft(initial?: NutritionPlanResponse): PlanDraft {
   return { title: initial?.title ?? '', start: initial?.startDate ?? '', end: initial?.endDate ?? '',
     calories: initial?.dailyCaloriesTargetKcal?.toString() ?? '', water: initial?.dailyWaterTargetMl?.toString() ?? '',
+    carbs: initial?.carbsTargetPercent?.toString() ?? '', protein: initial?.proteinTargetPercent?.toString() ?? '', fat: initial?.fatTargetPercent?.toString() ?? '',
     items: initial?.items.map(item => ({ key: item.id, day: item.dayOfWeek?.toString() ?? '', meal: item.mealType,
-      description: item.description, quantity: item.recommendedQuantity ?? '', group: item.alternativeGroupId ?? '' })) ?? [blankItem()] }
+      description: item.description, quantity: item.recommendedQuantity ?? '', group: item.alternativeGroupId ?? '',
+      food: item.foodItemId ?? '', portion: item.foodPortionId ?? '', servings: item.servings ?? 0 })) ?? [] }
 }
 export function copyItems(items: ItemForm[], day?: string): ItemForm[] {
   const groups = new Map<string, string>()
@@ -33,6 +35,9 @@ export function validateDraft(draft: PlanDraft): Record<string, string> {
   if (draft.end && (!validDate(draft.end) || draft.end < draft.start)) errors['plan-end'] = 'Bitiş tarihi başlangıçtan önce olamaz.'
   for (const [id, value] of [['plan-kcal', target(draft.calories)], ['plan-water', target(draft.water)]] as const)
     if (value !== null && (!Number.isFinite(value) || value <= 0)) errors[id] = 'Hedef boş veya pozitif bir sayı olmalı.'
+  const macros = [draft.carbs, draft.protein, draft.fat].map(value => value.trim())
+  if (macros.some(Boolean) && (!macros.every(value => /^\d{1,3}$/.test(value)) || macros.reduce((sum, value) => sum + Number(value), 0) !== 100))
+    errors['plan-carbs'] = 'Makro hedefleri boş bırakılmalı ya da toplamı 100 olan tam sayılar olmalı.'
   if (draft.items.length < 1 || draft.items.length > 100) errors['plan-add-item'] = 'Program 1–100 öğün önerisi içermeli.'
   for (const item of draft.items) {
     if (!item.description.trim() || Array.from(item.description.trim()).length > 2000) errors[`description-${item.key}`] = 'Açıklama 1–2000 karakter olmalı.'
@@ -48,6 +53,12 @@ export function validateDraft(draft: PlanDraft): Record<string, string> {
 export function draftContent(draft: PlanDraft): PlanContentRequest {
   return { title: draft.title.trim(), startDate: draft.start, endDate: draft.end || null,
     dailyCaloriesTargetKcal: target(draft.calories), dailyWaterTargetMl: target(draft.water),
+    ...macroTargets(draft),
     items: draft.items.map((item, index) => ({ dayOfWeek: item.day ? Number(item.day) : null, mealType: item.meal,
-      description: item.description.trim(), recommendedQuantity: item.quantity.trim() || null, sortOrder: index, recipeId: null, alternativeGroupId: item.group || null })) }
+      description: item.description.trim(), recommendedQuantity: item.quantity.trim() || null, sortOrder: index, recipeId: null, alternativeGroupId: item.group || null,
+      foodItemId: item.food || null, foodPortionId: item.food ? item.portion || null : null, servings: item.food ? item.servings : null })) }
+}
+function macroTargets(draft: PlanDraft) {
+  const empty = ![draft.carbs, draft.protein, draft.fat].some(value => value.trim())
+  return { carbsTargetPercent: empty ? null : Number(draft.carbs), proteinTargetPercent: empty ? null : Number(draft.protein), fatTargetPercent: empty ? null : Number(draft.fat) }
 }

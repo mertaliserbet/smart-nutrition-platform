@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SmartNutrition.Api.Data;
 using SmartNutrition.Api.Features.Dietitians;
+using SmartNutrition.Api.Features.FoodItems;
 using SmartNutrition.Api.Features.Relationships;
 using SmartNutrition.Api.Models;
 
@@ -42,11 +43,22 @@ public sealed class NutritionPlanService(AppDbContext database, RelationshipAcce
         return NutritionPlanResponse.From(plan, versionId);
     }
 
+    // Linked foods must exist in the catalog, and a chosen portion must belong to that food.
+    private async Task RequireFoodsAsync(NutritionPlanSnapshot content, CancellationToken token)
+    {
+        var ids = content.Items.Where(x => x.FoodItemId is not null).Select(x => x.FoodItemId!.Value).Distinct().ToList();
+        if (ids.Count == 0) return;
+        var portions = await database.Set<FoodItem>().AsNoTracking().Where(x => ids.Contains(x.Id))
+            .Select(x => new { x.Id, Portions = x.Portions.Select(p => p.SourcePortionId).ToList() }).ToDictionaryAsync(x => x.Id, x => x.Portions, token);
+        if (content.Items.Any(x => x.FoodItemId is { } id && (!portions.TryGetValue(id, out var own) || (x.FoodPortionId is not null && !own.Contains(x.FoodPortionId)))))
+            throw new ResourceOperationException(422);
+    }
+
     public async Task<NutritionPlanResponse> CreateAsync(ProfileIdentity actor, CreateNutritionPlanRequest request, CancellationToken token)
     {
         if (actor.Role == UserRole.Client && request.ClientIdSpecified) throw new ResourceOperationException(400);
         var id = Guid.NewGuid(); var content = NutritionPlanValidation.Create(id, request); var clientId = Target(actor, request.ClientId);
-        await RequireReadAsync(actor, clientId, token);
+        await RequireReadAsync(actor, clientId, token); await RequireFoodsAsync(content, token);
         await using var transaction = await database.Database.BeginTransactionAsync(token);
         await access.LockActorAsync(actor, token); await access.LockClientAsync(clientId, token); await RequireReadAsync(actor, clientId, token);
         var plan = new NutritionPlan(id, clientId, actor.Role == UserRole.Client ? null : actor.DietitianId, content, clock.GetUtcNow());
@@ -84,7 +96,7 @@ public sealed class NutritionPlanService(AppDbContext database, RelationshipAcce
         await using var transaction = await database.Database.BeginTransactionAsync(token);
         await access.LockActorAsync(actor, token); await access.LockClientAsync(reference.ClientId, token); await RequireReadAsync(actor, reference.ClientId, token);
         var plan = await database.NutritionPlans.FromSqlInterpolated($"SELECT * FROM nutrition_plans WHERE id = {id} FOR UPDATE").SingleAsync(token);
-        RequireEdit(actor, plan.DietitianId); plan.Revise(NutritionPlanValidation.Patch(plan, request));
+        RequireEdit(actor, plan.DietitianId); var content = NutritionPlanValidation.Patch(plan, request); await RequireFoodsAsync(content, token); plan.Revise(content);
         var version = new NutritionPlanVersion(plan, actor.UserId, clock.GetUtcNow()); database.NutritionPlanVersions.Add(version);
         await database.SaveChangesAsync(token); await transaction.CommitAsync(token); return NutritionPlanResponse.From(plan, version.Id);
     }

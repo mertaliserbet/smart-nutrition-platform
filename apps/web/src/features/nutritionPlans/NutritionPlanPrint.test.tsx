@@ -14,14 +14,14 @@ const id = (index: number) => '30000000-0000-4000-8000-' + String(index).padStar
 const versionId = (index: number) => '40000000-0000-4000-8000-' + String(index).padStart(12, '0')
 function plan(index = 1, status: NutritionPlanResponse['status'] = 'active'): NutritionPlanResponse {
   return { id: id(index), clientId, dietitianId, title: 'Sentetik program ' + index, status, versionId: versionId(index), versionNumber: 2,
-    startDate: '2026-11-01', endDate: null, dailyCaloriesTargetKcal: null, dailyWaterTargetMl: 2000, createdAt: '2026-11-01T09:00:00Z',
+    startDate: '2026-11-01', endDate: null, dailyCaloriesTargetKcal: null, dailyWaterTargetMl: 2000, carbsTargetPercent: null, proteinTargetPercent: null, fatTargetPercent: null, createdAt: '2026-11-01T09:00:00Z',
     items: [{ id: '50000000-0000-4000-8000-000000000001', nutritionPlanId: id(index), dayOfWeek: null, mealType: 'breakfast',
-      description: 'Sentetik ortak öneri ' + index, recommendedQuantity: '½ kase', sortOrder: 0, recipeId: null, alternativeGroupId: null }] }
+      description: 'Sentetik ortak öneri ' + index, recommendedQuantity: '½ kase', sortOrder: 0, recipeId: null, alternativeGroupId: null, foodItemId: null, foodPortionId: null, servings: null }] }
 }
 function version(row: NutritionPlanResponse) {
   return { id: row.versionId, nutritionPlanId: row.id, versionNumber: row.versionNumber, createdAt: row.createdAt,
     snapshot: { title: row.title, startDate: row.startDate, endDate: row.endDate, dailyCaloriesTargetKcal: row.dailyCaloriesTargetKcal,
-      dailyWaterTargetMl: row.dailyWaterTargetMl, items: row.items } }
+      dailyWaterTargetMl: row.dailyWaterTargetMl, carbsTargetPercent: null, proteinTargetPercent: null, fatTargetPercent: null, items: row.items } }
 }
 function mockApi(plans: NutritionPlanResponse[] = [plan()]) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {

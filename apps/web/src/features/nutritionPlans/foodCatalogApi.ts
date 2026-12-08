@@ -1,0 +1,65 @@
+import { isUuid } from '../relationships/relationshipApi'
+import { foodCategories, foodCategoryBySource } from './foodCategories'
+
+export type FoodPortion = { id: string; label: string; grams: number }
+export type CatalogFood = {
+  id: string; name: string; category: string; basisGrams: number; portions: FoodPortion[]
+  kcal: number | null; protein: number | null; carbs: number | null; fat: number | null
+}
+export type Nutrition = { kcal: number; protein: number; carbs: number; fat: number }
+
+const nullable = (value: unknown) => value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0)
+function food(value: unknown): CatalogFood | null {
+  if (typeof value !== 'object' || value === null) return null
+  const row = value as Record<string, unknown>
+  if (!isUuid(row.id) || typeof row.name !== 'string' || typeof row.sourceFoodId !== 'string' || typeof row.servingBasisGrams !== 'number' || row.servingBasisGrams <= 0 ||
+    ![row.caloriesKcal, row.proteinGrams, row.carbsGrams, row.fatGrams].every(nullable) || !Array.isArray(row.portions)) return null
+  const portions = row.portions.flatMap(item => {
+    const portion = item as Record<string, unknown>
+    return typeof portion?.sourcePortionId === 'string' && typeof portion.label === 'string' && typeof portion.gramWeight === 'number' && portion.gramWeight > 0
+      ? [{ id: portion.sourcePortionId, label: portion.label.replace(/\s*·.*$/, '').replace(/\s*\(USDA[^)]*\)|USDA\s*/g, '').trim(), grams: portion.gramWeight }] : []
+  })
+  const category = foodCategoryBySource.get(row.sourceFoodId)
+  return { id: row.id, name: row.name, category: category && foodCategories[category] ? category : '', basisGrams: row.servingBasisGrams, portions,
+    kcal: row.caloriesKcal as number | null, protein: row.proteinGrams as number | null, carbs: row.carbsGrams as number | null, fat: row.fatGrams as number | null }
+}
+
+async function page(number: number, signal?: AbortSignal) {
+  const response = await fetch(`/api/v1/food-items?page=${number}&pageSize=100`, { signal, credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+    headers: { 'X-Profile-Context': 'dietitian' } })
+  if (response.status !== 200) throw new Error('Besin kataloğu yüklenemedi.')
+  const body = await response.json() as { items?: unknown; totalCount?: unknown }
+  if (!Array.isArray(body.items) || typeof body.totalCount !== 'number') throw new Error('Besin kataloğu doğrulanamadı.')
+  return { items: body.items.flatMap(value => food(value) ?? []), total: body.totalCount }
+}
+
+let cache: Promise<CatalogFood[]> | undefined
+// shortcut: the 397-item catalog is loaded whole and filtered in the browser; switch to the API's q search if it grows past a few thousand rows.
+export function loadFoodCatalog() {
+  cache ??= (async () => {
+    const first = await page(1); const rest = Math.min(Math.ceil(first.total / 100), 20)
+    const more = await Promise.all(Array.from({ length: Math.max(rest - 1, 0) }, (_, i) => page(i + 2)))
+    return [first, ...more].flatMap(result => result.items)
+  })()
+  cache.catch(() => { cache = undefined })
+  return cache
+}
+
+/** Grams of one serving: the chosen portion, else the catalog's own basis (100 g). */
+export function servingGrams(item: CatalogFood, portion: string) {
+  return item.portions.find(row => row.id === portion)?.grams ?? item.basisGrams
+}
+export function servingLabel(item: CatalogFood, portion: string) {
+  const row = item.portions.find(value => value.id === portion)
+  return row ? `${row.label} (${formatNumber(row.grams)} g)` : `${formatNumber(item.basisGrams)} g`
+}
+/** Prefer a household portion between 15 and 300 g; otherwise use the 100 g basis. */
+export function defaultPortion(item: CatalogFood) {
+  return item.portions.find(row => row.grams >= 15 && row.grams <= 300)?.id ?? ''
+}
+export function nutrition(item: CatalogFood, portion: string, servings: number): Nutrition {
+  const factor = servingGrams(item, portion) / item.basisGrams * servings
+  return { kcal: (item.kcal ?? 0) * factor, protein: (item.protein ?? 0) * factor, carbs: (item.carbs ?? 0) * factor, fat: (item.fat ?? 0) * factor }
+}
+export const formatNumber = (value: number, digits = 1) => value.toLocaleString('tr-TR', { maximumFractionDigits: digits })
+export const normalize = (value: string) => value.toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i')

@@ -16,9 +16,9 @@ const oldVersionId = '7aa0636c-cd80-4845-9f49-3100d8354496'
 const groupId = '52cd82ab-7894-43f6-8b9b-b4d6a5e37266'
 const ids = ['e5a0eb64-90f3-495d-a426-f4ff9fa53ca6', 'abd76aa5-c7da-4bf1-bf1b-a4df337417ce']
 const plan = (): NutritionPlanResponse => ({ id: planId, clientId, dietitianId, title: 'Sentetik program', startDate: '2026-01-01', endDate: '2026-11-18',
-  dailyCaloriesTargetKcal: 1000, dailyWaterTargetMl: null, status: 'draft', createdAt: '2026-01-01T00:00:00Z', versionNumber: 2, versionId,
+  dailyCaloriesTargetKcal: 1000, dailyWaterTargetMl: null, carbsTargetPercent: null, proteinTargetPercent: null, fatTargetPercent: null, status: 'draft', createdAt: '2026-01-01T00:00:00Z', versionNumber: 2, versionId,
   items: ids.map((id, i) => ({ id, nutritionPlanId: planId, dayOfWeek: null, mealType: 'breakfast', description: `Sentetik alternatif ${i + 1}`,
-    recommendedQuantity: 'Bir porsiyon', sortOrder: i, recipeId: null, alternativeGroupId: groupId })),
+    recommendedQuantity: 'Bir porsiyon', sortOrder: i, recipeId: null, alternativeGroupId: groupId, foodItemId: null, foodPortionId: null, servings: null })),
 })
 const empty = (): MealLogNutritionSummary => ({ mealLogCount: 0, itemCount: 0, estimatedItemCount: 0, caloriesKcal: { knownTotal: 0, missingItemCount: 0 },
   proteinGrams: { knownTotal: 0, missingItemCount: 0 }, carbsGrams: { knownTotal: 0, missingItemCount: 0 }, fatGrams: { knownTotal: 0, missingItemCount: 0 } })

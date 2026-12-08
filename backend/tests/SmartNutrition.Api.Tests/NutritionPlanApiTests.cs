@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 using Npgsql;
 using SmartNutrition.Api.Features.Auth;
 using SmartNutrition.Api.Features.Dietitians;
+using SmartNutrition.Api.Features.FoodItems;
 using SmartNutrition.Api.Features.NutritionPlans;
 using SmartNutrition.Api.Models;
 
@@ -31,7 +32,7 @@ public sealed class NutritionPlanApiTests
         Assert.Equal("draft", row.GetProperty("status").GetString()); Assert.Equal(1, row.GetProperty("versionNumber").GetInt32());
         var item = row.GetProperty("items")[0]; Assert.Equal(id, item.GetProperty("nutritionPlanId").GetGuid()); Assert.NotEqual(Guid.Empty, item.GetProperty("id").GetGuid());
         Assert.Equal(JsonValueKind.Null, item.GetProperty("dayOfWeek").ValueKind); Assert.Equal(JsonValueKind.Null, item.GetProperty("recipeId").ValueKind);
-        Assert.Equal(new[] { "clientId", "createdAt", "dailyCaloriesTargetKcal", "dailyWaterTargetMl", "dietitianId", "endDate", "id", "items", "startDate", "status", "title", "versionId", "versionNumber" }, row.EnumerateObject().Select(x => x.Name).Order());
+        Assert.Equal(new[] { "clientId", "createdAt", "dailyCaloriesTargetKcal", "dailyWaterTargetMl", "dietitianId", "endDate", "id", "items", "startDate", "status", "title", "versionId", "versionNumber", "carbsTargetPercent", "proteinTargetPercent", "fatTargetPercent" }.Order(), row.EnumerateObject().Select(x => x.Name).Order());
         using var activate = await client.PostAsync($"{Root}/{id}/activate", null); Assert.Equal(HttpStatusCode.OK, activate.StatusCode);
         using var active = await client.GetAsync(Root + "/active"); Assert.Equal(HttpStatusCode.OK, active.StatusCode);
         Assert.Equal(id, (await active.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid());
@@ -174,6 +175,39 @@ public sealed class NutritionPlanApiTests
         body = Content(); body["dailyWaterTargetMl"] = 0; using var zero = await client.PostAsJsonAsync(Root, body); Assert.Equal(HttpStatusCode.UnprocessableEntity, zero.StatusCode);
         body = Content(); body["dietitianId"] = Guid.NewGuid(); using var owner = await client.PostAsJsonAsync(Root, body); Assert.Equal(HttpStatusCode.BadRequest, owner.StatusCode);
         Assert.DoesNotContain("Synthetic private recommendation", factory.Logs);
+    }
+
+    [PostgresFact]
+    public async Task CatalogFoodLinksAndMacroTargetsAreValidatedAndKeptAcrossRevisions()
+    {
+        await using var factory = await RegistrationApiFactory.CreateAsync(); await using (var importer = factory.Database()) await new FoodCatalogImporter(importer).ImportAsync();
+        using var client = await Client(factory, await Seed(factory, UserRole.Client));
+        Guid foodId, bareId; string portionId;
+        await using (var db = factory.Database())
+        {
+            var food = await db.FoodItems.Include(x => x.Portions).FirstAsync(x => x.Portions.Any()); foodId = food.Id; portionId = food.Portions[0].SourcePortionId;
+            bareId = await db.FoodItems.Where(x => x.Id != foodId).Select(x => x.Id).FirstAsync();
+        }
+        object Food(Guid? id, string? portion, decimal? servings) => new { mealType = "breakfast", description = "Synthetic food", sortOrder = 0, foodItemId = id, foodPortionId = portion, servings };
+        var body = Content(); body["items"] = new[] { Food(foodId, portionId, 1.5m) }; body["carbsTargetPercent"] = 45; body["proteinTargetPercent"] = 25; body["fatTargetPercent"] = 30;
+        using var created = await client.PostAsJsonAsync(Root, body); Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var row = await created.Content.ReadFromJsonAsync<JsonElement>(); var item = row.GetProperty("items")[0];
+        Assert.Equal(foodId, item.GetProperty("foodItemId").GetGuid()); Assert.Equal(portionId, item.GetProperty("foodPortionId").GetString()); Assert.Equal(1.5m, item.GetProperty("servings").GetDecimal());
+        Assert.Equal(45, row.GetProperty("carbsTargetPercent").GetInt32());
+        using var patched = await client.PatchAsJsonAsync($"{Root}/{row.GetProperty("id").GetGuid()}", new { title = "Synthetic revised program" });
+        var revised = await patched.Content.ReadFromJsonAsync<JsonElement>(); Assert.Equal(HttpStatusCode.OK, patched.StatusCode);
+        Assert.Equal(foodId, revised.GetProperty("items")[0].GetProperty("foodItemId").GetGuid()); Assert.Equal(30, revised.GetProperty("fatTargetPercent").GetInt32());
+        foreach (var bad in new[] { Food(Guid.NewGuid(), null, 1m), Food(foodId, "missing-portion", 1m), Food(bareId, portionId, 1m), Food(foodId, null, 0.25m), Food(foodId, null, 0m),
+            Food(foodId, null, 21m), Food(foodId, null, null), Food(null, null, 1m), Food(null, portionId, null) })
+        {
+            body = Content(); body["items"] = new[] { bad }; using var rejected = await client.PostAsJsonAsync(Root, body); Assert.Equal(HttpStatusCode.UnprocessableEntity, rejected.StatusCode);
+        }
+        body = Content(); body["items"] = new[] { Food(bareId, null, 2m) }; using var basis = await client.PostAsJsonAsync(Root, body); Assert.Equal(HttpStatusCode.Created, basis.StatusCode);
+        foreach (var (carbs, protein, fat) in new (int?, int?, int?)[] { (50, 25, 30), (45, null, null), (110, -5, -5) })
+        {
+            body = Content(); body["carbsTargetPercent"] = carbs; body["proteinTargetPercent"] = protein; body["fatTargetPercent"] = fat;
+            using var rejected = await client.PostAsJsonAsync(Root, body); Assert.Equal(HttpStatusCode.UnprocessableEntity, rejected.StatusCode);
+        }
     }
 
     [PostgresFact]

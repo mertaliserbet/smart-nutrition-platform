@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 test.beforeEach(async ({ page }) => {
@@ -24,10 +25,16 @@ const planId = '44444444-4444-4444-8444-444444444444'
 const versionId = '55555555-5555-4555-8555-555555555555'
 const plan = {
   id: planId, clientId: client.id, dietitianId: expertId, title: 'Sentetik haftalık program', status: 'draft', startDate: '2026-11-24', endDate: '2026-11-30',
-  createdAt: '2026-11-24T08:00:00Z', versionId, versionNumber: 1, dailyCaloriesTargetKcal: 1700, dailyWaterTargetMl: 2000,
-  items: ['Kahvaltı önerisi', 'Öğle önerisi', 'Akşam önerisi'].map((description, index) => ({ id: `60000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, nutritionPlanId: planId, dayOfWeek: null, mealType: (['breakfast', 'lunch', 'dinner'] as const)[index]!, description, recommendedQuantity: 'Sentetik miktar', sortOrder: index, recipeId: null, alternativeGroupId: null })),
+  createdAt: '2026-11-24T08:00:00Z', versionId, versionNumber: 1, dailyCaloriesTargetKcal: 1700, dailyWaterTargetMl: 2000, carbsTargetPercent: null, proteinTargetPercent: null, fatTargetPercent: null,
+  items: ['Kahvaltı önerisi', 'Öğle önerisi', 'Akşam önerisi'].map((description, index) => ({ id: `60000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, nutritionPlanId: planId, dayOfWeek: null, mealType: (['breakfast', 'lunch', 'dinner'] as const)[index]!, description, recommendedQuantity: 'Sentetik miktar', sortOrder: index, recipeId: null, alternativeGroupId: null, foodItemId: null, foodPortionId: null, servings: null })),
 }
 
+// Synthetic-free real catalog values from the bundled USDA preview, shaped like FoodItemResponse.
+type CatalogPreview = { foods: { fdcId: number; nameTr: string; per100g: Record<string, number | null>; portions: { id: string; labelTr: string; gramWeight: number }[] }[] }
+const catalog = JSON.parse(readFileSync(resolve('../../backend/src/SmartNutrition.Api/Data/FoodCatalog/usda-catalog-2026-11-28.json'), 'utf8')) as CatalogPreview
+const foodItems = catalog.foods.map((food, index) => ({ id: `90000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, name: food.nameTr, sourceFoodId: String(food.fdcId), servingBasisGrams: 100,
+  caloriesKcal: food.per100g.energyKcal ?? null, proteinGrams: food.per100g.proteinGrams ?? null, carbsGrams: food.per100g.carbsGrams ?? null, fatGrams: food.per100g.fatGrams ?? null,
+  portions: food.portions.map(portion => ({ sourcePortionId: portion.id, label: portion.labelTr, gramWeight: portion.gramWeight })) }))
 async function fixtures(page: Page) {
   const unexpected: string[] = []
   page.on('pageerror', error => unexpected.push(error.message))
@@ -44,6 +51,10 @@ async function fixtures(page: Page) {
       return json({ items, totalCount: items.length })
     }
     if (path === '/api/v1/dietitian-relationships') return json({ items: [], totalCount: 0 })
+    if (path === '/api/v1/food-items') {
+      const page = Number(url.searchParams.get('page')), size = Number(url.searchParams.get('pageSize'))
+      return json({ items: foodItems.slice((page - 1) * size, page * size), totalCount: foodItems.length })
+    }
     const owner = path.match(/\/clients\/([^/]+)/)?.[1] ?? client.id
     const records = getPreviewRecords(owner)
     if (path.endsWith('/dashboard')) return json({ clientId: owner, displayName: previewClients.find(item => item.id === owner)?.displayName })
@@ -59,7 +70,7 @@ async function fixtures(page: Page) {
     if (path === '/api/v1/nutrition-plans') return json({ items: [plan], totalCount: 1 })
     if (path === '/api/v1/client-tasks') return json({ items: [], totalCount: 0 })
     if (path.startsWith('/api/v1/nutrition-plans/') && path.endsWith('/versions')) return json({ items: [{ id: versionId, nutritionPlanId: planId, versionNumber: 1, createdAt: plan.createdAt }], totalCount: 1 })
-    if (path.includes('/versions/')) return json({ id: versionId, nutritionPlanId: planId, versionNumber: 1, createdAt: plan.createdAt, snapshot: { title: plan.title, startDate: plan.startDate, endDate: plan.endDate, dailyCaloriesTargetKcal: plan.dailyCaloriesTargetKcal, dailyWaterTargetMl: plan.dailyWaterTargetMl, items: plan.items } })
+    if (path.includes('/versions/')) return json({ id: versionId, nutritionPlanId: planId, versionNumber: 1, createdAt: plan.createdAt, snapshot: { title: plan.title, startDate: plan.startDate, endDate: plan.endDate, dailyCaloriesTargetKcal: plan.dailyCaloriesTargetKcal, dailyWaterTargetMl: plan.dailyWaterTargetMl, carbsTargetPercent: null, proteinTargetPercent: null, fatTargetPercent: null, items: plan.items } })
     unexpected.push(`Unhandled mock request: ${path}`)
     return route.fulfill({ status: 501, json: { error: { code: 'unexpected_test_request', message: 'No fixture' } } })
   })
@@ -108,7 +119,7 @@ for (const width of [1440, 1280, 768, 390]) {
       if (path === '/api/v1/nutrition-plans/' + planId) return route.fulfill({ json: current })
       if (path === `/api/v1/nutrition-plans/${planId}/versions/${current.versionId}`) return route.fulfill({ json: {
         id: current.versionId, nutritionPlanId: planId, versionNumber: current.versionNumber, createdAt: current.createdAt,
-        snapshot: { title: current.title, startDate: current.startDate, endDate: current.endDate, dailyCaloriesTargetKcal: current.dailyCaloriesTargetKcal, dailyWaterTargetMl: current.dailyWaterTargetMl, items: current.items },
+        snapshot: { title: current.title, startDate: current.startDate, endDate: current.endDate, dailyCaloriesTargetKcal: current.dailyCaloriesTargetKcal, dailyWaterTargetMl: current.dailyWaterTargetMl, carbsTargetPercent: null, proteinTargetPercent: null, fatTargetPercent: null, items: current.items },
       } })
       errors.push('Unexpected editor fixture request: ' + path)
       return route.fulfill({ status: 501, json: {} })
@@ -119,17 +130,18 @@ for (const width of [1440, 1280, 768, 390]) {
     await expect(editor).toBeVisible()
     await expect(page.locator('.nutrition-programs-grid')).not.toBeVisible()
     await expect(page.locator('.sidebar')).toBeVisible()
-    await expect(editor.locator('svg, img')).toHaveCount(0)
     expect(await editor.locator('h2').evaluate(node => getComputedStyle(node).fontFamily)).toContain('Manrope')
     expect(await editor.locator('input').first().evaluate(node => getComputedStyle(node).fontFamily)).toContain('Inter')
     const goals = await editor.locator('.plan-goals').boundingBox(), summary = await editor.locator('.plan-daily-summary').boundingBox(), work = await editor.locator('.plan-work-area').boundingBox()
-    expect(goals!.y + goals!.height).toBeLessThan(summary!.y)
+    if (width > 1200) expect(Math.abs(goals!.y - summary!.y)).toBeLessThan(2)
+    else expect(goals!.y + goals!.height).toBeLessThan(summary!.y)
     expect(summary!.y + summary!.height).toBeLessThan(work!.y)
     if (width >= 1280) {
       const left = await editor.locator('aside').boundingBox(), right = await editor.locator('.plan-week').boundingBox()
       expect(Math.abs(left!.y - right!.y)).toBeLessThan(2)
       expect(right!.width).toBeGreaterThan(left!.width * 2)
-      expect(await editor.locator('.plan-goal-fields').evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length)).toBe(4)
+      expect(await editor.locator('.plan-goal-fields').evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length)).toBe(2)
+      expect(await editor.locator('.plan-week-scroll').evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
     }
     await fits(page)
     await page.evaluate(() => document.fonts.ready)
@@ -139,12 +151,21 @@ for (const width of [1440, 1280, 768, 390]) {
     await editor.getByRole('button', { name: 'Öğün önerisi ekle', exact: true }).click()
     await editor.getByLabel('Öğün 5 açıklaması', { exact: true }).fill('Sentetik ek akşam önerisi')
     await editor.getByLabel('Öğün 5 miktar önerisi (isteğe bağlı)', { exact: true }).fill('½ kase veya ihtiyaca göre')
+    await editor.getByLabel('Besin ara', { exact: true }).fill('yulaf')
+    const oat = editor.getByRole('list', { name: 'Besin kataloğu' }).getByRole('button').first()
+    const oatName = (await oat.locator('strong').textContent())!
+    // Narrow layouts stack the catalog above the grid; Playwright's drag would start mid-scroll there, so use the click path.
+    if (width >= 1280) await oat.dragTo(editor.getByRole('button', { name: 'Perşembe Öğle hücresini seç', exact: true }))
+    else { await editor.getByRole('button', { name: 'Perşembe Öğle hücresini seç', exact: true }).click(); await oat.click() }
+    await editor.getByRole('button', { name: `${oatName} porsiyon artır`, exact: true }).click()
+    await expect(editor.getByLabel(`${oatName} porsiyon`, { exact: true })).toHaveText('1,5')
+    await page.screenshot({ path: testInfo.outputPath(`editor-food-${width}.png`), fullPage: true })
     await editor.getByRole('button', { name: 'Pazartesi', exact: true }).click()
-    await editor.getByLabel('Hedef gün', { exact: true }).selectOption('2')
+    await editor.getByRole('combobox', { name: 'Hedef gün', exact: true }).selectOption('2')
     await editor.getByRole('button', { name: 'Günü kopyala', exact: true }).click()
     await expect(page.getByRole('alertdialog')).toContainText('Hedef gün dolu')
     await page.getByRole('button', { name: 'Düzenlemeye dön', exact: true }).click()
-    await editor.getByLabel('Hedef gün', { exact: true }).selectOption('3')
+    await editor.getByRole('combobox', { name: 'Hedef gün', exact: true }).selectOption('3')
     await editor.getByRole('button', { name: 'Günü kopyala', exact: true }).click()
     await expect(editor.getByRole('button', { name: 'Çarşamba', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await editor.getByLabel('Program başlığı', { exact: true }).fill('Sentetik düzenlenmiş haftalık program')
@@ -159,6 +180,7 @@ for (const width of [1440, 1280, 768, 390]) {
     expect(writes).toHaveLength(1)
     expect(writes[0]!.items.filter(item => item.dayOfWeek === null)).toHaveLength(1)
     expect(writes[0]!.items.find(item => item.description === 'Sentetik ek akşam önerisi')?.recommendedQuantity).toBe('½ kase veya ihtiyaca göre')
+    expect(writes[0]!.items.find(item => item.dayOfWeek === 4)).toMatchObject({ mealType: 'lunch', servings: 1.5 })
     const copied = writes[0]!.items.filter(item => item.dayOfWeek === 3)
     expect(copied).toHaveLength(2)
     expect(copied[0]!.alternativeGroupId).toBe(copied[1]!.alternativeGroupId)
@@ -192,7 +214,7 @@ for (const long of [false, true]) {
       if (path === '/api/v1/nutrition-plans/' + planId + '/versions/' + versionId) return route.fulfill({ json: {
         id: versionId, nutritionPlanId: planId, versionNumber: 1, createdAt: plan.createdAt,
         snapshot: { title: printable.title, startDate: plan.startDate, endDate: plan.endDate,
-          dailyCaloriesTargetKcal: plan.dailyCaloriesTargetKcal, dailyWaterTargetMl: plan.dailyWaterTargetMl, items },
+          dailyCaloriesTargetKcal: plan.dailyCaloriesTargetKcal, dailyWaterTargetMl: plan.dailyWaterTargetMl, carbsTargetPercent: null, proteinTargetPercent: null, fatTargetPercent: null, items },
       } })
       errors.push('Unexpected print fixture request: ' + path)
       return route.fulfill({ status: 501, json: { error: { code: 'unexpected_test_request', message: 'No fixture' } } })
