@@ -89,7 +89,8 @@ public sealed class InfrastructureTests
         Assert.Equal([typeof(AuthSession).FullName!, typeof(ClientProfile).FullName!, typeof(RefreshToken).FullName!, typeof(User).FullName!,
             typeof(SmartNutrition.Api.Features.BodyMeasurements.BodyMeasurement).FullName!,
             typeof(SmartNutrition.Api.Features.ClientTasks.ClientTask).FullName!, typeof(SmartNutrition.Api.Features.ClientTasks.ClientTaskVersion).FullName!,
-            typeof(SmartNutrition.Api.Features.Dietitians.AuditEvent).FullName!, typeof(SmartNutrition.Api.Features.Dietitians.DietitianProfile).FullName!,
+            typeof(SmartNutrition.Api.Features.Dietitians.AuditEvent).FullName!, typeof(SmartNutrition.Api.Features.Dietitians.DietitianApplicationRejection).FullName!,
+            typeof(SmartNutrition.Api.Features.Dietitians.DietitianProfile).FullName!,
             typeof(SmartNutrition.Api.Features.FoodAnalyses.FoodAnalysis).FullName!,
             typeof(SmartNutrition.Api.Features.FoodItems.FoodItem).FullName!, typeof(SmartNutrition.Api.Features.FoodItems.FoodItemPortion).FullName!,
             typeof(SmartNutrition.Api.Features.HealthData.ActivityLog).FullName!, typeof(SmartNutrition.Api.Features.HealthData.HealthMetricSample).FullName!,
@@ -135,7 +136,9 @@ public sealed class InfrastructureTests
             migration => Assert.EndsWith("_AddFoodCatalog", migration),
             migration => Assert.EndsWith("_AddFoodAnalyses", migration),
             migration => Assert.EndsWith("_AddFoodAnalysisMealConfirmation", migration),
-            migration => Assert.EndsWith("_AddLabAnalysisProcessing", migration));
+            migration => Assert.EndsWith("_AddLabAnalysisProcessing", migration),
+            migration => Assert.EndsWith("_AddNutritionPlanFoodLinksAndMacroTargets", migration),
+            migration => Assert.EndsWith("_AddDietitianApplicationRejections", migration));
         Assert.IsType<PasswordHasher<User>>(scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>());
         Assert.IsType<UpperInvariantLookupNormalizer>(scope.ServiceProvider.GetRequiredService<ILookupNormalizer>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<UserRegistrationService>());
