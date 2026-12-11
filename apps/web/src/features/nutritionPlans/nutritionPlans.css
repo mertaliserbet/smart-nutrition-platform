@@ -7,10 +7,7 @@
 .nutrition-editor select { min-height: 44px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text-primary); }
 .plan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .plan-grid label { display: flex; flex-direction: column; gap: 8px; }
-.plan-targets { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 20px; padding: 14px 16px; border-radius: 10px; background: var(--brand-soft); font-size: 13px; margin-block: 16px; }
-.plan-targets dd { margin: 0; font-weight: 700; color: var(--brand-primary); }
 .plan-description { white-space: pre-wrap; overflow-wrap: anywhere; }
-.plan-meals { display: grid; padding-left: 24px; list-style: none; padding: 0; margin: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .nutrition-history article { border-top: 1px solid var(--border); padding-top: 20px; margin-top: 20px; }
 .meal-comparison { padding-top: 24px; border-top: 1px solid var(--border); overflow-wrap: anywhere; padding: 20px; margin-top: 0; }
 .meal-comparison h4 { font-size: 1.15rem; }
@@ -64,9 +61,6 @@
 .nutrition-content { padding: 20px; }
 .nutrition-content > p { color: var(--text-secondary); font-size: 13px; }
 
-.plan-meals > li { border: 1px solid var(--border); border-radius: 10px; padding: 16px; min-width: 0; }
-.plan-meals h4 { margin: 0 0 10px; font-size: 14px; color: var(--brand-strong); }
-.plan-meals p { font-size: 13px; margin-top: 6px; overflow-wrap: anywhere; }
 .nutrition-card > .expert-pagination { padding: 16px 20px; border-top: 1px solid var(--border); margin: 0; gap: 10px; background: var(--surface-page); }
 
 .nutrition-editor > h3 { font-size: 25px; margin-bottom: 8px; }
@@ -95,9 +89,6 @@
   .nutrition-panel > .page-heading { padding: 18px; }
   .nutrition-panel > .expert-pagination > .button, .nutrition-card > .expert-pagination > .button { width: 100%; }
   .nutrition-content, .nutrition-editor, .nutrition-history, .meal-comparison { padding: 16px; }
-  .plan-meals { grid-template-columns: minmax(0, 1fr); }
-  .plan-targets { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .plan-targets dd { margin-bottom: 8px; }
   .plan-days .button { flex: 1 1 70px; }
   .plan-save-bar > .button { flex: 1 1 160px; }
   .nutrition-editor > h3 { font-size: 22px; }
@@ -440,4 +431,46 @@
   .plan-macro-ring { width: 84px; height: 84px; }
   .plan-macro-ring::before { inset: 11px; }
   .plan-macro-ring > span { font-size: 10px; max-width: 56px; }
+}
+/* Aktif program görünümü: özet şeridi, gün seçimi ve Limely besin ikonlu öğün kartları. */
+.plan-status-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.plan-status-badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.4; }
+.plan-status-badge.is-active { background: var(--brand-soft); color: var(--leaf); }
+.plan-status-badge.is-draft { background: #FBF1CC; color: #6E5410; }
+.plan-status-badge.is-archived { background: var(--surface-subtle); color: var(--text-secondary); }
+.nutrition-panel:not(.compact-program-panel) .nutrition-card > .program-card-summary { padding: 20px 24px; }
+.program-view { display: grid; gap: 24px; padding: 24px; }
+.program-view > p { margin: 0; }
+.program-view-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 0; }
+.program-view-summary > div { min-width: 0; padding: 14px 16px; border-radius: 12px; background: var(--plan-tone, var(--surface-page)); }
+.program-view-summary dt { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 13px; }
+.program-view-summary dt .icon { width: 16px; height: 16px; color: var(--brand-primary); }
+.program-view-summary dd { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; margin: 6px 0 0; font-size: 16px; font-weight: 700; color: var(--plan-tone-text, var(--text-primary)); overflow-wrap: anywhere; }
+.program-view-macro { white-space: nowrap; }
+.program-view-summary em { padding: 2px 8px; border-radius: 999px; background: var(--surface); font-size: 12px; font-style: normal; }
+.program-view-days { width: fit-content; max-width: 100%; overflow-x: auto; }
+.program-view-days > button { min-height: 40px; padding: 8px 14px; font-size: 14px; white-space: nowrap; }
+.program-view-meals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.program-meal { min-width: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.program-meal > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.program-meal h4 { margin: 0; font-size: 16px; color: var(--brand-strong); }
+.program-meal > header > span { padding: 3px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-strong); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.program-meal ul { margin: 0; padding: 4px 16px; list-style: none; }
+.program-meal li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 12px 0; }
+.program-meal li + li { border-top: 1px solid var(--border); }
+.program-meal li.is-alternative { border-top-style: dashed; padding-top: 4px; }
+.program-food-or { grid-column: 1 / -1; justify-self: center; color: var(--text-secondary); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.program-meal li strong { display: block; font-size: 15px; }
+.program-meal li small { display: block; margin-top: 2px; color: var(--text-secondary); font-size: 13px; }
+.program-meal li .neutral-badge { display: inline-block; margin-top: 6px; padding: 2px 8px; font-size: 11px; }
+.program-food-kcal { color: var(--text-primary); font-size: 14px; font-weight: 700; white-space: nowrap; }
+@media (max-width: 600px) {
+  .program-view { gap: 16px; padding: 16px; }
+  .program-view-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .program-view-summary > div { padding: 12px; }
+  .program-view-summary dd { font-size: 16px; }
+  .program-view-days { width: 100%; }
+  .program-view-days > button { flex: 0 0 auto; font-size: 13px; padding: 8px 12px; }
+  .program-view-meals { grid-template-columns: minmax(0, 1fr); }
+  .nutrition-panel:not(.compact-program-panel) .nutrition-card > .program-card-summary { padding: 16px; }
 }
