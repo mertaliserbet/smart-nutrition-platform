@@ -942,15 +942,8 @@
 .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .program-content-disclosure > summary { padding: 8px 20px; font-size: 15px; }
 .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .program-content-disclosure:not([open]) > summary { padding-inline: 0; }
 .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-content p { font-size: 14px; }
-.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .plan-targets { font-size: 14px; }
-.workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .plan-meals h4 { font-size: 15px; }
 .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-pagination { grid-column: 1; justify-self: start; }
 .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .nutrition-refresh-actions { grid-column: 2; justify-self: end; margin: 0; padding: 0; border: 0; }
-@media (min-width: 1001px) {
-  .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .nutrition-card > .nutrition-content, .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .nutrition-content { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px 24px; align-items: start; }
-  .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .nutrition-content > p { grid-column: 1 / -1; margin: 0; }
-  .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) .nutrition-card > .nutrition-content > .plan-targets { margin: 0; }
-}
 @media (max-width: 1000px) {
   .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .page-heading, .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .program-page-actions { grid-column: 1 / -1; border: 1px solid var(--border); border-radius: var(--radius-medium); }
   .workspace-main:has(> .client-detail-banner) .nutrition-panel:not(.is-editing) > .page-heading { margin-bottom: -12px; }

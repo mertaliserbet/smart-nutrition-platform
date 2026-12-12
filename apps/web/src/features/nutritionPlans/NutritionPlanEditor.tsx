@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, DragEvent, FormEvent } from 'react'
+import type { DragEvent, FormEvent } from 'react'
 import { Icon } from '../../core/components/Icon'
 import { DateField } from '../../core/components/DateField'
 import { mealLabels } from './nutritionPlanApi'
@@ -7,7 +7,8 @@ import type { MealType, NutritionPlanResponse, PlanContentRequest } from './nutr
 import { blankItem, copyItems, draftContent, draftSignature, planDays, planDraft, validateDraft } from './planDraft'
 import type { ItemForm, PlanDraft } from './planDraft'
 import { PlanConfirmation } from './PlanConfirmation'
-import { defaultPortion, formatNumber, loadFoodCatalog, normalize, nutrition, servingLabel } from './foodCatalogApi'
+import { defaultPortion, formatNumber, loadFoodCatalog, normalize, nutrition, servingLabel, targetTone as tone } from './foodCatalogApi'
+import { FoodIcon } from './FoodIcon'
 import type { CatalogFood, Nutrition } from './foodCatalogApi'
 import { foodCategories, foodGroups } from './foodCategories'
 import type { FoodGroup } from './foodCategories'
@@ -29,16 +30,7 @@ function suggestionGroups(items: ItemForm[]) {
   return [...groups.values()]
 }
 const quantityText = (food: CatalogFood, portion: string, servings: number) => `${formatNumber(servings)} × ${servingLabel(food, portion)}`
-const tone = (value: number, target: number | null) => !target ? '' : Math.abs(value / target - 1) <= .1 ? 'is-on-target' : Math.abs(value / target - 1) <= .2 ? 'is-near-target' : 'is-off-target'
 const percentText = (value: number, target: number | null) => target ? `%${Math.round(value / target * 100)}` : ''
-
-function FoodIcon({ category }: { category: string }) {
-  const style = foodCategories[category]
-  if (!style) return <span className="plan-food-icon is-free" aria-hidden="true"><Icon name="utensils" /></span>
-  return <span className="plan-food-icon" aria-hidden="true" style={{ background: style.background, color: style.color } as CSSProperties}>
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><use href={`/limely/besin/limely-food-sprite.svg#limely-food-${category}`} /></svg>
-  </span>
-}
 
 export function NutritionPlanEditor({ initial, seed, seedNote, clientName, busy, onDirtyChange, onSave, onSaveTemplate, onCancel, onCopy, onPrint, loadFoods = loadFoodCatalog }: {
   initial?: NutritionPlanResponse; seed?: PlanDraft; seedNote?: string; clientName?: string; busy: boolean; onSaveTemplate?: (value: PlanContentRequest) => Promise<string>;

@@ -3,8 +3,8 @@ import { WebSessionError } from '../auth/webSessionApi'
 import { useWorkspaceRead, useWorkspaceSession } from '../workspace/workspaceSession'
 import { NutritionPlanEditor } from './NutritionPlanEditor'
 import { MealComparisonPanel } from './MealComparisonPanel'
-import { changeNutritionPlan, getNutritionPlans, getNutritionPlanVersion, getNutritionPlanVersions, mealLabels, saveNutritionPlan, saveNutritionPlanTemplate } from './nutritionPlanApi'
-import type { NutritionPlanResponse, NutritionPlanSnapshot, NutritionPlanTemplate, PlanContentRequest } from './nutritionPlanApi'
+import { changeNutritionPlan, getNutritionPlans, getNutritionPlanVersion, getNutritionPlanVersions, saveNutritionPlan, saveNutritionPlanTemplate } from './nutritionPlanApi'
+import type { NutritionPlanResponse, NutritionPlanTemplate, PlanContentRequest } from './nutritionPlanApi'
 import { PlanCopyPicker } from './PlanCopyPicker'
 import { PlanTemplatePicker } from './PlanTemplatePicker'
 import { PlanConfirmation } from './PlanConfirmation'
@@ -16,23 +16,9 @@ import './nutritionPlans.css'
 import { Icon } from '../../core/components/Icon'
 import { Pager } from '../../core/components/Pager'
 import { NutritionPlanPrint } from './NutritionPlanPrint'
+import { ProgramContent } from './ProgramContent'
 
 const statusLabels = { draft: 'Taslak', active: 'Aktif', archived: 'Arşiv' }
-const dayLabels = ['Her gün', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar']
-function ProgramContent({ value }: { value: NutritionPlanSnapshot }) {
-  const groups = [...new Set(value.items.flatMap(row => row.alternativeGroupId ? [row.alternativeGroupId] : []))]
-  return <div className="nutrition-content">
-    <p>Başlangıç: <time dateTime={value.startDate}>{value.startDate}</time>{value.endDate && <> · Bitiş: <time dateTime={value.endDate}>{value.endDate}</time></>}</p>
-    <dl className="plan-targets"><dt>Günlük enerji hedefi</dt><dd>{value.dailyCaloriesTargetKcal === null ? 'Belirtilmemiş' : `${value.dailyCaloriesTargetKcal} kcal`}</dd>
-      <dt>Günlük su hedefi</dt><dd>{value.dailyWaterTargetMl === null ? 'Belirtilmemiş' : `${value.dailyWaterTargetMl} mL`}</dd></dl>
-    <ol className="plan-meals">{value.items.map(item => <li key={item.id}><h4>{dayLabels[item.dayOfWeek ?? 0]} · {mealLabels[item.mealType]}</h4>
-      <p className="plan-description">{item.description}</p><p>Miktar önerisi: {item.recommendedQuantity ?? 'Belirtilmemiş'}</p>
-      {item.alternativeGroupId && <p className="neutral-badge">Alternatif {groups.indexOf(item.alternativeGroupId) + 1}</p>}
-    </li>)}</ol>
-    {groups.length > 0 && <p>Aynı gruptaki öneriler birbirinin alternatifidir; birlikte tüketim zorunluluğu oluşturmaz.</p>}
-  </div>
-}
-
 function ProgramHistory({ planId, handleDenied, onClose }: { planId: string; handleDenied: (error: unknown) => boolean; onClose: () => void }) {
   const [page, setPage] = useState(1); const [selected, setSelected] = useState<string>()
   const load = useCallback((signal: AbortSignal) => getNutritionPlanVersions(planId, page, signal), [planId, page])
@@ -199,13 +185,13 @@ function PlanPanel({ clientId, clientName, active, onReturnToEditor, compact, sh
       {state.data && <>
         <div hidden={!!editor} className="plan-list-view">
         {state.data.totalCount === 0 && <p>Bu danışanın kayıtlı beslenme programı bulunmuyor.</p>}
-        <div className="nutrition-programs-grid">{state.data.items.map(plan => <article className="card nutrition-card" key={plan.id} aria-labelledby={`plan-heading-${plan.id}`}><header className="card-header">{compact && <span className="program-card-icon"><Icon name="plan" /></span>}<div><h3 id={`plan-heading-${plan.id}`}>{plan.title}</h3><p>{statusLabels[plan.status]} · Sürüm {plan.versionNumber}</p></div><span className="neutral-badge">{plan.dietitianId === null ? 'Kişisel program · Salt okunur' : plan.dietitianId === session.dietitianId ? 'Atadığınız program' : 'Başka diyetisyenin programı · Salt okunur'}</span></header>
-          {compact ? <><div className="program-card-summary"><p><Icon name="chart" />Günlük hedef: <strong>{plan.dailyCaloriesTargetKcal === null ? 'Belirtilmemiş' : `${plan.dailyCaloriesTargetKcal} kcal`}</strong></p><small><Icon name="meal" />{plan.items.length} öğün önerisi · {plan.startDate}</small></div></> : <ProgramContent value={plan} />}<div className="expert-pagination">
+        <div className="nutrition-programs-grid">{state.data.items.map(plan => <article className="card nutrition-card" key={plan.id} aria-labelledby={`plan-heading-${plan.id}`}><header className="card-header">{compact && <span className="program-card-icon"><Icon name="plan" /></span>}<div><h3 id={`plan-heading-${plan.id}`}>{plan.title}</h3><p className="plan-status-line"><span className={`plan-status-badge is-${plan.status}`}>{statusLabels[plan.status]}</span>Sürüm {plan.versionNumber}</p></div><span className="neutral-badge">{plan.dietitianId === null ? 'Kişisel program · Salt okunur' : plan.dietitianId === session.dietitianId ? 'Atadığınız program' : 'Başka diyetisyenin programı · Salt okunur'}</span></header>
+          {compact || plan.status !== 'active' ? <><div className="program-card-summary"><p><Icon name="chart" />Günlük hedef: <strong>{plan.dailyCaloriesTargetKcal === null ? 'Belirtilmemiş' : `${plan.dailyCaloriesTargetKcal} kcal`}</strong></p><small><Icon name="meal" />{plan.items.length} öğün önerisi · {plan.startDate}</small></div></> : <ProgramContent value={plan} />}<div className="expert-pagination">
             {plan.dietitianId === session.dietitianId && <><button className="button button-secondary" disabled={busy} onClick={event => { const trigger = event.currentTarget; replaceEditor(() => openEditor(plan, undefined, trigger)) }} aria-label="Programı düzenle">{compact ? 'Düzenle' : 'Programı düzenle'}</button>
               {plan.status !== 'active' && <button className="button button-primary" disabled={busy} onClick={() => { confirmStatus('activate', plan) }} aria-label="Programı etkinleştir">{compact ? 'Danışana ata' : 'Programı etkinleştir'}</button>}
               </>}
             {showPrintAction && <button className="button button-secondary" type="button" disabled={busy || state.pending} aria-label={plan.title + ' programını yazdır'} title="Yazdır" onClick={event => { printTrigger.current = event.currentTarget; setPrintProgram(plan) }}>Yazdır</button>}
-          </div><details className="program-content-disclosure"><summary aria-label={`${plan.title} ayrıntıları ve diğer işlemler`}>Ayrıntılar ve diğer işlemler</summary><div className="program-more-content"><ProgramContent value={plan} /><div className="expert-pagination">
+          </div><details className="program-content-disclosure"><summary aria-label={`${plan.title} ${compact || plan.status !== 'active' ? 'ayrıntıları ve diğer işlemler' : 'diğer işlemler'}`}>{compact || plan.status !== 'active' ? 'Ayrıntılar ve diğer işlemler' : 'Diğer işlemler'}</summary><div className="program-more-content">{(compact || plan.status !== 'active') && <ProgramContent value={plan} />}<div className="expert-pagination">
             {plan.dietitianId === session.dietitianId && plan.status !== 'archived' && <button className="button button-secondary" disabled={busy} onClick={() => { confirmStatus('archive', plan) }}>Programı arşivle</button>}
             <button className="button button-secondary" disabled={busy} onClick={() => { setHistoryId(plan.id) }}>Sürüm geçmişini aç</button><button className="button button-secondary" disabled={busy} onClick={() => setComparisonId(plan.id)}>Program ve tüketimi karşılaştır</button></div></div></details>
           {comparisonId === plan.id && <MealComparisonPanel plan={plan} onClose={() => setComparisonId(undefined)} />}

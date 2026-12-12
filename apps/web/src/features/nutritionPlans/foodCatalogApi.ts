@@ -61,5 +61,6 @@ export function nutrition(item: CatalogFood, portion: string, servings: number):
   const factor = servingGrams(item, portion) / item.basisGrams * servings
   return { kcal: (item.kcal ?? 0) * factor, protein: (item.protein ?? 0) * factor, carbs: (item.carbs ?? 0) * factor, fat: (item.fat ?? 0) * factor }
 }
+export const targetTone = (value: number, target: number | null) => !target ? '' : Math.abs(value / target - 1) <= .1 ? 'is-on-target' : Math.abs(value / target - 1) <= .2 ? 'is-near-target' : 'is-off-target'
 export const formatNumber = (value: number, digits = 1) => value.toLocaleString('tr-TR', { maximumFractionDigits: digits })
 export const normalize = (value: string) => value.toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i')
