@@ -25,11 +25,17 @@ class NutritionPlanItem {
     required this.recommendedQuantity,
     required this.sortOrder,
     required this.alternativeGroupId,
+    this.foodItemId,
+    this.foodPortionId,
+    this.servings,
   });
   final String id, nutritionPlanId, mealType, description;
   final int? dayOfWeek;
   final String? recommendedQuantity, alternativeGroupId;
   final int sortOrder;
+  // Optional catalog link from the plan editor; servings count in half steps.
+  final String? foodItemId, foodPortionId;
+  final num? servings;
 }
 
 class NutritionPlanResponse {
@@ -46,6 +52,9 @@ class NutritionPlanResponse {
     required this.versionId,
     required this.versionNumber,
     required this.items,
+    this.carbsTargetPercent,
+    this.proteinTargetPercent,
+    this.fatTargetPercent,
   });
   final String id, clientId, title, startDate, versionId;
   final String? dietitianId, endDate;
@@ -53,6 +62,8 @@ class NutritionPlanResponse {
   final DateTime createdAt;
   final int versionNumber;
   final List<NutritionPlanItem> items;
+  // All three or none; when present they sum to 100.
+  final int? carbsTargetPercent, proteinTargetPercent, fatTargetPercent;
 }
 
 class NutritionPlanApi {
@@ -132,6 +143,23 @@ class NutritionPlanApi {
 
   static bool _target(Object? value) =>
       value == null || (value is num && value.isFinite && value > 0);
+  static bool _macroTargets(List<Object?> values) =>
+      values.every((value) => value == null) ||
+      (values.every((value) => value is int && value >= 0 && value <= 100) &&
+          values.fold<int>(0, (sum, value) => sum + (value as int)) == 100);
+  static bool _food(Object? food, Object? portion, Object? servings) =>
+      food == null
+      ? portion == null && servings == null
+      : _uuid(food) &&
+            servings is num &&
+            servings >= 0.5 &&
+            servings <= 20 &&
+            (servings * 2) % 1 == 0 &&
+            (portion == null ||
+                (portion is String &&
+                    portion.isNotEmpty &&
+                    portion.length <= 64 &&
+                    portion.trim() == portion));
   static NutritionPlanResponse _plan(Object? value) {
     final row = _object(value, const [
       'id',
@@ -147,8 +175,16 @@ class NutritionPlanApi {
       'items',
       'versionId',
       'versionNumber',
+      'carbsTargetPercent',
+      'proteinTargetPercent',
+      'fatTargetPercent',
     ]);
     final created = row['createdAt'];
+    final macros = [
+      row['carbsTargetPercent'],
+      row['proteinTargetPercent'],
+      row['fatTargetPercent'],
+    ];
     if (!_uuid(row['id']) ||
         !_uuid(row['clientId']) ||
         (row['dietitianId'] != null && !_uuid(row['dietitianId'])) ||
@@ -164,6 +200,7 @@ class NutritionPlanApi {
                     0)) ||
         !_target(row['dailyCaloriesTargetKcal']) ||
         !_target(row['dailyWaterTargetMl']) ||
+        !_macroTargets(macros) ||
         created is! String ||
         !RegExp(r'(Z|\+00:00)$').hasMatch(created) ||
         DateTime.tryParse(created) == null ||
@@ -185,6 +222,9 @@ class NutritionPlanApi {
         'sortOrder',
         'recipeId',
         'alternativeGroupId',
+        'foodItemId',
+        'foodPortionId',
+        'servings',
       ]);
       final day = item['dayOfWeek'];
       if (!_uuid(item['id']) ||
@@ -198,7 +238,8 @@ class NutritionPlanApi {
           (item['sortOrder'] as int) < 0 ||
           item['recipeId'] != null ||
           (item['alternativeGroupId'] != null &&
-              !_uuid(item['alternativeGroupId']))) {
+              !_uuid(item['alternativeGroupId'])) ||
+          !_food(item['foodItemId'], item['foodPortionId'], item['servings'])) {
         throw const NutritionPlanApiException.invalidResponse();
       }
       return NutritionPlanItem(
@@ -210,6 +251,9 @@ class NutritionPlanApi {
         recommendedQuantity: item['recommendedQuantity'] as String?,
         sortOrder: item['sortOrder'] as int,
         alternativeGroupId: item['alternativeGroupId'] as String?,
+        foodItemId: item['foodItemId'] as String?,
+        foodPortionId: item['foodPortionId'] as String?,
+        servings: item['servings'] as num?,
       );
     }).toList()..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     final groups = <String, List<NutritionPlanItem>>{};
@@ -244,6 +288,9 @@ class NutritionPlanApi {
       versionId: row['versionId'] as String,
       versionNumber: row['versionNumber'] as int,
       items: List.unmodifiable(items),
+      carbsTargetPercent: macros[0] as int?,
+      proteinTargetPercent: macros[1] as int?,
+      fatTargetPercent: macros[2] as int?,
     );
   }
 }

@@ -102,6 +102,19 @@ public sealed class LabDocumentTests
     }
 
     [Fact]
+    public void SyntheticStorageDefaultsToPerUserFolderOutsideRepositoryWhenPathIsEmpty()
+    {
+        var expected = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SmartNutrition", "lab-synthetic-documents");
+        Assert.Equal(expected, LocalLabDocumentStorage.StoragePath(new LabReportOptions { SyntheticDevelopmentEnabled = true }));
+        Assert.Equal(expected, LocalLabDocumentStorage.StoragePath(new LabReportOptions { SyntheticDevelopmentEnabled = true, LocalStoragePath = "  " }));
+        Assert.True(Path.IsPathFullyQualified(expected));
+        var custom = Path.Combine(Path.GetTempPath(), "custom-lab-root");
+        Assert.Equal(custom, LocalLabDocumentStorage.StoragePath(new LabReportOptions { SyntheticDevelopmentEnabled = true, LocalStoragePath = custom }));
+        // Without synthetic mode an empty path still means "not configured".
+        Assert.Equal("", LocalLabDocumentStorage.StoragePath(new LabReportOptions()));
+    }
+
+    [Fact]
     public async Task UploadCapacityBoundsMemoryBeforeMultipartReadingAndReleasesOnFailure()
     {
         var capacity = new LabUploadCapacity();

@@ -19,7 +19,11 @@ Map<String, Object?> item(int number, {int? day, String? group}) => {
   'sortOrder': number,
   'recipeId': null,
   'alternativeGroupId': group,
+  'foodItemId': null,
+  'foodPortionId': null,
+  'servings': null,
 };
+const foodId = '77777777-7777-4777-8777-777777777777';
 Map<String, Object?> program() => {
   'id': planId,
   'clientId': clientId,
@@ -33,6 +37,9 @@ Map<String, Object?> program() => {
   'createdAt': '2026-11-02T10:00:00Z',
   'versionId': '55555555-5555-4555-8555-555555555555',
   'versionNumber': 1,
+  'carbsTargetPercent': null,
+  'proteinTargetPercent': null,
+  'fatTargetPercent': null,
   'items': [item(1)],
 };
 void main() {
@@ -149,6 +156,35 @@ void main() {
     },
   );
   test(
+    'catalog-linked items and macro targets from the plan editor are accepted',
+    () async {
+      resource = (r) => reply(r, 200, {
+        ...program(),
+        'carbsTargetPercent': 50,
+        'proteinTargetPercent': 20,
+        'fatTargetPercent': 30,
+        'items': [
+          {
+            ...item(1),
+            'foodItemId': foodId,
+            'foodPortionId': 'p1',
+            'servings': 1.5,
+          },
+          {...item(2), 'foodItemId': foodId, 'servings': 2},
+        ],
+      });
+      final result = (await api.active())!;
+      expect(result.carbsTargetPercent, 50);
+      expect(result.proteinTargetPercent, 20);
+      expect(result.fatTargetPercent, 30);
+      expect(result.items.first.foodItemId, foodId);
+      expect(result.items.first.foodPortionId, 'p1');
+      expect(result.items.first.servings, 1.5);
+      expect(result.items.last.foodPortionId, isNull);
+      expect(result.items.last.servings, 2);
+    },
+  );
+  test(
     'valid full program larger than 64 KiB is not truncated by the small Auth cap',
     () async {
       final items = List.generate(
@@ -240,6 +276,47 @@ void main() {
     'invalid date': () => {...program(), 'startDate': '2026-02-30'},
     'negative target': () => {...program(), 'dailyCaloriesTargetKcal': -1},
     'invalid version': () => {...program(), 'versionNumber': 0},
+    'missing macro target key': () => program()..remove('fatTargetPercent'),
+    'partial macro targets': () => {...program(), 'carbsTargetPercent': 100},
+    'macro targets not summing to 100': () => {
+      ...program(),
+      'carbsTargetPercent': 50,
+      'proteinTargetPercent': 20,
+      'fatTargetPercent': 20,
+    },
+    'missing food link key': () => {
+      ...program(),
+      'items': [item(1)..remove('servings')],
+    },
+    'servings without food': () => {
+      ...program(),
+      'items': [
+        {...item(1), 'servings': 1},
+      ],
+    },
+    'food without servings': () => {
+      ...program(),
+      'items': [
+        {...item(1), 'foodItemId': foodId},
+      ],
+    },
+    'servings outside half steps': () => {
+      ...program(),
+      'items': [
+        {...item(1), 'foodItemId': foodId, 'servings': 1.3},
+      ],
+    },
+    'invalid portion id': () => {
+      ...program(),
+      'items': [
+        {
+          ...item(1),
+          'foodItemId': foodId,
+          'servings': 1,
+          'foodPortionId': ' p ',
+        },
+      ],
+    },
   };
   for (final entry in badPrograms.entries) {
     test(

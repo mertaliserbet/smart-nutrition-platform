@@ -25,10 +25,11 @@ public sealed class LocalLabDocumentStorage : ILabDocumentStorage
     public LocalLabDocumentStorage(IOptions<LabReportOptions> options, IWebHostEnvironment environment)
     {
         var settings = options.Value;
+        var path = StoragePath(settings);
         if (!environment.IsDevelopment() ||
-            !settings.SyntheticDevelopmentEnabled && !Directory.Exists(settings.LocalStoragePath)) return;
-        if (!Path.IsPathFullyQualified(settings.LocalStoragePath)) throw new InvalidOperationException("A private synthetic document directory is required.");
-        var root = Path.GetFullPath(settings.LocalStoragePath).TrimEnd(Path.DirectorySeparatorChar);
+            !settings.SyntheticDevelopmentEnabled && !Directory.Exists(path)) return;
+        if (!Path.IsPathFullyQualified(path)) throw new InvalidOperationException("A private synthetic document directory is required.");
+        var root = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar);
         var source = new DirectoryInfo(environment.ContentRootPath);
         for (var ancestor = source; ancestor is not null; ancestor = ancestor.Parent)
         {
@@ -54,6 +55,11 @@ public sealed class LocalLabDocumentStorage : ILabDocumentStorage
         else File.SetUnixFileMode(root, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         _root = root;
     }
+    // Synthetic mode without an explicit path uses a per-user folder, so every developer's
+    // checkout works without machine-specific settings and nothing lands in the repository.
+    internal static string StoragePath(LabReportOptions settings) =>
+        !settings.SyntheticDevelopmentEnabled || !string.IsNullOrWhiteSpace(settings.LocalStoragePath) ? settings.LocalStoragePath
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SmartNutrition", "lab-synthetic-documents");
     private static bool Within(string path, string root) => path.Equals(Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase) ||
         path.StartsWith(Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
     private static void CheckAncestors(string path)

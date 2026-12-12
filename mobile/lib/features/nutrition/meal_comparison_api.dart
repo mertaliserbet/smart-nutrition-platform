@@ -149,6 +149,9 @@ class MealComparisonApi {
         'sortOrder',
         'recipeId',
         'alternativeGroupId',
+        'foodItemId',
+        'foodPortionId',
+        'servings',
       ]);
       final item = expected[i];
       if (row['id'] != item.id ||
@@ -159,7 +162,10 @@ class MealComparisonApi {
           row['recommendedQuantity'] != item.recommendedQuantity ||
           row['sortOrder'] != item.sortOrder ||
           row['recipeId'] != null ||
-          row['alternativeGroupId'] != item.alternativeGroupId) {
+          row['alternativeGroupId'] != item.alternativeGroupId ||
+          row['foodItemId'] != item.foodItemId ||
+          row['foodPortionId'] != item.foodPortionId ||
+          row['servings'] != item.servings) {
         throw const MealComparisonApiException.invalid();
       }
     }
@@ -239,6 +245,9 @@ class MealComparisonApi {
       'dailyCaloriesTargetKcal',
       'dailyWaterTargetMl',
       'items',
+      'carbsTargetPercent',
+      'proteinTargetPercent',
+      'fatTargetPercent',
     ]);
     if (row['clientId'] != plan.clientId ||
         row['date'] != date ||
@@ -251,7 +260,10 @@ class MealComparisonApi {
         snapshot['startDate'] != plan.startDate ||
         snapshot['endDate'] != plan.endDate ||
         snapshot['dailyCaloriesTargetKcal'] != plan.dailyCaloriesTargetKcal ||
-        snapshot['dailyWaterTargetMl'] != plan.dailyWaterTargetMl) {
+        snapshot['dailyWaterTargetMl'] != plan.dailyWaterTargetMl ||
+        snapshot['carbsTargetPercent'] != plan.carbsTargetPercent ||
+        snapshot['proteinTargetPercent'] != plan.proteinTargetPercent ||
+        snapshot['fatTargetPercent'] != plan.fatTargetPercent) {
       throw const MealComparisonApiException.invalid();
     }
     _items(snapshot['items'], plan.items);

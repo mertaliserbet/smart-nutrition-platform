@@ -52,6 +52,9 @@ class DayTestSession extends WaterTestSession {
         'createdAt': instant,
         'versionId': versionId,
         'versionNumber': 1,
+        'carbsTargetPercent': null,
+        'proteinTargetPercent': null,
+        'fatTargetPercent': null,
         'items': [
           for (final (index, meal) in [
             ('breakfast', 'Yulaf, yoğurt ve meyve'),
@@ -68,6 +71,9 @@ class DayTestSession extends WaterTestSession {
               'recipeId': null,
               'sortOrder': index,
               'alternativeGroupId': null,
+              'foodItemId': null,
+              'foodPortionId': null,
+              'servings': null,
             },
         ],
       };

@@ -22,6 +22,9 @@ NutritionPlanResponse comparisonPlan({
   createdAt: DateTime.utc(2026, 1, 1),
   versionId: '55555555-5555-4555-8555-${version.toString().padLeft(12, '0')}',
   versionNumber: version,
+  carbsTargetPercent: 50,
+  proteinTargetPercent: 20,
+  fatTargetPercent: 30,
   items: [
     for (var i = 1; i <= 2; i++)
       NutritionPlanItem(
@@ -33,6 +36,8 @@ NutritionPlanResponse comparisonPlan({
         recommendedQuantity: i == 1 ? '1 kâse' : null,
         sortOrder: i,
         alternativeGroupId: '66666666-6666-4666-8666-666666666666',
+        foodItemId: i == 1 ? '77777777-7777-4777-8777-777777777777' : null,
+        servings: i == 1 ? 1.5 : null,
       ),
   ],
 );
@@ -46,6 +51,9 @@ Map<String, Object?> comparisonItemJson(NutritionPlanItem item) => {
   'sortOrder': item.sortOrder,
   'recipeId': null,
   'alternativeGroupId': item.alternativeGroupId,
+  'foodItemId': item.foodItemId,
+  'foodPortionId': item.foodPortionId,
+  'servings': item.servings,
 };
 Map<String, Object?> comparisonPlanJson(NutritionPlanResponse plan) => {
   'id': plan.id,
@@ -60,6 +68,9 @@ Map<String, Object?> comparisonPlanJson(NutritionPlanResponse plan) => {
   'createdAt': plan.createdAt.toIso8601String(),
   'versionId': plan.versionId,
   'versionNumber': plan.versionNumber,
+  'carbsTargetPercent': plan.carbsTargetPercent,
+  'proteinTargetPercent': plan.proteinTargetPercent,
+  'fatTargetPercent': plan.fatTargetPercent,
   'items': plan.items.map(comparisonItemJson).toList(),
 };
 Map<String, dynamic> comparisonJson(
@@ -99,6 +110,9 @@ Map<String, dynamic> comparisonJson(
               'dailyCaloriesTargetKcal': plan.dailyCaloriesTargetKcal,
               'dailyWaterTargetMl': plan.dailyWaterTargetMl,
               'items': plan.items.map(comparisonItemJson).toList(),
+              'carbsTargetPercent': plan.carbsTargetPercent,
+              'proteinTargetPercent': plan.proteinTargetPercent,
+              'fatTargetPercent': plan.fatTargetPercent,
             },
           },
           'date': day.from.toIso8601String().substring(0, 10),
