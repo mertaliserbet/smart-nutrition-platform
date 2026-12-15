@@ -5,6 +5,7 @@ import '../auth/auth_session.dart';
 import '../auth/login_api.dart';
 import '../water/water_log_api.dart';
 import 'nutrition_plan_api.dart';
+import '../../core/network/json_api.dart';
 
 const comparisonNutrients = {
   'caloriesKcal': ('Kalori', 'kcal'),
@@ -113,12 +114,11 @@ class MealComparisonApi {
   }
 
   static Map<String, dynamic> _object(Object? value, List<String> keys) {
-    if (value is! Map<String, dynamic> ||
-        value.length != keys.length ||
-        !keys.every(value.containsKey)) {
+    final object = jsonObjectWithKeys(value, keys);
+    if (object == null) {
       throw const MealComparisonApiException.invalid();
     }
-    return value;
+    return object;
   }
 
   static bool _count(Object? value) =>

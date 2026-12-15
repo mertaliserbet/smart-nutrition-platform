@@ -177,7 +177,12 @@ class DietitianApi {
     final response = await session.authorizedRequest(path: path.toString());
     _success(response, 200);
     return _page(response.body, (value) {
-      final row = _object(value, const ['id', 'displayName']);
+      // The public directory never carries verification/review details.
+      final row = _object(
+        value,
+        const ['id', 'displayName'],
+        forbidden: const ['isVerified', 'rejectionReason'],
+      );
       if (!_uuid(row['id']) ||
           row['displayName'] is! String ||
           (row['displayName'] as String).trim().isEmpty) {
@@ -442,13 +447,16 @@ class DietitianApi {
     );
   }
 
-  static Map<String, dynamic> _object(Object? value, List<String> keys) {
-    if (value is! Map<String, dynamic> ||
-        value.length != keys.length ||
-        !keys.every(value.containsKey)) {
+  static Map<String, dynamic> _object(
+    Object? value,
+    List<String> keys, {
+    List<String> forbidden = const [],
+  }) {
+    final object = jsonObjectWithKeys(value, keys, forbidden: forbidden);
+    if (object == null) {
       throw const DietitianApiException.invalidResponse();
     }
-    return value;
+    return object;
   }
 
   static bool _uuid(Object? value) =>

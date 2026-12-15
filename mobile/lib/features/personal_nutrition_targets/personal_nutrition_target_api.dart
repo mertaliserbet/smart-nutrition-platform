@@ -67,7 +67,8 @@ class PersonalNutritionTargetApi {
       value is num && value.isFinite && value > 0 && value <= maximum;
   static PersonalNutritionTargetResponse _parse(Object? body) {
     if (body is! Map<String, dynamic> ||
-        body.length != 6 ||
+        // Own targets only; another client's id must never be accepted.
+        body.containsKey('clientId') ||
         body['source'] != 'personal' ||
         personalTargetFields.any(
           (f) => !body.containsKey(f.key) || !valid(body[f.key], f.maximum),

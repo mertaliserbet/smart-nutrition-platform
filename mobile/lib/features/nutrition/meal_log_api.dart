@@ -257,12 +257,11 @@ class MealLogApi {
   }
 
   static Map<String, dynamic> _object(Object? value, List<String> keys) {
-    if (value is! Map<String, dynamic> ||
-        value.length != keys.length ||
-        !keys.every(value.containsKey)) {
+    final object = jsonObjectWithKeys(value, keys);
+    if (object == null) {
       throw const MealLogApiException.invalid();
     }
-    return value;
+    return object;
   }
 
   static bool _uuid(Object? value) =>

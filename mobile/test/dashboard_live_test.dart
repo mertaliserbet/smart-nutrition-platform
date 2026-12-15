@@ -174,15 +174,18 @@ void main() {
       ];
       water.total = 750;
       await pump(tester);
-      expect(find.text('125 kcal · Bilinen toplam'), findsOneWidget);
-      expect(find.text('10 g · Bilinen toplam'), findsOneWidget);
+      // The known total is always shown; the unknown item is counted, never zero.
+      expect(find.text('125 kcal'), findsOneWidget);
+      expect(find.text('10 g'), findsNWidgets(2));
       expect(find.text('40 g'), findsOneWidget);
-      expect(find.text('10 g'), findsOneWidget);
       expect(find.text('750 ml'), findsOneWidget);
       expect(
-        find.textContaining('tam tüketim toplamı bilinmiyor'),
+        find.text(
+          '1 öğede kalori bilinmiyor; gerçek toplam daha yüksek olabilir.',
+        ),
         findsOneWidget,
       );
+      expect(find.textContaining('Bilinen toplam'), findsNothing);
     },
   );
   testWidgets(
@@ -314,6 +317,43 @@ void main() {
       expect(find.text('0 ml'), findsOneWidget);
     },
   );
+  testWidgets('unknown items still show known progress against the goal', (
+    tester,
+  ) async {
+    meals.rows = [meal(), meal(calories: null, name: 'Fotoğraftan öğün')];
+    targets.value = const PersonalNutritionTargetResponse(
+      dailyCaloriesTargetKcal: 500,
+      dailyProteinTargetGrams: null,
+      dailyCarbsTargetGrams: null,
+      dailyFatTargetGrams: null,
+      dailyWaterTargetMl: null,
+    );
+    await pump(tester);
+    expect(find.text('125 / 500 kcal'), findsOneWidget);
+    final semantics = tester.ensureSemantics();
+    expect(
+      tester
+          .getSemantics(find.bySemanticsLabel('Günlük enerji ilerlemesi'))
+          .getSemanticsData()
+          .value,
+      'En az 125 / 500',
+    );
+    semantics.dispose();
+  });
+  testWidgets('only unknown items say unknown instead of an invented zero', (
+    tester,
+  ) async {
+    meals.rows = [meal(calories: null, protein: null)];
+    await pump(tester);
+    expect(find.text('Bilinmiyor'), findsNWidgets(2));
+    expect(find.text('0 kcal'), findsNothing);
+    expect(
+      find.text(
+        '1 öğede kalori bilinmiyor; gerçek toplam daha yüksek olabilir.',
+      ),
+      findsOneWidget,
+    );
+  });
   testWidgets(
     'personal goals compare actual consumption and saving refreshes Dashboard',
     (tester) async {

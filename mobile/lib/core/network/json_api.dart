@@ -151,6 +151,23 @@ Future<JsonApiResponse> requestJson({
   }
 }
 
+/// Returns [value] when it is a JSON object containing every key in [keys],
+/// otherwise null. Every expected key must be present (nullable ones too);
+/// fields the backend adds later are ignored, so an additive API change does
+/// not reject the whole response. Callers still validate each expected value.
+/// [forbidden] names sensitive fields that must never reach this screen
+/// (e.g. unverified clinical content); their presence still fails closed.
+Map<String, dynamic>? jsonObjectWithKeys(
+  Object? value,
+  List<String> keys, {
+  List<String> forbidden = const [],
+}) =>
+    value is Map<String, dynamic> &&
+        keys.every(value.containsKey) &&
+        !forbidden.any(value.containsKey)
+    ? value
+    : null;
+
 String? apiErrorCode(Object? body) {
   if (body is Map<String, dynamic> && body['requestId'] is String) {
     final error = body['error'];

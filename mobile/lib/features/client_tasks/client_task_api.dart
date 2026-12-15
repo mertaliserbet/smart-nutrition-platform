@@ -3,6 +3,7 @@ import 'dart:io';
 
 import '../auth/auth_session.dart';
 import '../auth/login_api.dart';
+import '../../core/network/json_api.dart';
 
 enum ClientTaskStatus {
   pending('pending', 'Bekliyor'),
@@ -292,12 +293,11 @@ class ClientTaskApi {
   }
 
   static Map<String, dynamic> _object(Object? value, List<String> keys) {
-    if (value is! Map<String, dynamic> ||
-        value.length != keys.length ||
-        keys.any((key) => !value.containsKey(key))) {
+    final object = jsonObjectWithKeys(value, keys);
+    if (object == null) {
       throw const ClientTaskApiException.invalid();
     }
-    return value;
+    return object;
   }
 
   static final _uuid = RegExp(

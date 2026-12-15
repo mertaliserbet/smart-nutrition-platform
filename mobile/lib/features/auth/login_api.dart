@@ -59,7 +59,6 @@ class LoginApi {
   LoginUserResponse _pair(JsonApiResponse response) {
     final body = response.body;
     if (body is! Map<String, dynamic> ||
-        body.length != 5 ||
         body['tokenType'] != 'Bearer' ||
         body['accessToken'] is! String ||
         !RegExp(
@@ -108,7 +107,6 @@ class LoginApi {
     _requireSuccess(response);
     final body = response.body;
     if (body is! Map<String, dynamic> ||
-        body.length != 5 ||
         body['id'] is! String ||
         !RegExp(
           r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',

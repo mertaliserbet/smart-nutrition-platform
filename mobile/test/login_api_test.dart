@@ -167,7 +167,6 @@ void main() {
     'non JWT token': (body) => body['accessToken'] = 'opaque',
     'bad expiry': (body) => body['expiresAt'] = 'not-a-dateZ',
     'non UTC expiry': (body) => body['expiresAt'] = '2026-10-31T16:00:00+03:00',
-    'extra field': (body) => body['unexpected'] = 'private',
   }.entries) {
     test('malformed login response: ${mutation.key}', () async {
       server.listen((request) async {
@@ -192,7 +191,6 @@ void main() {
     'missing name': (body) => body.remove('displayName'),
     'invalid uuid': (body) => body['id'] = 'wrong',
     'wrong verified type': (body) => body['isEmailVerified'] = 'true',
-    'extra field': (body) => body['passwordHash'] = 'private',
   }.entries) {
     test('me cannot open the gate with ${mutation.key}', () async {
       server.listen((request) async {
@@ -209,6 +207,20 @@ void main() {
       );
     });
   }
+
+  test('fields added later to login and me responses are ignored', () async {
+    server.listen((request) async {
+      await request.drain<void>();
+      final body = request.uri.path.endsWith('/me')
+          ? {...validUser(), 'newField': 'synthetic'}
+          : {...validLogin(), 'newField': 'synthetic'};
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(jsonEncode(body));
+      await request.response.close();
+    });
+    await api.login(email: 'synthetic@example.test', password: 'secret');
+    expect((await api.currentUser(testToken)).role, validUser()['role']);
+  });
 
   test('malformed 200 response is never a successful login', () async {
     server.listen((request) async {

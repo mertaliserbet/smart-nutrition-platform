@@ -28,7 +28,6 @@ class RegistrationApi {
       final body = response.body;
       if (response.statusCode == HttpStatus.created) {
         if (body is Map<String, dynamic> &&
-            body.length == 1 &&
             body['id'] is String &&
             RegExp(
               r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',

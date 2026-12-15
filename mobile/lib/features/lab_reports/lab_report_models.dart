@@ -1,15 +1,19 @@
 import 'package:flutter/foundation.dart';
+import '../../core/network/json_api.dart';
 
 abstract final class LabJson {
   static Never invalid() =>
       throw const FormatException('Invalid lab metadata.');
-  static Map<String, dynamic> object(Object? v, List<String> keys) {
-    if (v is! Map<String, dynamic> ||
-        v.length != keys.length ||
-        !keys.every(v.containsKey)) {
+  static Map<String, dynamic> object(
+    Object? v,
+    List<String> keys, {
+    List<String> forbidden = const [],
+  }) {
+    final object = jsonObjectWithKeys(v, keys, forbidden: forbidden);
+    if (object == null) {
       invalid();
     }
-    return v;
+    return object;
   }
 
   static String id(Object? v) {
@@ -64,14 +68,18 @@ abstract final class LabJson {
 
 class LabDocumentSummary {
   LabDocumentSummary(Object? v) {
-    final j = LabJson.object(v, [
-      'id',
-      'originalFileName',
-      'mediaType',
-      'sizeBytes',
-      'pageCount',
-      'status',
-    ]);
+    final j = LabJson.object(
+      v,
+      [
+        'id',
+        'originalFileName',
+        'mediaType',
+        'sizeBytes',
+        'pageCount',
+        'status',
+      ],
+      forbidden: const ['storageKey'],
+    );
     id = LabJson.id(j['id']);
     name = LabJson.text(j['originalFileName']);
     mediaType = LabJson.choice(j['mediaType'], [
@@ -106,20 +114,25 @@ class LabDocumentSummary {
 
 class LabReportSummaryResponse {
   LabReportSummaryResponse(Object? v) {
-    final j = LabJson.object(v, [
-      'id',
-      'clientId',
-      'source',
-      'labName',
-      'collectedAt',
-      'collectedDate',
-      'createdAt',
-      'updatedAt',
-      'versionNumber',
-      'processingStatus',
-      'verificationStatus',
-      'document',
-    ]);
+    final j = LabJson.object(
+      v,
+      [
+        'id',
+        'clientId',
+        'source',
+        'labName',
+        'collectedAt',
+        'collectedDate',
+        'createdAt',
+        'updatedAt',
+        'versionNumber',
+        'processingStatus',
+        'verificationStatus',
+        'document',
+        // Unverified clinical content never belongs in the client's history.
+      ],
+      forbidden: const ['results', 'insights', 'referenceEvaluation'],
+    );
     id = LabJson.id(j['id']);
     clientId = LabJson.id(j['clientId']);
     source = LabJson.choice(j['source'], ['document', 'manual']);

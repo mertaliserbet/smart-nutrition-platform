@@ -21,9 +21,11 @@ class DayProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Unknown items are never counted as zero, but the known part still
+    // fills the bar; the real total can only be higher.
     final valid =
         total != null &&
-        total!.missing == 0 &&
+        total!.known > 0 &&
         target.value != null &&
         !target.loading &&
         !target.failed;
@@ -33,7 +35,7 @@ class DayProgress extends StatelessWidget {
     return Semantics(
       label: label,
       value: valid
-          ? '${dayNumber(total!.value)} / ${dayNumber(target.value!)}'
+          ? '${total!.missing > 0 ? 'En az ' : ''}${dayNumber(total!.value)} / ${dayNumber(target.value!)}'
           : 'İlerleme hesaplanamıyor',
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
@@ -83,11 +85,7 @@ class DayEnergyCard extends StatelessWidget {
     EffectiveNutritionTarget target,
     String unit,
   ) {
-    if (total.missing > 0) {
-      return total.known == 0
-          ? 'Belirtilmemiş'
-          : '${dayNumber(total.value)} $unit · Bilinen toplam';
-    }
+    if (total.missing > 0 && total.known == 0) return 'Bilinmiyor';
     final consumed = dayNumber(total.value);
     if (target.value == null || target.loading || target.failed) {
       return '$consumed $unit';
@@ -136,8 +134,7 @@ class DayEnergyCard extends StatelessWidget {
                     );
               if (amount == null) return heading;
               if (constraints.maxWidth < 310 ||
-                  MediaQuery.textScalerOf(context).scale(1) > 1.3 ||
-                  data!.calories.missing > 0) {
+                  MediaQuery.textScalerOf(context).scale(1) > 1.3) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [heading, const SizedBox(height: 8), amount],
@@ -185,8 +182,18 @@ class DayEnergyCard extends StatelessWidget {
               ),
               if (index < 2) const SizedBox(height: 12),
             ],
-            if ([
-              data.calories,
+            if (data.calories.missing > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  '${data.calories.missing} öğede kalori bilinmiyor; gerçek toplam daha yüksek olabilir.',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: OnboardingTheme.muted,
+                  ),
+                ),
+              )
+            else if ([
               data.protein,
               data.carbs,
               data.fat,
@@ -194,7 +201,7 @@ class DayEnergyCard extends StatelessWidget {
               const Padding(
                 padding: EdgeInsets.only(top: 12),
                 child: Text(
-                  'Eksik besin değerleri var; tam tüketim toplamı bilinmiyor. Eksik değerler sıfır kabul edilmez.',
+                  'Bazı öğelerde protein, karbonhidrat veya yağ değeri bilinmiyor.',
                   style: TextStyle(fontSize: 13, color: OnboardingTheme.muted),
                 ),
               ),
@@ -272,8 +279,7 @@ class _MacroRow extends StatelessWidget {
         label: '$name ilerlemesi',
       );
       if (constraints.maxWidth < 270 ||
-          MediaQuery.textScalerOf(context).scale(1) > 1.3 ||
-          total.missing > 0) {
+          MediaQuery.textScalerOf(context).scale(1) > 1.3) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

@@ -149,6 +149,14 @@ void main() {
       );
     },
   );
+  test('non-sensitive fields added later by the backend are ignored', () async {
+    resource = (request) =>
+        reply(request, 200, response()..['newField'] = 'synthetic');
+    expect(
+      (await api.get()).dailyWaterTargetMl,
+      response()['dailyWaterTargetMl'],
+    );
+  });
   test('GET refreshes once while PATCH is never replayed after 401', () async {
     var requests = 0;
     resource = (request) async {

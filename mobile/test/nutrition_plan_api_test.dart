@@ -184,6 +184,16 @@ void main() {
       expect(result.items.last.servings, 2);
     },
   );
+  test('fields added later by the backend are ignored', () async {
+    resource = (r) => reply(r, 200, {
+      ...program(),
+      'newField': [],
+      'items': [
+        {...item(1), 'newField': 1},
+      ],
+    });
+    expect((await api.active())!.items.single.id, item(1)['id']);
+  });
   test(
     'valid full program larger than 64 KiB is not truncated by the small Auth cap',
     () async {
@@ -264,7 +274,6 @@ void main() {
         {...item(1), 'mealType': 'unknown'},
       ],
     },
-    'unapproved food structure': () => {...program(), 'foods': []},
     'single alternative': () => {
       ...program(),
       'items': [item(1, group: expertId)],

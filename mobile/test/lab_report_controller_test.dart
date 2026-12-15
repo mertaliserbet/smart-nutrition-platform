@@ -56,6 +56,11 @@ void main() {
       expect(() => LabReportSummaryResponse(j), throwsFormatException);
     });
   }
+  test('non-sensitive fields added later by the backend are ignored', () {
+    final j = labSummary()..['newField'] = 'synthetic';
+    (j['document'] as Map)['newField'] = 1;
+    expect(LabReportSummaryResponse(j).id, labSummary()['id']);
+  });
   test('withdrawal keeps historical acceptance but closes active consent', () {
     final r = ConsentRecordResponse(labConsent(withdrawn: true));
     expect(r.granted, isTrue);
