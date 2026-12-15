@@ -4,9 +4,10 @@ import 'food_analysis_api.dart';
 import 'food_analysis_models.dart';
 
 const foodPreparationLabels = {
-  'raw': 'Çiğ',
+  'raw': 'Pişmeden önce',
   'cooked': 'Pişmiş',
-  'unknown': 'Hazırlama bilgisi yok',
+  'ready': 'Hazır tüketilen',
+  'unknown': 'Belirtilmemiş',
 };
 Future<FoodSelection?> editFoodSelection(
   BuildContext context,
@@ -132,7 +133,7 @@ class _FoodSelectionEditorState extends State<FoodSelectionEditor> {
                   'Katalog: ${_food!.name} · ${foodPreparationLabels[_food!.preparation]}',
                 ),
                 Text(
-                  'USDA ${_food!.sourceId} · ${_food!.version} · ${_food!.license}',
+                  '${_food!.sourceLabel} · sürüm ${_food!.version}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ] else
@@ -399,7 +400,7 @@ class _FoodCatalogPickerState extends State<FoodCatalogPicker> {
                       ListTile(
                         title: Text(food.name),
                         subtitle: Text(
-                          '${foodPreparationLabels[food.preparation]} · USDA ${food.sourceId}\n100 g: ${foodValue(food.nutrients[0], unit: 'kcal')}',
+                          '${foodPreparationLabels[food.preparation]} · ${food.sourceLabel}\n100 g: ${foodValue(food.nutrients[0], unit: 'kcal')}',
                         ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: _busy

@@ -35,7 +35,7 @@ public sealed class FoodItemsController(AppDbContext database, RelationshipAcces
         NoBody(); var input = FoodItemQuery.Read(Request);
         await RequireAccess(token);
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
-        var query = database.Set<FoodItem>().AsNoTracking();
+        var query = database.Set<FoodItem>().AsNoTracking().Where(x => x.IsActive);
         if (input.Preparation is not null) query = query.Where(x => x.Preparation == input.Preparation);
         foreach (var term in input.Terms)
         {

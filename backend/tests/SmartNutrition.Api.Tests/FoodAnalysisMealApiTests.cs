@@ -69,19 +69,24 @@ public sealed class FoodAnalysisMealApiTests
     }
 
     [PostgresFact]
-    public async Task ActualUsdaCatalogueReturnsExactAmbiguousAndUnmatchedCandidatesWithoutSelectingOne()
+    public async Task ProjectCatalogueReturnsExactDishAmbiguousAndUnmatchedCandidatesWithoutSelectingOne()
     {
         await using var factory = await Factory(); var actor = await Seed(factory); using var client = await Bearer(factory, actor.UserId);
         var id = await SeedAnalysis(factory,actor.ProfileId,FoodAnalysisMealTests.Analysis(
-            FoodAnalysisMealTests.Suggestion("BULGUR, PİŞMİŞ","cooked"),FoodAnalysisMealTests.Suggestion("PİRİNÇ"),FoodAnalysisMealTests.Suggestion("Menemen","mixed")));
+            FoodAnalysisMealTests.Suggestion("BULGUR, HAŞLANMIŞ","cooked"),FoodAnalysisMealTests.Suggestion("PİRİNÇ"),
+            FoodAnalysisMealTests.Suggestion("Sentetik bilinmeyen yemek","mixed"),FoodAnalysisMealTests.Suggestion("Kırmızı mercimek çorbası","mixed")));
         using var response = await client.GetAsync(Analysis(id,"matches")); Assert.Equal(HttpStatusCode.OK,response.StatusCode);
         Assert.Contains("no-store",response.Headers.CacheControl!.ToString());
         var body = (await response.Content.ReadFromJsonAsync<FoodAnalysisMatchesResponse>())!;
-        Assert.Null(body.MealLogId); Assert.Equal(3,body.Matches.Count);
+        Assert.Null(body.MealLogId); Assert.Equal(4,body.Matches.Count);
         Assert.Equal("exact",body.Matches[0].Status); Assert.Equal("cooked",Assert.Single(body.Matches[0].Candidates).FoodItem.Preparation);
         Assert.Equal("ambiguous",body.Matches[1].Status); Assert.True(body.Matches[1].TotalCandidateCount>1);
         Assert.Contains(body.Matches[1].Candidates,x=>x.FoodItem.Preparation=="raw"); Assert.Contains(body.Matches[1].Candidates,x=>x.FoodItem.Preparation=="cooked");
         Assert.Equal("unmatched",body.Matches[2].Status); Assert.Empty(body.Matches[2].Candidates);
+        // A Turkish dish seen in a photo matches the project's standard-recipe record by its alias.
+        Assert.Equal("exact",body.Matches[3].Status); var soup=Assert.Single(body.Matches[3].Candidates);
+        Assert.Equal(("alias","Mercimek çorbası","dish","project"),(soup.MatchKind,soup.FoodItem.Name,soup.FoodItem.SourceDataType,soup.FoodItem.DataSource));
+        Assert.NotNull(soup.FoodItem.CaloriesKcal);
         await using var db=factory.Database(); Assert.Equal(0,await db.MealLogs.CountAsync());
     }
 
@@ -248,10 +253,13 @@ public sealed class FoodAnalysisMealApiTests
         using var manual=await client.PostAsJsonAsync(Meals,new {mealType="lunch",consumedAt="2026-11-30T12:00:00Z",source="manual",items=new[] {new {displayName="Sentetik manuel yemek",isEstimated=false,caloriesKcal=12.3456789m}}}); Assert.Equal(HttpStatusCode.Created,manual.StatusCode);
         var original=(await manual.Content.ReadFromJsonAsync<MealLogResponse>())!;
         await using var db=factory.Database(); var now=DateTimeOffset.UtcNow; var lab=new LabReport {ClientId=actor.ProfileId,CreatedByUserId=actor.UserId,CreatedAt=now,UpdatedAt=now,LabName="Synthetic M10 laboratory"}; db.LabReports.Add(lab); await db.SaveChangesAsync();
+        // The project catalogue must be removed before rolling back past it; the importer restores it afterwards.
+        await db.FoodItemPortions.ExecuteDeleteAsync(); await db.FoodItems.ExecuteDeleteAsync();
         var migration=db.GetService<IMigrator>(); await migration.MigrateAsync("20261130103624_AddFoodAnalyses"); await migration.MigrateAsync();
+        await new FoodCatalogImporter(db).ImportAsync();
         var loaded=await client.GetFromJsonAsync<MealLogResponse>(Meals+"/"+original.Id); Assert.Equal(12.3456789m,loaded!.Items[0].CaloriesKcal);
         Assert.Null((await db.MealLogs.SingleAsync()).FoodAnalysisConfirmedAt);
-        Assert.Equal(lab.Id,(await db.LabReports.SingleAsync()).Id); Assert.Equal(397,await db.FoodItems.CountAsync()); Assert.Equal(281,await db.FoodItemPortions.CountAsync());
+        Assert.Equal(lab.Id,(await db.LabReports.SingleAsync()).Id); var bundled=ProjectFoodCatalog.ReadBundled(); Assert.Equal(bundled.Count,await db.FoodItems.CountAsync()); Assert.Equal(bundled.Sum(x=>x.Portions.Count),await db.FoodItemPortions.CountAsync());
         var id=await SeedAnalysis(factory,actor.ProfileId); using var confirmed=await client.PostAsJsonAsync(Meals,Body(id,[FoodAnalysisMealTests.Item()])); Assert.Equal(HttpStatusCode.Created,confirmed.StatusCode);
         var error=await Assert.ThrowsAsync<PostgresException>(()=>migration.MigrateAsync("20261130103624_AddFoodAnalyses")); Assert.Equal(PostgresErrorCodes.CheckViolation,error.SqlState);
         Assert.Contains("20261130123952_AddFoodAnalysisMealConfirmation",await db.Database.GetAppliedMigrationsAsync()); Assert.Equal(2,await db.MealLogs.CountAsync());

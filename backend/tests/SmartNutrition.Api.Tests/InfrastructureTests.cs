@@ -141,7 +141,8 @@ public sealed class InfrastructureTests
             migration => Assert.EndsWith("_AddNutritionPlanFoodLinksAndMacroTargets", migration),
             migration => Assert.EndsWith("_AddDietitianApplicationRejections", migration),
             migration => Assert.EndsWith("_AddAfternoonAndLateSnackMealTypes", migration),
-            migration => Assert.EndsWith("_AddNutritionPlanTemplates", migration));
+            migration => Assert.EndsWith("_AddNutritionPlanTemplates", migration),
+            migration => Assert.EndsWith("_ReplaceUsdaCatalogWithProjectFoods", migration));
         Assert.IsType<PasswordHasher<User>>(scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>());
         Assert.IsType<UpperInvariantLookupNormalizer>(scope.ServiceProvider.GetRequiredService<ILookupNormalizer>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<UserRegistrationService>());

@@ -1,5 +1,5 @@
 import { isUuid } from '../relationships/relationshipApi'
-import { foodCategories, foodCategoryBySource } from './foodCategories'
+import { foodCategories } from './foodCategories'
 
 export type FoodPortion = { id: string; label: string; grams: number }
 export type CatalogFood = {
@@ -12,15 +12,15 @@ const nullable = (value: unknown) => value === null || (typeof value === 'number
 function food(value: unknown): CatalogFood | null {
   if (typeof value !== 'object' || value === null) return null
   const row = value as Record<string, unknown>
-  if (!isUuid(row.id) || typeof row.name !== 'string' || typeof row.sourceFoodId !== 'string' || typeof row.servingBasisGrams !== 'number' || row.servingBasisGrams <= 0 ||
+  if (!isUuid(row.id) || typeof row.name !== 'string' || typeof row.servingBasisGrams !== 'number' || row.servingBasisGrams <= 0 ||
     ![row.caloriesKcal, row.proteinGrams, row.carbsGrams, row.fatGrams].every(nullable) || !Array.isArray(row.portions)) return null
   const portions = row.portions.flatMap(item => {
     const portion = item as Record<string, unknown>
     return typeof portion?.sourcePortionId === 'string' && typeof portion.label === 'string' && typeof portion.gramWeight === 'number' && portion.gramWeight > 0
-      ? [{ id: portion.sourcePortionId, label: portion.label.replace(/\s*·.*$/, '').replace(/\s*\(USDA[^)]*\)|USDA\s*/g, '').trim(), grams: portion.gramWeight }] : []
+      ? [{ id: portion.sourcePortionId, label: portion.label.trim(), grams: portion.gramWeight }] : []
   })
-  const category = foodCategoryBySource.get(row.sourceFoodId)
-  return { id: row.id, name: row.name, category: category && foodCategories[category] ? category : '', basisGrams: row.servingBasisGrams, portions,
+  const category = typeof row.category === 'string' && foodCategories[row.category] ? row.category : ''
+  return { id: row.id, name: row.name, category, basisGrams: row.servingBasisGrams, portions,
     kcal: row.caloriesKcal as number | null, protein: row.proteinGrams as number | null, carbs: row.carbsGrams as number | null, fat: row.fatGrams as number | null }
 }
 
@@ -34,7 +34,7 @@ async function page(number: number, signal?: AbortSignal) {
 }
 
 let cache: Promise<CatalogFood[]> | undefined
-// shortcut: the 397-item catalog is loaded whole and filtered in the browser; switch to the API's q search if it grows past a few thousand rows.
+// shortcut: the small project catalog is loaded whole and filtered in the browser; switch to the API's q search if it grows past a few thousand rows.
 export function loadFoodCatalog() {
   cache ??= (async () => {
     const first = await page(1); const rest = Math.min(Math.ceil(first.total / 100), 20)

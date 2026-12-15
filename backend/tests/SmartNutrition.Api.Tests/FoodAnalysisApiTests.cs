@@ -209,11 +209,13 @@ public sealed class FoodAnalysisApiTests
         var user = await Seed(factory); var clientId = await db.ClientProfiles.Where(x => x.UserId == user).Select(x => x.Id).SingleAsync();
         var now = DateTimeOffset.UtcNow; var lab = new LabReport { ClientId=clientId,CreatedByUserId=user,CreatedAt=now,UpdatedAt=now,LabName="Synthetic M9 laboratory" };
         db.LabReports.Add(lab); await db.SaveChangesAsync();
+        var legacy = await LegacyFoodRow.InsertAsync(db);
+        await migrator.MigrateAsync(); Assert.Equal(lab.Id, (await db.LabReports.SingleAsync()).Id); Assert.Equal(legacy, (await db.FoodItems.SingleAsync()).Id);
         await new SmartNutrition.Api.Features.FoodItems.FoodCatalogImporter(db).ImportAsync();
-        await migrator.MigrateAsync(); Assert.Equal(lab.Id, (await db.LabReports.SingleAsync()).Id); Assert.Equal(397, await db.FoodItems.CountAsync());
+        var bundled = SmartNutrition.Api.Features.FoodItems.ProjectFoodCatalog.ReadBundled();
         using var client = await Bearer(factory, user); using var post = await Post(client); await Poll(client, (await post.Content.ReadFromJsonAsync<FoodAnalysisAcceptedResponse>())!.Id);
         var error = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync("20261130061355_AddFoodCatalog")); Assert.Equal(PostgresErrorCodes.CheckViolation, error.SqlState);
-        Assert.Equal(1, await db.FoodAnalyses.CountAsync()); Assert.Equal(281, await db.FoodItemPortions.CountAsync()); Assert.False(db.Database.HasPendingModelChanges());
+        Assert.Equal(1, await db.FoodAnalyses.CountAsync()); Assert.Equal(bundled.Sum(x => x.Portions.Count), await db.FoodItemPortions.CountAsync()); Assert.False(db.Database.HasPendingModelChanges());
     }
 
     [PostgresFact]

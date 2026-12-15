@@ -40,11 +40,12 @@ public sealed class FoodCatalogRollbackTests
             await WaitingLock(observer, relation, "AccessExclusiveLock", downTask, timeout.Token);
             gate.Release.TrySetResult();
             var result = await importTask;
-            Assert.Equal(397, result.Created); Assert.Equal(281, result.PortionsCreated);
+            var bundled = ProjectFoodCatalog.ReadBundled();
+            Assert.Equal(bundled.Count, result.Created); Assert.Equal(bundled.Sum(x => x.Portions.Count), result.PortionsCreated);
             var error = await Assert.ThrowsAsync<PostgresException>(() => downTask);
             Assert.Equal(PostgresErrorCodes.CheckViolation, error.SqlState);
             await using var check = factory.Database();
-            Assert.Equal(397, await check.FoodItems.CountAsync()); Assert.Equal(281, await check.FoodItemPortions.CountAsync());
+            Assert.Equal(bundled.Count, await check.FoodItems.CountAsync()); Assert.Equal(bundled.Sum(x => x.Portions.Count), await check.FoodItemPortions.CountAsync());
             Assert.Contains(CatalogMigration, await check.Database.GetAppliedMigrationsAsync());
         }
         finally

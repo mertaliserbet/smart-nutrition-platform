@@ -10,7 +10,8 @@ public sealed record FoodItemResponse(Guid Id, string Name, string OriginalName,
     string Preparation, string PreparationDescription, decimal ServingBasisGrams, decimal? CaloriesKcal,
     decimal? ProteinGrams, decimal? CarbsGrams, decimal? FatGrams, string DataSource, string SourceFoodId,
     string SourceDataType, string SourceVersion, string SourceUrl, string SourceArchiveSha256,
-    string License, string LicenseUrl, IReadOnlyList<FoodItemPortionResponse> Portions, JsonElement NutrientMapping)
+    string License, string LicenseUrl, IReadOnlyList<FoodItemPortionResponse> Portions, JsonElement NutrientMapping,
+    string? Category, bool IsActive)
 {
     internal static FoodItemResponse From(FoodItem row) => new(row.Id, row.Name, row.OriginalName, row.Aliases.ToArray(),
         row.Preparation, row.PreparationDescription, row.ServingBasisGrams, row.CaloriesKcal, row.ProteinGrams,
@@ -18,7 +19,7 @@ public sealed record FoodItemResponse(Guid Id, string Name, string OriginalName,
         row.SourceUrl, row.SourceArchiveSha256, row.License, row.LicenseUrl,
         row.Portions.OrderBy(x => x.SourcePortionId, StringComparer.Ordinal)
             .Select(x => new FoodItemPortionResponse(x.SourcePortionId, x.Label, x.SourceAmount, x.GramWeight)).ToArray(),
-        JsonSerializer.Deserialize<JsonElement>(row.NutrientMappingJson));
+        JsonSerializer.Deserialize<JsonElement>(row.NutrientMappingJson), row.Category, row.IsActive);
 }
 
 internal sealed record FoodItemQuery(int Page, int PageSize, string[] Terms, string? Preparation)
@@ -41,7 +42,7 @@ internal sealed record FoodItemQuery(int Page, int PageSize, string[] Terms, str
         if (request.Query.TryGetValue("preparation", out var filter))
         {
             preparation = filter[0];
-            if (preparation is not ("raw" or "cooked" or "unknown")) throw new ResourceOperationException(400);
+            if (preparation is not ("raw" or "cooked" or "ready" or "unknown")) throw new ResourceOperationException(400);
         }
         return new(page, size, terms.Distinct(StringComparer.Ordinal).ToArray(), preparation);
     }
@@ -63,17 +64,5 @@ internal static class FoodItemText
             else separator = true;
         }
         return text.ToString().Normalize(NormalizationForm.FormC);
-    }
-
-    internal static string Preparation(string description)
-    {
-        var value = Normalize(description);
-        if (value.StartsWith("cig", StringComparison.Ordinal) || value == "kuru pismemis") return "raw";
-        // Drying, canning or an unspecified preparation does not establish raw/cooked status.
-        if (new[] { "haslanmis", "az suda pismis", "kuru isiyla pismis", "nemli isiyla pismis",
-            "firinda pismis", "tavada pismis", "tavada ust izgara", "ust izgarada", "pose", "demlenmis",
-            "pismis hazirlanmis", "kavrulmus", "kizartilmis", "izgara", "on kizartma", "kati haslanmis" }
-            .Any(prefix => value.StartsWith(prefix, StringComparison.Ordinal))) return "cooked";
-        return "unknown";
     }
 }

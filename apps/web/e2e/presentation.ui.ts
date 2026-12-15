@@ -29,12 +29,14 @@ const plan = {
   items: ['Kahvaltı önerisi', 'Öğle önerisi', 'Akşam önerisi'].map((description, index) => ({ id: `60000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, nutritionPlanId: planId, dayOfWeek: null, mealType: (['breakfast', 'lunch', 'dinner'] as const)[index]!, description, recommendedQuantity: 'Sentetik miktar', sortOrder: index, recipeId: null, alternativeGroupId: null, foodItemId: null, foodPortionId: null, servings: null })),
 }
 
-// Synthetic-free real catalog values from the bundled USDA preview, shaped like FoodItemResponse.
-type CatalogPreview = { foods: { fdcId: number; nameTr: string; per100g: Record<string, number | null>; portions: { id: string; labelTr: string; gramWeight: number }[] }[] }
-const catalog = JSON.parse(readFileSync(resolve('../../backend/src/SmartNutrition.Api/Data/FoodCatalog/usda-catalog-2026-11-28.json'), 'utf8')) as CatalogPreview
-const foodItems = catalog.foods.map((food, index) => ({ id: `90000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, name: food.nameTr, sourceFoodId: String(food.fdcId), servingBasisGrams: 100,
-  caloriesKcal: food.per100g.energyKcal ?? null, proteinGrams: food.per100g.proteinGrams ?? null, carbsGrams: food.per100g.carbsGrams ?? null, fatGrams: food.per100g.fatGrams ?? null,
-  portions: food.portions.map(portion => ({ sourcePortionId: portion.id, label: portion.labelTr, gramWeight: portion.gramWeight })) }))
+// Real catalog values from the project's own food database, shaped like FoodItemResponse. Dish values are computed by the API,
+// so only ingredients (which carry their own per-100 g values) are served here.
+type CatalogFile = { foods: { id: string; name: string; category: string; per100g?: Record<string, number | null>; portions: { id: string; label: string; grams: number }[] }[] }
+const catalog = JSON.parse(readFileSync(resolve('../../backend/src/SmartNutrition.Api/Data/FoodCatalog/project-foods.json'), 'utf8')) as CatalogFile
+const foodItems = catalog.foods.flatMap(food => food.per100g ? [food] : []).map((food, index) => ({ id: `90000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, name: food.name, sourceFoodId: food.id, servingBasisGrams: 100,
+  caloriesKcal: food.per100g!.caloriesKcal ?? null, proteinGrams: food.per100g!.proteinGrams ?? null, carbsGrams: food.per100g!.carbsGrams ?? null, fatGrams: food.per100g!.fatGrams ?? null,
+  category: food.category, isActive: true,
+  portions: food.portions.map(portion => ({ sourcePortionId: portion.id, label: portion.label, gramWeight: portion.grams })) }))
 async function fixtures(page: Page) {
   const unexpected: string[] = []
   page.on('pageerror', error => unexpected.push(error.message))

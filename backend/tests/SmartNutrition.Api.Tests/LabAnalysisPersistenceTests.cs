@@ -25,16 +25,16 @@ public sealed partial class LabReportApiTests
         await using var db = f.Database(); var migrator = db.GetService<IMigrator>();
         const string previous = "20261130123952_AddFoodAnalysisMealConfirmation";
         await migrator.MigrateAsync(previous);
-        await new SmartNutrition.Api.Features.FoodItems.FoodCatalogImporter(db).ImportAsync();
+        var foodId = await LegacyFoodRow.InsertAsync(db);
         var p = await Seed(f); using var owner = Bearer(f, p.Owner, "client");
         var report = await Upload(owner); await Authorize(f, p, owner, report);
         var now = RecordTime.Normalize(DateTimeOffset.UtcNow);
         var analysis = new FoodAnalysis { ClientId = p.Client.Id, RequestId = Guid.NewGuid(), Status = "completed", CreatedAt = now, CompletedAt = now,
             ExpiresAt = now.AddMinutes(2), ModelVersion = "synthetic-food-model", ImageSha256 = new string('a', 64), ImageWidth = 100, ImageHeight = 100,
             ResultJson = JsonSerializer.Serialize(new ValidatedFoodAnalysis(FoodAnalysisMealTests.Analysis(), []), FoodAnalysisOutput.Json) };
-        db.FoodAnalyses.Add(analysis); var mealId = Guid.NewGuid(); var food = await db.FoodItems.OrderBy(x => x.Id).FirstAsync();
+        db.FoodAnalyses.Add(analysis); var mealId = Guid.NewGuid();
         var meal = new MealLog(mealId, p.Client.Id, MealType.Lunch, now, RecordSource.AiAssisted, now,
-            [new MealLogItem(Guid.NewGuid(), mealId, "Synthetic confirmed meal", true, quantityGrams: 100m, caloriesKcal: 12.3456789m, foodItemId: food.Id)], foodAnalysisId: analysis.Id);
+            [new MealLogItem(Guid.NewGuid(), mealId, "Synthetic confirmed meal", true, quantityGrams: 100m, caloriesKcal: 12.3456789m, foodItemId: foodId)], foodAnalysisId: analysis.Id);
         meal.ConfirmFoodAnalysis(RecordTime.Normalize(now)); db.MealLogs.Add(meal); await db.SaveChangesAsync();
         var before = await ExistingU11Input(db);
         await migrator.MigrateAsync(); Assert.Equal(before, await ExistingU11Input(db));
@@ -64,7 +64,10 @@ public sealed partial class LabReportApiTests
         var parts = new List<string>();
         foreach (var table in new[] { "lab_reports", "lab_report_documents", "lab_report_versions", "lab_report_shares", "consent_records", "data_sharing_permissions", "food_items", "food_item_portions", "food_analyses", "meal_logs", "meal_log_items" })
 #pragma warning disable EF1002 // Fixed compile-time table allowlist above; never accepts user input.
-            parts.AddRange(await db.Database.SqlQueryRaw<string>($"SELECT row_to_json(t)::text AS \"Value\" FROM {table} t ORDER BY id").ToListAsync());
+            // The project food database migration only adds food_items.is_active/category to existing rows.
+            parts.AddRange(await db.Database.SqlQueryRaw<string>(table == "food_items"
+                ? "SELECT (to_jsonb(t) - 'is_active' - 'category')::text AS \"Value\" FROM food_items t ORDER BY id"
+                : $"SELECT row_to_json(t)::text AS \"Value\" FROM {table} t ORDER BY id").ToListAsync());
 #pragma warning restore EF1002
         return string.Join('\n', parts);
     }

@@ -27,8 +27,12 @@ void main() {
       expect(FoodAnalysis(analysisJson(status: state)).status, state);
     });
   }
+  test('fields added later by the backend are ignored', () {
+    final j = analysisJson()..['newField'] = 'synthetic';
+    (j['suggestions'] as List).first['newField'] = 1;
+    expect(FoodAnalysis(j).suggestions, isNotEmpty);
+  });
   for (final scenario in [
-    'extra',
     'macro',
     'mass',
     'review',
@@ -40,8 +44,6 @@ void main() {
     test('reject unsafe DTO $scenario', () {
       final j = analysisJson();
       switch (scenario) {
-        case 'extra':
-          j['other'] = 'unsafe';
         case 'macro':
           (j['suggestions'] as List).first['caloriesKcal'] = 300;
         case 'mass':
@@ -75,6 +77,35 @@ void main() {
       expect(() => FoodItem(j), throwsFormatException);
     }
   });
+  test(
+    'project dishes, ready foods and retired rows show their own source',
+    () {
+      expect(FoodItem(foodJson()).sourceLabel, 'Besin veritabanı');
+      final dish = foodJson()
+        ..['sourceDataType'] = 'dish'
+        ..['preparation'] = 'ready';
+      final parsed = FoodItem(dish);
+      expect(
+        (parsed.sourceLabel, parsed.preparation),
+        ('Standart tarif', 'ready'),
+      );
+      final retired = foodJson()
+        ..['dataSource'] = 'usda'
+        ..['category'] = null
+        ..['isActive'] = false;
+      expect(FoodItem(retired).sourceLabel, 'Eski katalog kaydı');
+      expect(FoodItem(retired).isActive, isFalse);
+      for (final change in <String, Object?>{
+        'dataSource': 'other',
+        'isActive': null,
+        'category': 3,
+        'preparation': 'boiled',
+      }.entries) {
+        final j = foodJson()..[change.key] = change.value;
+        expect(() => FoodItem(j), throwsFormatException, reason: change.key);
+      }
+    },
+  );
   test('preview all-unknown is partial, not a measured zero', () {
     final p = FoodPreview(previewJson([FoodSelection(name: 'Yemek')]));
     expect(p.partial, isTrue);

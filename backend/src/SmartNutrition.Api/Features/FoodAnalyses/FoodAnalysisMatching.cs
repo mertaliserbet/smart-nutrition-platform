@@ -18,7 +18,7 @@ public sealed class FoodAnalysisMatchingService(AppDbContext database)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
         var analysis = await FoodAnalysisMealService.ReadAnalysisAsync(database, clientId, id, token);
-        var entries = await database.FoodItems.AsNoTracking().Select(x => new FoodMatchingEntry(x.Id, x.Name, x.OriginalName, x.Aliases, x.Preparation)).ToArrayAsync(token);
+        var entries = await database.FoodItems.AsNoTracking().Where(x => x.IsActive).Select(x => new FoodMatchingEntry(x.Id, x.Name, x.OriginalName, x.Aliases, x.Preparation)).ToArrayAsync(token);
         var matches = analysis.Suggestions.Select(suggestion => Match(suggestion, entries)).ToArray();
         var ids = matches.SelectMany(x => x.Take(20)).Select(x => x.FoodItemId).Distinct().ToArray();
         var foods = await database.FoodItems.AsNoTracking().Where(x => ids.Contains(x.Id)).Include(x => x.Portions).ToDictionaryAsync(x => x.Id, token);
@@ -39,7 +39,9 @@ public sealed class FoodAnalysisMatchingService(AppDbContext database)
         var primary = FoodItemText.Normalize(suggestion.DisplayName);
         var alternatives = suggestion.Alternatives.Select(x => FoodItemText.Normalize(x.DisplayName)).Where(x => x.Length > 0).ToHashSet(StringComparer.Ordinal);
         var terms = primary.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return entries.Where(x => suggestion.Preparation is not ("raw" or "cooked") || x.Preparation == suggestion.Preparation)
+        // Only the opposite state is excluded: ready-to-eat foods match any preparation.
+        return entries.Where(x => !(suggestion.Preparation == "raw" && x.Preparation == "cooked" ||
+                                    suggestion.Preparation == "cooked" && x.Preparation == "raw"))
             .Select(entry =>
             {
                 var name = FoodItemText.Normalize(entry.Name);

@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
@@ -23,75 +25,97 @@ public sealed class FoodCatalogApiTests
     private const string Root = "/api/v1/food-items";
 
     [PostgresFact]
-    public async Task ConcurrentAndRepeatedImportsKeep397StableIdsAnd281Portions()
+    public async Task ConcurrentAndRepeatedImportsKeepStableIdsAndEveryBundledRecord()
     {
+        var bundled = ProjectFoodCatalog.ReadBundled();
         await using var factory = await RegistrationApiFactory.CreateAsync();
         await using var first = factory.Database(); await using var second = factory.Database();
         var results = await Task.WhenAll(new FoodCatalogImporter(first).ImportAsync(), new FoodCatalogImporter(second).ImportAsync());
-        Assert.Equal(397, results.Sum(x => x.Created)); Assert.Equal(397, results.Sum(x => x.Unchanged));
+        Assert.Equal(bundled.Count, results.Sum(x => x.Created)); Assert.Equal(bundled.Count, results.Sum(x => x.Unchanged));
         var ids = await first.FoodItems.AsNoTracking().OrderBy(x => x.SourceFoodId).Select(x => x.Id).ToArrayAsync();
-        var repeat = await new FoodCatalogImporter(first).ImportAsync(); Assert.Equal(0, repeat.Created); Assert.Equal(397, repeat.Unchanged);
-        Assert.Equal(101, repeat.NullNutrientValues); Assert.Equal(281, await first.FoodItemPortions.CountAsync());
+        var repeat = await new FoodCatalogImporter(first).ImportAsync();
+        Assert.Equal((0, bundled.Count, 0, 0), (repeat.Created, repeat.Unchanged, repeat.Retired, repeat.NullNutrientValues));
+        Assert.Equal(bundled.Sum(x => x.Portions.Count), await first.FoodItemPortions.CountAsync());
         Assert.Equal(ids, await first.FoodItems.AsNoTracking().OrderBy(x => x.SourceFoodId).Select(x => x.Id).ToArrayAsync());
         Assert.False(first.Database.HasPendingModelChanges());
     }
 
     [PostgresFact]
-    public async Task EveryPersistedNutrientAndPortionMatchesTheBundledSourceIncludingNulls()
+    public async Task EveryPersistedValueAndPortionMatchesTheBundledFile()
     {
         await using var factory = await RegistrationApiFactory.CreateAsync(); await Import(factory);
-        // Decode the source independently of UsdaCatalogSource.Read so the expected values
-        // cannot share an accidental field assignment with the importer under test.
-        using var stream = typeof(FoodItem).Assembly.GetManifestResourceStream(UsdaCatalogSource.ResourceName)!;
-        using var source = await JsonDocument.ParseAsync(stream);
-        var foods = source.RootElement.GetProperty("foods").EnumerateArray().ToArray();
+        var bundled = ProjectFoodCatalog.ReadBundled().ToDictionary(x => x.SourceFoodId);
         await using var db = factory.Database();
         var saved = await db.FoodItems.AsNoTracking().Include(x => x.Portions).ToListAsync();
-        var bySource = saved.ToDictionary(x => (x.SourceDataType, x.SourceVersion, x.SourceFoodId));
-        Assert.Equal(397, foods.Length); Assert.Equal(397, saved.Count);
-        var compared = 0; var nulls = 0; var portions = 0; var negatives = 0;
-        foreach (var food in foods)
+        Assert.Equal(bundled.Count, saved.Count);
+        foreach (var row in saved)
         {
-            var provenance = food.GetProperty("source");
-            var key = (provenance.GetProperty("dataType").GetString()!, provenance.GetProperty("releaseDate").GetString()!, food.GetProperty("fdcId").ToString());
-            Assert.True(bySource.TryGetValue(key, out var row)); Assert.Equal(100m, row.ServingBasisGrams);
-            var expected = food.GetProperty("per100g");
-            foreach (var pair in new (string Key, decimal? Actual)[] { ("energyKcal", row.CaloriesKcal), ("proteinGrams", row.ProteinGrams), ("carbsGrams", row.CarbsGrams), ("fatGrams", row.FatGrams) })
-            {
-                var value = expected.GetProperty(pair.Key);
-                decimal? number = value.ValueKind == JsonValueKind.Null ? null : value.GetDecimal();
-                Assert.Equal(number, pair.Actual); compared++; if (number is null) nulls++;
-            }
-            var sourcePortions = food.GetProperty("portions").EnumerateArray().ToDictionary(x => x.GetProperty("id").GetString()!);
-            Assert.Equal(sourcePortions.Count, row.Portions.Count);
-            foreach (var portion in row.Portions)
-            {
-                Assert.True(sourcePortions.TryGetValue(portion.SourcePortionId, out var original));
-                var proof = original.GetProperty("source").GetProperty("foodPortion");
-                Assert.Equal(original.GetProperty("sourceAmount").GetDecimal(), portion.SourceAmount);
-                Assert.Equal(original.GetProperty("gramWeight").GetDecimal(), portion.GramWeight);
-                Assert.Equal(proof.GetProperty("amount").GetDecimal(), portion.SourceAmount);
-                Assert.Equal(proof.GetProperty("gramWeight").GetDecimal(), portion.GramWeight); portions++;
-            }
-            using var mapping = JsonDocument.Parse(row.NutrientMappingJson);
-            var sourceCarbs = food.GetProperty("nutrientMapping").GetProperty("carbsGrams");
-            if (sourceCarbs.ValueKind == JsonValueKind.Object && sourceCarbs.GetProperty("sourceAmount").GetDecimal() < 0)
-            {
-                Assert.Null(row.CarbsGrams); negatives++;
-                Assert.Equal(sourceCarbs.GetProperty("sourceAmount").GetDecimal(), mapping.RootElement.GetProperty("carbsGrams").GetProperty("sourceAmount").GetDecimal());
-            }
+            var expected = bundled[row.SourceFoodId];
+            Assert.Equal((expected.Name, expected.Preparation, expected.Category, expected.SourceDataType, expected.SourceRecordSha256),
+                (row.Name, row.Preparation, row.Category, row.SourceDataType, row.SourceRecordSha256));
+            Assert.Equal(new[] { expected.CaloriesKcal, expected.ProteinGrams, expected.CarbsGrams, expected.FatGrams },
+                new[] { row.CaloriesKcal, row.ProteinGrams, row.CarbsGrams, row.FatGrams });
+            Assert.True(row.IsActive); Assert.Equal("project", row.DataSource); Assert.Equal(100m, row.ServingBasisGrams);
+            Assert.Equal(expected.Portions.Select(x => (x.SourcePortionId, x.Label, x.GramWeight)).Order(),
+                row.Portions.Select(x => (x.SourcePortionId, x.Label, x.GramWeight)).Order());
         }
-        Assert.Equal(1588, compared); Assert.Equal(101, nulls); Assert.Equal(281, portions); Assert.Equal(6, negatives);
     }
 
     [PostgresFact]
-    public async Task SourceConflictRollsBackEveryEarlierPendingInsert()
+    public async Task ChangedRecordWithoutANewVersionRollsBackEveryPendingChange()
     {
         await using var factory = await RegistrationApiFactory.CreateAsync(); await using var db = factory.Database();
-        var source = UsdaCatalogSource.ReadBundled(); var last = source[^1]; last.SourceRecordSha256 = new string('0', 64);
+        var source = ProjectFoodCatalog.ReadBundled(); var last = source[^1]; last.SourceRecordSha256 = new string('0', 64);
         db.FoodItems.Add(last); await db.SaveChangesAsync(); db.ChangeTracker.Clear();
-        await Assert.ThrowsAsync<FoodCatalogImportException>(() => new FoodCatalogImporter(db).ImportAsync());
+        var error = await Assert.ThrowsAsync<FoodCatalogImportException>(() => new FoodCatalogImporter(db).ImportAsync());
+        Assert.Contains(last.SourceFoodId, error.Message);
         await using var check = factory.Database(); Assert.Equal(1, await check.FoodItems.CountAsync());
+    }
+
+    [PostgresFact]
+    public async Task NewVersionsRetireOldOnesAndAChangedIngredientRequiresItsDishesToBeVersioned()
+    {
+        await using var factory = await RegistrationApiFactory.CreateAsync(); await Import(factory);
+        await using var db = factory.Database(); var importer = new FoodCatalogImporter(db);
+        var oldRice = await db.FoodItems.AsNoTracking().SingleAsync(x => x.SourceFoodId == "pirinc");
+        var oldPilaf = await db.FoodItems.AsNoTracking().SingleAsync(x => x.SourceFoodId == "pirinc-pilavi");
+
+        var file = Bundled(); var rice = Record(file, "pirinc"); rice["version"] = 2; rice["per100g"]!["caloriesKcal"] = 365;
+        var error = await Assert.ThrowsAsync<FoodCatalogImportException>(() => importer.ImportAsync(Read(file)));
+        Assert.Contains("sürümünü 2 yapın", error.Message); db.ChangeTracker.Clear();
+
+        foreach (var dish in DishesUsing(file, "pirinc")) dish["version"] = 2;
+        var result = await importer.ImportAsync(Read(file)); db.ChangeTracker.Clear();
+        Assert.Equal(1 + DishesUsing(file, "pirinc").Count, result.Created); Assert.Equal(0, result.Retired);
+        Assert.False((await db.FoodItems.SingleAsync(x => x.Id == oldRice.Id)).IsActive);
+        Assert.False((await db.FoodItems.SingleAsync(x => x.Id == oldPilaf.Id)).IsActive);
+        var pilaf = await db.FoodItems.SingleAsync(x => x.SourceFoodId == "pirinc-pilavi" && x.IsActive);
+        Assert.Equal("2", pilaf.SourceVersion); Assert.True(pilaf.CaloriesKcal < oldPilaf.CaloriesKcal);
+
+        var removed = (JsonArray)file["foods"]!; var ayran = Record(file, "ayran"); removed.Remove(ayran);
+        Assert.Equal(1, (await importer.ImportAsync(Read(file))).Retired); db.ChangeTracker.Clear();
+        Assert.False(await db.FoodItems.AnyAsync(x => x.SourceFoodId == "ayran" && x.IsActive));
+        removed.Add(ayran); await importer.ImportAsync(Read(file)); db.ChangeTracker.Clear();
+        Assert.True(await db.FoodItems.AnyAsync(x => x.SourceFoodId == "ayran" && x.IsActive));
+
+        var older = Bundled();
+        var downgrade = await Assert.ThrowsAsync<FoodCatalogImportException>(() => importer.ImportAsync(Read(older)));
+        Assert.Contains("sürüm geri alınamaz", downgrade.Message);
+    }
+
+    [PostgresFact]
+    public async Task RetiredUsdaRowsStayReadableByIdButLeaveSearchAndListing()
+    {
+        await using var factory = await RegistrationApiFactory.CreateAsync(); await Import(factory);
+        await using var db = factory.Database(); var retired = RetiredUsdaRow(); db.FoodItems.Add(retired); await db.SaveChangesAsync();
+        using var client = await Bearer(factory, await Seed(factory));
+        var all = await client.GetFromJsonAsync<JsonElement>(Root + "?page=1&pageSize=100");
+        Assert.Equal(ProjectFoodCatalog.ReadBundled().Count, all.GetProperty("totalCount").GetInt32());
+        Assert.DoesNotContain(all.GetProperty("items").EnumerateArray(), x => x.GetProperty("dataSource").GetString() == "usda");
+        Assert.Equal(0, (await List(client, "sentetik eski kayit")).GetProperty("totalCount").GetInt32());
+        var detail = await client.GetFromJsonAsync<JsonElement>(Root + "/" + retired.Id);
+        Assert.False(detail.GetProperty("isActive").GetBoolean()); Assert.Equal(JsonValueKind.Null, detail.GetProperty("category").ValueKind);
+        Assert.Equal(JsonValueKind.Null, detail.GetProperty("carbsGrams").ValueKind);
     }
 
     [PostgresFact]
@@ -99,42 +123,46 @@ public sealed class FoodCatalogApiTests
     {
         await using var factory = await RegistrationApiFactory.CreateAsync(); await Import(factory);
         using var client = await Bearer(factory, await Seed(factory));
-        foreach (var pair in new[] { ("ÇİĞ", "cig"), ("PİRİNÇ", "pirinc"), ("FISTIK", "fıstık") })
+        foreach (var pair in new[] { ("ÇORBA", "corba"), ("PİRİNÇ", "pirinc"), ("ıspanak", "ISPANAK") })
         {
             var left = await List(client, pair.Item1); var right = await List(client, pair.Item2);
-            Assert.Equal(left.GetRawText(), right.GetRawText());
+            Assert.Equal(left.GetRawText(), right.GetRawText()); Assert.True(left.GetProperty("totalCount").GetInt32() > 0);
         }
-        var ambiguous = await List(client, "fıstık"); Assert.True(ambiguous.GetProperty("totalCount").GetInt32() > 1);
-        var raw = await List(client, "pirinç", "raw"); var cooked = await List(client, "pirinç", "cooked");
-        Assert.NotEmpty(raw.GetProperty("items").EnumerateArray()); Assert.NotEmpty(cooked.GetProperty("items").EnumerateArray());
-        Assert.All(raw.GetProperty("items").EnumerateArray(), x => Assert.Equal("raw", x.GetProperty("preparation").GetString()));
-        Assert.All(cooked.GetProperty("items").EnumerateArray(), x => Assert.Equal("cooked", x.GetProperty("preparation").GetString()));
+        var ambiguous = await List(client, "mercimek"); Assert.True(ambiguous.GetProperty("totalCount").GetInt32() > 1);
+        foreach (var (term, preparation) in new[] { ("pirinç", "raw"), ("pirinç", "cooked"), ("yoğurt", "ready") })
+        {
+            var rows = (await List(client, term, preparation)).GetProperty("items").EnumerateArray().ToArray();
+            Assert.NotEmpty(rows); Assert.All(rows, x => Assert.Equal(preparation, x.GetProperty("preparation").GetString()));
+        }
         var missing = await List(client, "sentetikeslesmeyenbesin"); Assert.Equal(0, missing.GetProperty("totalCount").GetInt32());
         Assert.Empty(missing.GetProperty("items").EnumerateArray());
     }
 
     [PostgresFact]
-    public async Task PaginationDetailAndNullableValuesMatchTheSourceAndExposeNoPersistenceInternals()
+    public async Task PaginationDetailAndCategoriesExposeNoPersistenceInternals()
     {
         await using var factory = await RegistrationApiFactory.CreateAsync(); await Import(factory);
         using var client = await Bearer(factory, await Seed(factory));
-        var ids = new List<Guid>();
-        for (var page = 1; page <= 4; page++)
+        var total = ProjectFoodCatalog.ReadBundled().Count; var ids = new List<Guid>();
+        for (var page = 1; page <= (total + 19) / 20; page++)
         {
-            using var response = await client.GetAsync(Root + $"?page={page}&pageSize=100"); Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var response = await client.GetAsync(Root + $"?page={page}&pageSize=20"); Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Contains("no-store", response.Headers.CacheControl!.ToString());
-            var body = await response.Content.ReadFromJsonAsync<JsonElement>(); Assert.Equal(397, body.GetProperty("totalCount").GetInt32());
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>(); Assert.Equal(total, body.GetProperty("totalCount").GetInt32());
             foreach (var row in body.GetProperty("items").EnumerateArray())
             {
                 ids.Add(row.GetProperty("id").GetGuid()); Assert.Equal(100, row.GetProperty("servingBasisGrams").GetDecimal());
+                Assert.True(row.GetProperty("isActive").GetBoolean()); Assert.Contains(row.GetProperty("category").GetString()!, ProjectFoodCatalog.Categories);
                 Assert.False(row.TryGetProperty("searchText", out _)); Assert.False(row.TryGetProperty("sourceRecordJson", out _));
             }
         }
-        Assert.Equal(397, ids.Count); Assert.Equal(397, ids.Distinct().Count());
-        await using var db = factory.Database(); var source = await db.FoodItems.Include(x => x.Portions).FirstAsync(x => x.CarbsGrams == null && x.Portions.Any());
+        Assert.Equal(total, ids.Count); Assert.Equal(total, ids.Distinct().Count());
+        await using var db = factory.Database(); var source = await db.FoodItems.Include(x => x.Portions).FirstAsync(x => x.SourceFoodId == "mercimek-corbasi");
         using var detail = await client.GetAsync(Root + "/" + source.Id); Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
-        var output = await detail.Content.ReadFromJsonAsync<JsonElement>(); Assert.Equal(JsonValueKind.Null, output.GetProperty("carbsGrams").ValueKind);
-        Assert.Equal(source.SourceFoodId, output.GetProperty("sourceFoodId").GetString()); Assert.Equal(source.Portions.Count, output.GetProperty("portions").GetArrayLength());
+        var output = await detail.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(("dish", "soups", "Pişmiş"), (output.GetProperty("sourceDataType").GetString(), output.GetProperty("category").GetString(), output.GetProperty("preparationDescription").GetString()));
+        Assert.Equal("recipe", output.GetProperty("nutrientMapping").GetProperty("method").GetString());
+        Assert.Equal(source.Portions.Count, output.GetProperty("portions").GetArrayLength());
         using var missing = await client.GetAsync(Root + "/" + Guid.NewGuid()); Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         using var invalid = await client.GetAsync(Root + "/" + source.Id + "?page=1"); Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
         using var bodyRequest = new HttpRequestMessage(HttpMethod.Get, Root + "?page=1&pageSize=20") { Content = JsonContent.Create(new { }) };
@@ -178,11 +206,37 @@ public sealed class FoodCatalogApiTests
         {
             var error = await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(sql)); Assert.Equal(PostgresErrorCodes.CheckViolation, error.SqlState);
         }
-        var duplicate = UsdaCatalogSource.ReadBundled()[0]; db.FoodItems.Add(duplicate);
+        foreach (var sql in new[] { "UPDATE food_items SET category=NULL", "UPDATE food_items SET preparation='unknown'",
+            "UPDATE food_items SET data_source='usda'", "UPDATE food_items SET source_data_type='Foundation'" })
+        {
+            var error = await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(sql)); Assert.Equal(PostgresErrorCodes.CheckViolation, error.SqlState);
+        }
+        var second = ProjectFoodCatalog.ReadBundled().Single(x => x.SourceFoodId == "pirinc"); second.SourceVersion = "2"; db.FoodItems.Add(second);
+        var active = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync()); // two active versions of one record
+        Assert.Equal(PostgresErrorCodes.UniqueViolation, Assert.IsType<PostgresException>(active.InnerException).SqlState); db.ChangeTracker.Clear();
+        var retired = RetiredUsdaRow(); retired.IsActive = true; db.FoodItems.Add(retired);
+        var usda = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        Assert.Equal(PostgresErrorCodes.CheckViolation, Assert.IsType<PostgresException>(usda.InnerException).SqlState); db.ChangeTracker.Clear();
+        var duplicate = ProjectFoodCatalog.ReadBundled()[0]; db.FoodItems.Add(duplicate);
         var failure = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
         Assert.Equal(PostgresErrorCodes.UniqueViolation, Assert.IsType<PostgresException>(failure.InnerException).SqlState); db.ChangeTracker.Clear();
         var foreign = await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM food_items WHERE id={id}"));
         Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, foreign.SqlState);
+    }
+
+    [PostgresFact]
+    public async Task MigrationRetiresExistingUsdaRowsWithoutDeletingThem()
+    {
+        await using var factory = await RegistrationApiFactory.CreateAsync(); await using var db = factory.Database();
+        var migrator = db.GetService<IMigrator>(); await migrator.MigrateAsync("20261208180126_AddNutritionPlanTemplates");
+        var id = await LegacyFoodRow.InsertAsync(db);
+        await migrator.MigrateAsync();
+        var row = await db.FoodItems.AsNoTracking().SingleAsync(x => x.Id == id);
+        Assert.False(row.IsActive); Assert.Null(row.Category); Assert.Equal(50m, row.CaloriesKcal);
+        await new FoodCatalogImporter(db).ImportAsync();
+        Assert.Equal(ProjectFoodCatalog.ReadBundled().Count + 1, await db.FoodItems.CountAsync());
+        var error = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync("20261208180126_AddNutritionPlanTemplates"));
+        Assert.Equal(PostgresErrorCodes.CheckViolation, error.SqlState);
     }
 
     [PostgresFact]
@@ -197,9 +251,27 @@ public sealed class FoodCatalogApiTests
         await new FoodCatalogImporter(db).ImportAsync();
         var error = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync("20261128214322_AddLabDocumentSecurity"));
         Assert.Equal(PostgresErrorCodes.CheckViolation, error.SqlState);
-        await using var check = factory.Database(); Assert.Equal(397, await check.FoodItems.CountAsync()); Assert.Equal(labId, (await check.LabReports.SingleAsync()).Id);
+        await using var check = factory.Database(); Assert.Equal(ProjectFoodCatalog.ReadBundled().Count, await check.FoodItems.CountAsync()); Assert.Equal(labId, (await check.LabReports.SingleAsync()).Id);
     }
 
+    private static JsonObject Bundled()
+    {
+        using var stream = typeof(FoodItem).Assembly.GetManifestResourceStream(ProjectFoodCatalog.ResourceName)!;
+        return JsonNode.Parse(stream)!.AsObject();
+    }
+    private static IReadOnlyList<FoodItem> Read(JsonObject file) => ProjectFoodCatalog.Read(Encoding.UTF8.GetBytes(file.ToJsonString()));
+    private static JsonObject Record(JsonObject file, string id) => file["foods"]!.AsArray().Select(x => x!.AsObject()).Single(x => (string?)x["id"] == id);
+    private static List<JsonObject> DishesUsing(JsonObject file, string id) => file["foods"]!.AsArray().Select(x => x!.AsObject())
+        .Where(x => x["recipe"]?["ingredients"]?.AsArray().Any(part => (string?)part!["id"] == id) == true).ToList();
+    // A synthetic row shaped like the retired USDA catalogue, kept only for meals that already reference it.
+    internal static FoodItem RetiredUsdaRow() => new()
+    {
+        Name = "Sentetik eski kayıt", OriginalName = "Synthetic retired row", Preparation = "unknown", PreparationDescription = "Belirtilmemiş",
+        CaloriesKcal = 100, ProteinGrams = 1, CarbsGrams = null, FatGrams = 1, DataSource = "usda", SourceFoodId = "999999",
+        SourceDataType = "SR Legacy", SourceVersion = "2018-04", SourceUrl = "https://example.test/retired", SourceArchiveSha256 = new string('a', 64),
+        License = "synthetic", LicenseUrl = "https://example.test/license", SourceRecordSha256 = new string('b', 64),
+        NormalizedName = "sentetik eski kayit", SearchText = "sentetik eski kayit", Category = null, IsActive = false
+    };
     private static async Task Import(RegistrationApiFactory factory)
     { await using var db = factory.Database(); await new FoodCatalogImporter(db).ImportAsync(); }
     private static async Task<Guid> Seed(RegistrationApiFactory factory, UserRole role = UserRole.Client, bool approved = true)

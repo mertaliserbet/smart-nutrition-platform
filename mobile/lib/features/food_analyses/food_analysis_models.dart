@@ -1,4 +1,5 @@
 import 'dart:math';
+import '../../core/network/json_api.dart';
 
 String newFoodRequestId() {
   final b = List.generate(16, (_) => Random.secure().nextInt(256));
@@ -11,13 +12,16 @@ String newFoodRequestId() {
 abstract final class FoodJson {
   static Never invalid() =>
       throw const FormatException('Invalid food response.');
-  static Map<String, dynamic> object(Object? v, List<String> keys) {
-    if (v is! Map<String, dynamic> ||
-        v.length != keys.length ||
-        !keys.every(v.containsKey)) {
+  static Map<String, dynamic> object(
+    Object? v,
+    List<String> keys, {
+    List<String> forbidden = const [],
+  }) {
+    final object = jsonObjectWithKeys(v, keys, forbidden: forbidden);
+    if (object == null) {
       invalid();
     }
-    return v;
+    return object;
   }
 
   static bool uuid(Object? v) =>
@@ -72,18 +76,28 @@ abstract final class FoodJson {
 
 class FoodSuggestion {
   FoodSuggestion(Object? value) {
-    final j = FoodJson.object(value, [
-      'displayName',
-      'confidence',
-      'quantityGrams',
-      'portionRangeGrams',
-      'portionBasis',
-      'portionEvidence',
-      'preparation',
-      'alternatives',
-      'uncertainties',
-      'visibleComponents',
-    ]);
+    final j = FoodJson.object(
+      value,
+      [
+        'displayName',
+        'confidence',
+        'quantityGrams',
+        'portionRangeGrams',
+        'portionBasis',
+        'portionEvidence',
+        'preparation',
+        'alternatives',
+        'uncertainties',
+        'visibleComponents',
+        // Energy and macros come from the catalogue, never from the model.
+      ],
+      forbidden: const [
+        'caloriesKcal',
+        'proteinGrams',
+        'carbsGrams',
+        'fatGrams',
+      ],
+    );
     name = FoodJson.text(j['displayName'], max: 160);
     confidence = FoodJson.number(j['confidence']);
     if (confidence != null && confidence! > 1 ||
@@ -265,6 +279,8 @@ class FoodItem {
       'licenseUrl',
       'portions',
       'nutrientMapping',
+      'category',
+      'isActive',
     ]);
     id = FoodJson.id(j['id']);
     name = FoodJson.text(j['name']);
@@ -273,27 +289,28 @@ class FoodItem {
     preparation = FoodJson.choice(j['preparation'], [
       'raw',
       'cooked',
+      'ready',
       'unknown',
     ]);
     preparationDescription = FoodJson.text(
       j['preparationDescription'],
       empty: true,
     );
+    // Project records are the live catalogue; retired USDA rows only appear on older meals.
+    dataSource = FoodJson.choice(j['dataSource'], ['project', 'usda']);
     if (j['servingBasisGrams'] != 100 ||
-        j['dataSource'] != 'usda' ||
-        j['nutrientMapping'] is! Map<String, dynamic>) {
+        j['nutrientMapping'] is! Map<String, dynamic> ||
+        j['isActive'] is! bool ||
+        j['category'] != null && j['category'] is! String) {
       FoodJson.invalid();
     }
+    isActive = j['isActive'] as bool;
     sourceId = FoodJson.text(j['sourceFoodId']);
     version = FoodJson.text(j['sourceVersion']);
-    license = FoodJson.text(j['license']);
-    for (final k in [
-      'sourceDataType',
-      'sourceUrl',
-      'sourceArchiveSha256',
-      'licenseUrl',
-    ]) {
-      FoodJson.text(j[k]);
+    kind = FoodJson.text(j['sourceDataType']);
+    FoodJson.text(j['sourceArchiveSha256']);
+    for (final k in ['license', 'sourceUrl', 'licenseUrl']) {
+      FoodJson.text(j[k], empty: true);
     }
     nutrients = List.unmodifiable(
       [
@@ -313,10 +330,19 @@ class FoodItem {
       originalName,
       preparation,
       preparationDescription,
+      dataSource,
       sourceId,
       version,
-      license;
+      kind;
+  late final bool isActive;
   late final List<String> aliases;
+
+  /// Where the values come from, as the client sees it.
+  String get sourceLabel => dataSource != 'project'
+      ? 'Eski katalog kaydı'
+      : kind == 'dish'
+      ? 'Standart tarif'
+      : 'Besin veritabanı';
   late final List<num?> nutrients;
   late final List<FoodPortion> portions;
 }

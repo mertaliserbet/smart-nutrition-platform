@@ -729,6 +729,11 @@ namespace SmartNutrition.Api.Data.Migrations
                         .HasColumnType("numeric")
                         .HasColumnName("carbs_grams");
 
+                    b.Property<string>("Category")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("category");
+
                     b.Property<string>("DataSource")
                         .IsRequired()
                         .HasColumnType("text")
@@ -737,6 +742,10 @@ namespace SmartNutrition.Api.Data.Migrations
                     b.Property<decimal?>("FatGrams")
                         .HasColumnType("numeric")
                         .HasColumnName("fat_grams");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
 
                     b.Property<string>("License")
                         .IsRequired()
@@ -833,6 +842,11 @@ namespace SmartNutrition.Api.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_food_items");
 
+                    b.HasIndex("DataSource", "SourceFoodId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_food_items_active_record")
+                        .HasFilter("is_active");
+
                     b.HasIndex("NormalizedName", "Id")
                         .HasDatabaseName("ix_food_items_name_id");
 
@@ -856,11 +870,11 @@ namespace SmartNutrition.Api.Data.Migrations
 
                             t.HasCheckConstraint("ck_food_items_names", "length(btrim(name)) > 0 AND length(btrim(original_name)) > 0 AND length(btrim(normalized_name)) > 0 AND length(btrim(search_text)) > 0");
 
-                            t.HasCheckConstraint("ck_food_items_preparation", "preparation IN ('raw','cooked','unknown')");
+                            t.HasCheckConstraint("ck_food_items_preparation", "preparation IN ('raw','cooked','ready','unknown')");
 
                             t.HasCheckConstraint("ck_food_items_protein_grams", "protein_grams IS NULL OR (protein_grams >= 0 AND protein_grams < 'Infinity'::numeric)");
 
-                            t.HasCheckConstraint("ck_food_items_source", "data_source = 'usda' AND source_data_type IN ('Foundation','SR Legacy') AND length(btrim(source_food_id)) > 0 AND length(btrim(source_version)) > 0");
+                            t.HasCheckConstraint("ck_food_items_source", "length(btrim(source_food_id)) > 0 AND length(btrim(source_version)) > 0 AND ((data_source = 'usda' AND source_data_type IN ('Foundation','SR Legacy') AND NOT is_active AND category IS NULL) OR (data_source = 'project' AND source_data_type IN ('ingredient','dish') AND preparation IN ('raw','cooked','ready') AND category IS NOT NULL AND category ~ '^[a-z]+(-[a-z]+)*$'))");
                         });
                 });
 

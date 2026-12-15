@@ -260,7 +260,7 @@ export function NutritionPlanEditor({ initial, seed, seedNote, clientName, busy,
               })}
             </div>
           </div>
-          <p>{summaryItems.length} öneri · {unlinked ? `${unlinked} serbest metin öneri toplama katılmaz. ` : ''}Alternatif gruplarda ilk seçenek sayılır. Değerler USDA kaydından, yaklaşıktır.</p>
+          <p>{summaryItems.length} öneri · {unlinked ? `${unlinked} serbest metin öneri toplama katılmaz. ` : ''}Alternatif gruplarda ilk seçenek sayılır. Değerler proje besin veritabanından, yaklaşıktır.</p>
         </section>
       </div>
       <div className="plan-work-area">

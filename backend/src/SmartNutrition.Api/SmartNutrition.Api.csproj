@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Data/FoodCatalog/usda-catalog-2026-11-28.json" LogicalName="SmartNutrition.UsdaCatalog.json" />
+    <EmbeddedResource Include="Data/FoodCatalog/project-foods.json" LogicalName="SmartNutrition.ProjectFoods.json" />
     <EmbeddedResource Include="Features/FoodAnalyses/model-output.schema.json" LogicalName="SmartNutrition.FoodAnalysisSchema.json" />
     <EmbeddedResource Include="Features/LabReports/lab-analytes.json" LogicalName="SmartNutrition.LabAnalytes.json" />
     <EmbeddedResource Include="Features/LabReports/lab-synthetic-documents.json" LogicalName="SmartNutrition.LabSyntheticDocuments.json" />

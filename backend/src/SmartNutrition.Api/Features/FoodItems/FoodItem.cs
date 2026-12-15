@@ -2,7 +2,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SmartNutrition.Api.Features.FoodItems;
 
-// A source/version-specific catalogue record. It is not a consumption or recipe record.
+// A source/version-specific catalogue record: a project ingredient, a project standard-recipe dish,
+// or a retired USDA row kept only for existing meals and plans. It is not a consumption record.
 public sealed class FoodItem
 {
     public Guid Id { get; internal set; } = Guid.NewGuid();
@@ -16,7 +17,7 @@ public sealed class FoodItem
     public decimal? ProteinGrams { get; internal set; }
     public decimal? CarbsGrams { get; internal set; }
     public decimal? FatGrams { get; internal set; }
-    public string DataSource { get; internal set; } = "usda";
+    public string DataSource { get; internal set; } = ProjectFoodCatalog.DataSource;
     public string SourceFoodId { get; internal set; } = "";
     public string SourceDataType { get; internal set; } = "";
     public string SourceVersion { get; internal set; } = "";
@@ -29,6 +30,10 @@ public sealed class FoodItem
     public string SourceRecordSha256 { get; internal set; } = "";
     public string NormalizedName { get; internal set; } = "";
     public string SearchText { get; internal set; } = "";
+    // Icon category of project records; null for the retired USDA rows.
+    public string? Category { get; internal set; }
+    // Retired rows stay for existing meals and plans but are left out of search and photo matching.
+    public bool IsActive { get; internal set; } = true;
     public List<FoodItemPortion> Portions { get; internal set; } = [];
 
     internal static void Configure(ModelBuilder builder)
@@ -39,8 +44,10 @@ public sealed class FoodItem
             table.HasCheckConstraint("ck_food_items_basis", "serving_basis_grams = 100");
             foreach (var column in new[] { "calories_kcal", "protein_grams", "carbs_grams", "fat_grams" })
                 table.HasCheckConstraint("ck_food_items_" + column, $"{column} IS NULL OR ({column} >= 0 AND {column} < 'Infinity'::numeric)");
-            table.HasCheckConstraint("ck_food_items_preparation", "preparation IN ('raw','cooked','unknown')");
-            table.HasCheckConstraint("ck_food_items_source", "data_source = 'usda' AND source_data_type IN ('Foundation','SR Legacy') AND length(btrim(source_food_id)) > 0 AND length(btrim(source_version)) > 0");
+            table.HasCheckConstraint("ck_food_items_preparation", "preparation IN ('raw','cooked','ready','unknown')");
+            table.HasCheckConstraint("ck_food_items_source", "length(btrim(source_food_id)) > 0 AND length(btrim(source_version)) > 0 AND (" +
+                "(data_source = 'usda' AND source_data_type IN ('Foundation','SR Legacy') AND NOT is_active AND category IS NULL) OR " +
+                "(data_source = 'project' AND source_data_type IN ('ingredient','dish') AND preparation IN ('raw','cooked','ready') AND category IS NOT NULL AND category ~ '^[a-z]+(-[a-z]+)*$'))");
             table.HasCheckConstraint("ck_food_items_names", "length(btrim(name)) > 0 AND length(btrim(original_name)) > 0 AND length(btrim(normalized_name)) > 0 AND length(btrim(search_text)) > 0");
             table.HasCheckConstraint("ck_food_items_hashes", "source_record_sha256 ~ '^[0-9a-f]{64}$' AND source_archive_sha256 ~ '^[0-9a-f]{64}$'");
             table.HasCheckConstraint("ck_food_items_aliases", "cardinality(aliases) <= 100 AND array_position(aliases, NULL) IS NULL");
@@ -71,7 +78,11 @@ public sealed class FoodItem
         rows.Property(x => x.NormalizedName).HasColumnName("normalized_name").UseCollation("C").IsRequired();
         rows.Property(x => x.SearchText).HasColumnName("search_text").UseCollation("C").IsRequired();
         rows.HasIndex(x => new { x.DataSource, x.SourceDataType, x.SourceVersion, x.SourceFoodId }).IsUnique().HasDatabaseName("ux_food_items_source_identity");
+        rows.Property(x => x.Category).HasColumnName("category").HasMaxLength(40);
+        rows.Property(x => x.IsActive).HasColumnName("is_active");
         rows.HasIndex(x => new { x.NormalizedName, x.Id }).HasDatabaseName("ix_food_items_name_id");
+        // At most one active version of a record; older versions stay for meals that already use them.
+        rows.HasIndex(x => new { x.DataSource, x.SourceFoodId }).IsUnique().HasFilter("is_active").HasDatabaseName("ux_food_items_active_record");
 
         var portions = builder.Entity<FoodItemPortion>();
         portions.ToTable("food_item_portions", table =>

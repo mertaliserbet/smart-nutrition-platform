@@ -32,6 +32,9 @@ public sealed class FoodAnalysisMealTests
         Assert.Equal(raw.Id, Assert.Single(onlyRaw).FoodItemId);
         var onlyCooked = FoodAnalysisMatchingService.Match(Suggestion("PİRİNÇ", "cooked"), [raw, cooked, cooked2]);
         Assert.Equal(2, onlyCooked.Length); Assert.DoesNotContain(onlyCooked, x => x.FoodItemId == raw.Id);
+        var ready = new FoodMatchingEntry(Guid.NewGuid(), "Pirinç patlağı", "Pirinç patlağı", ["pirinç"], "ready");
+        Assert.Contains(FoodAnalysisMatchingService.Match(Suggestion("pirinç", "cooked"), [raw, ready]), x => x.FoodItemId == ready.Id);
+        Assert.Contains(FoodAnalysisMatchingService.Match(Suggestion("pirinç", "raw"), [cooked, ready]), x => x.FoodItemId == ready.Id);
     }
 
     [Fact]

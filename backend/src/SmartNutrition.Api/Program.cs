@@ -35,7 +35,7 @@ if (args is ["--inspect-lab-document"])
     return;
 }
 
-if (args is ["--import-usda-catalog"])
+if (args is ["--import-food-catalog"])
 {
     Environment.ExitCode = await FoodCatalogImportCommand.RunAsync();
     return;

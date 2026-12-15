@@ -237,6 +237,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(FoodCatalogPicker), findsOneWidget);
     expect(api.searches, 0);
+    expect(
+      find.textContaining('Pişmeden önce · Besin veritabanı'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('USDA'), findsNothing);
     await tester.tap(find.text('Muz, olgun'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Miktar bilinmiyor'));

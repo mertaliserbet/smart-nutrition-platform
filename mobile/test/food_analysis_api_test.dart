@@ -167,15 +167,15 @@ void main() {
     });
   }
   test(
-    'get rejects mismatched analysis ownership reference and extra fields',
+    'get rejects mismatched ownership but ignores fields added later',
     () async {
       final j = analysisJson();
       j['id'] = foodId;
       resource = (r) => reply(r, 200, j);
       await expectLater(api.get(analysisId), throwsA(isA<FoodApiException>()));
       j['id'] = analysisId;
-      j['unsafe'] = true;
-      await expectLater(api.get(analysisId), throwsA(isA<FoodApiException>()));
+      j['newField'] = true;
+      expect((await api.get(analysisId)).id, analysisId);
     },
   );
   test(
