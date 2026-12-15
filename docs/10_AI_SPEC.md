@@ -1,6 +1,6 @@
 # 10 — AI, besin kataloğu ve laboratuvar/OCR gereksinimleri
 
-**Yemek/katalog durumu — 30.11.2026:** FoodItem/FoodItemPortion, sabit USDA kaynağı, FoodAnalysis Gemini servis katmanı ve M10 aday/önizleme/açık MealLog onayı backend'de mevcuttur. M10.1 uyumluluk ve hata yönetimi düzeltmeleri yerel/sahte sağlayıcı testleriyle doğrulanır; güncel sonuçlar 12'dedir. Bu kod durumu canlı Gemini doğrulaması, uygulama DB aktarımı veya gerçek kullanıcı yayını anlamına gelmez. Diğer modüllerin tarihsel durum notları kendi bölümlerinde korunur.
+**Yemek/katalog durumu — 30.11.2026 (katalog kaynağı 15.12.2026'da güncellendi):** FoodItem/FoodItemPortion, proje besin veritabanı, FoodAnalysis Gemini servis katmanı ve M10 aday/önizleme/açık MealLog onayı backend'de mevcuttur. M10.1 uyumluluk ve hata yönetimi düzeltmeleri yerel/sahte sağlayıcı testleriyle doğrulanır; güncel sonuçlar 12'dedir. Bu kod durumu canlı Gemini doğrulaması, uygulama DB aktarımı veya gerçek kullanıcı yayını anlamına gelmez. Diğer modüllerin tarihsel durum notları kendi bölümlerinde korunur.
 
 İsimler [04](04_NAMING_CONVENTIONS.md), modeller [05](05_DATA_DICTIONARY.md), HTTP [06](06_API_CONTRACT.md)'dadır. 29.11.2026 ortak onay teyidiyle U7 laboratuvar şeması/HTTP/durumları bu kaynaklarda onaylı fakat henüz uygulanmamış sözleşme olarak ayrılmıştır. Yemek/katalog için açık alanlar U7 ile kesinleşmez. Bu belge işleme yaklaşımını ve araştırma sınırını kaydeder.
 
@@ -20,7 +20,7 @@ Tek fotoğraftan güvenilir 3D hacim veya kesin kalori sözü verilmez. Analizi 
 
 FoodItem değerleri tek servingBasisGrams temeline dayanır; enerji kcal, makrolar gramdır. Veri kaynağı, kaynak/lisans, sürüm ve belirsizlik izlenir. Birden çok sağlayıcıda eşleştirme/öncelik/birleştirme kuralları ayrıca belirlenir.
 
-Başlangıç kaynağı mevcut 397 USDA kaydı ve 281 kaynaklı porsiyondur; 100 gram temel ve CC0 1.0 Universal korunur. Backend, Data/FoodCatalog/usda-catalog-2026-11-28.json gömülü kopyasını SHA-256 ile doğrular; değiştirilebilir previews/usda-tr-catalog dosyası derleme girdisi değildir. Önizleme/ikon üretimi sabit kaynağı değiştirmez. Türk yemekleri kapsamı sınırlıdır; belirsiz/eşleşmeyen yemek zorla seçilmez, kullanıcı katalog araması veya manuel giriş yapabilir.
+15.12.2026 kararıyla katalog kaynağı proje besin veritabanıdır: `backend/src/SmartNutrition.Api/Data/FoodCatalog/project-foods.json`. Malzemeler (ingredient) kendi 100 g değerlerini taşır; Türk yemekleri (dish) standart tariften hesaplanır. Her kayıt değerin pişmeden önce (raw), pişmiş (cooked) veya hazır tüketilen (ready) ölçüme ait olduğunu belirtir; kullanıcıya bu ayrım açıkça gösterilir. Kayıtlar sürümlüdür; değer değişikliği yeni sürümle yapılır, eski sürüm pasif kalır ve geçmiş öğünler değişmez. Önceki 397 USDA kaydı silinmeden pasifleştirilmiştir ve aday üretmez. Yemek kapsamı başlangıçta sınırlıdır; belirsiz/eşleşmeyen yemek zorla seçilmez, kullanıcı katalog araması veya manuel giriş yapabilir. Değerler yaklaşıktır; yayından önce diyetisyen incelemesi önerilir.
 
 Recipe kullanıcının özel tarifidir; bileşen, miktar, porsiyon, toplam/besin hesabı, görünürlük ve geçmiş düzeni açık kararlardır. Katalog/tarif değişikliği eski MealLogItem veya program snapshot'ını yeniden hesaplayıp değiştirmemelidir. Mevcut manuel API'nin dolu katalog/tarif/analiz UUID'lerini reddetmesi, gelecekteki kapsamın kaldırılması değildir.
 

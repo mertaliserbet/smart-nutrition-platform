@@ -49,9 +49,21 @@ Sabit dosya `backend/src/SmartNutrition.Api/Data/FoodCatalog/usda-catalog-2026-1
 `1bd111b01e93fa3b8433abbfc2c15230bb0e0557863cd61377aac421e779a3cc`.
 Yalnız satır sonları LF olarak sabitlenmiştir; JSON veri içeriği değişmemiştir. Gömülü kaynak adı `SmartNutrition.UsdaCatalog.json` korunur. Backend artık `previews/usda-tr-catalog/catalog.json` dosyasını derleme girdisi olarak kullanmaz. Önizleme/ikon üretimi kendi klasöründe kalır; sabit backend dosyası otomatik yeniden üretilmez. İçerik veya beklenen özet değişikliği ayrıca incelenmelidir.
 
+Bu paragraf ve önceki M8 satırları tarihsel kayıttır; 15.12.2026'da katalog kaynağı proje besin veritabanıyla değiştirilmiştir (aşağıdaki bölüm).
+
 İzole PostgreSQL 17 kullanıldı. İlk tam koşu PostgreSQL bağlantı sınırı (`53300`) nedeniyle başarısız oldu; uygulama/test kaynakları değiştirilmeden `dotnet test SmartNutrition.Backend.slnx --no-build --no-restore -- xUnit.MaxParallelThreads=4` ile tam paket yeniden çalıştırılıp yukarıdaki başarılı sonuç alındı. Atlanan üç test Mailpit ortamı gerektirir. `git diff --check` temizdir.
 
 Uygulama DB'sine bağlanılmadı; uygulama DB'sine migration veya katalog aktarımı uygulanmadı. Bu kayıt dağıtımın veya gerçek kullanıcıya açılışın tamamlandığı anlamına gelmez. API sözleşmesi, veri modeli, mevcut migration'lar ve Uğur'un çalışmaları M8.2'de değişmedi. Bu paragraf M8.2 doğrulamasını kaydeder; sonraki M9/M10/M10.1 yemek/katalog durumu aşağıda ayrıca güncellenmiştir.
+
+### Proje besin veritabanı — USDA kataloğunun yerine (15.12.2026)
+
+Karar (Mert ve Uğur ortak onayı): USDA kataloğu kaldırıldı; katalog proje ekibinin oluşturduğu `backend/src/SmartNutrition.Api/Data/FoodCatalog/project-foods.json` dosyasından gelir. USDA verisine kayıtlarda başvuru yapılmaz. Eski gömülü USDA dosyası ve okuyucusu silindi.
+
+- Kayıtlar malzeme (ingredient) veya standart tarifli yemek (dish) olur; her kayıt değerlerin pişmeden önce (raw), pişmiş (cooked) ya da hazır tüketilen (ready) ölçüme ait olduğunu belirtir. Yemek değerleri tariften hesaplanır.
+- `20261215192905_ReplaceUsdaCatalogWithProjectFoods` category ve isActive sütunlarını ekler; mevcut USDA satırları silinmeden pasifleşir (geçmiş öğün/program referansları korunur). Proje kaydı varken Down reddedilir.
+- Liste ve fotoğraf eşleşmesi yalnız aktif kayıtları kullanır. Aktarım komutu `--import-food-catalog` oldu. Kayıt değişikliği sürüm artışı ister.
+- Web ikon kategorileri kayıttaki `category` alanından gelir; mevcut 36 Limely ikonu korunmuş, çorba/tencere yemeği/hamur işi için 3 ikon eklenmiştir. USDA kimliğine bağlı eski web eşleme listesi kaldırıldı.
+- İlk içerik 66 malzeme ve 20 Türk yemeğidir. Değerler yaklaşıktır ve uygulama DB'sine aktarımdan önce diyetisyen incelemesi önerilir. Uygulama DB'sine migration veya aktarım uygulanmadı.
 
 ### M9 / M10 / M10.1 — FoodAnalysis ve katalog entegrasyonu (30.11.2026)
 
@@ -109,7 +121,7 @@ Bu belge paketinde yalnız docs/04/05/06/07/08/10/11/12 değişir; AGENTS/README
 | Görev | Backend, React atama/takip, Flutter liste/durum/geçmiş ve kategori | Snapshot/sürüm/yetki testleri, U6 web/API raporu ve mobil live probe var; hatırlatma gönderimi yok |
 | Sağlık platformu ve API | Native okuma, açık ön plan upsert, bağlantı/receipt/özet ve manuel aktivite API'si | Sentetik reader/sync/API testleri ve probe dosyaları var. Fiziksel Android/HealthKit, gerçek sensör/native ID ve OS kapsamı bu incelemede doğrulanmadı |
 | Manuel aktivite mobil formu | Ana sayfa hızlı işlem hâlâ önizleme | API varlığı UI teslimi değildir; gerçek manuel form/gelişmiş aktivite geçmişi eksik |
-| Besin kataloğu/tarif/AI yemek | 397 USDA/281 porsiyon sabit kaynak, FoodItem API, M9 FoodAnalysis ve M10 aday/hesap/açık onay backend kodu mevcut; M10.1 uyumluluk düzeltmesi uygulandı | Yukarıdaki M10.1 yerel test kaydı günceldir; uygulama DB aktarımı, canlı Gemini backend doğrulaması ve M11 ekranları tamamlanmadı. Recipe ve otomatik kesin seçim yok |
+| Besin kataloğu/tarif/AI yemek | Proje besin veritabanı (15.12.2026; eski USDA satırları pasif), FoodItem API, M9 FoodAnalysis ve M10 aday/hesap/açık onay backend kodu mevcut; M10.1 uyumluluk düzeltmesi uygulandı | Yukarıdaki M10.1 yerel test kaydı günceldir; uygulama DB aktarımı, canlı Gemini backend doğrulaması ve M11 ekranları tamamlanmadı. Recipe ve otomatik kesin seçim yok |
 | Tahlil belgesi/manuel giriş/OCR/LabInsight | Gerçek belge/DB/API akışı yok; React sentetik laboratuvar görünümü teslim değil | U7 şema/HTTP/güvenlik ortak onayı kaydedildi; U8–U14 uygulaması ve M12/M13 entegrasyonu yapılmadı. Yerel sentetik PDF prototipi gerçek OCR/e-Nabız testi değildir; klinik ML önerilmiyor |
 | Bildirim/PDF/geniş Admin/Audit | Onaylı kapsam; yalnız uzman onayı audit'i ve uzman Admin ekranı mevcut | Teslim/dosya/moderasyon/operasyon şemaları ve uygulama açık |
 | Tasarım | İki tema ve başlangıç tokenları kaynakta var | Nihai marka, tam erişilebilirlik ve bütün platform/görsel doğrulama ayrıca gerekli |
@@ -171,7 +183,7 @@ Sonraki ortak onaylı paketlerin güncel sonucu 04/05/06'da yer alır: kayıt/do
 |---|---|
 | Gemini modeli ve kullanım sınırları | Varsayılan gemini-3.5-flash-lite ve yapılandırılabilir uygulama kotaları M9 ile seçildi; gerçek Google proje kotası/maliyet ve sağlayıcı koşulları canlı doğrulamada kontrol edilecek |
 | Gemini ve yemek görüntülerinin mahremiyeti | Veri işleme koşulları ve yemek görüntülerinin mahremiyeti; gerçek tahlillerin Gemini veya başka harici AI'ya gönderilmeyeceği kesindir |
-| Besin kataloğu | Başlangıç kaynağı USDA Foundation + SR Legacy: 397 besin/281 kaynaklı porsiyon, 100 gram ve CC0 1.0 Universal kesinleşti; backend kopyası M8.2'de sabitlendi. M10 aday eşleştirmesi mevcut, otomatik kesin seçim yapılmaz; ek sağlayıcı önceliği açık |
+| Besin kataloğu | 15.12.2026'dan itibaren kaynak proje besin veritabanıdır (malzeme + standart tarifli yemek, pişmeden önce/pişmiş/hazır ayrımı, sürümlü kayıt); önceki USDA kaynağı pasifleştirildi. M10 aday eşleştirmesi mevcut, otomatik kesin seçim yapılmaz; ek sağlayıcı önceliği açık |
 | Yemek/katalog şemaları ve HTTP | FoodItem sözleşmesi M8 ile 04/05/06'da kesinleşti ve uygulandı. FoodAnalysis M9/M10/M10.1 sözleşmesi 04/05/06'da; Recipe kapsamı açık |
 | Belge saklama ve gerçek veri | Storage sağlayıcısı/yer, aktif rapor/not/onay/audit/yedek süreleri ve hukuki dayanak. U7 teknik temizlik hedefleri yasal süre değildir; 30 günlük yedek adayı kesinleşmedi |
 | PDF/OCR sürümü ve ölçümü | pdfplumber + yerel PaddleOCR yaklaşımı onaylı; kesin paket/model hash'leri, CPU limitleri ve izinli e-Nabız format doğrulaması U9/U10'da |
@@ -191,7 +203,7 @@ Sonraki ortak onaylı paketlerin güncel sonucu 04/05/06'da yer alır: kayıt/do
 | Gün ve uyum | Su/karşılaştırma/sağlık için somut gün sınırı var; tüm uygulamanın kayıtlı danışan saat dilimi, geçmiş aktivasyon çizelgesi ve genel uyum formülü yok |
 | Cihaz kapsamı | Gerçek Android/iOS izin/sensör/cihaz/OS testi, kararlı native ID ve destek listesi gerekli. Otomatik arka plan sync ve native silme delta entegrasyonu uygulanmış değil; eksik pencere silme sayılmaz |
 | Uzman yaşam döngüsü/profil | Mesleki açıklama ve onay mevcut; belge yükleme, doğrulama ölçütleri, ret/yeniden başvuru/geri alma, genel profil düzenleme ve mobil MFA açık |
-| Tarif/katalog/AI | FoodItem/sabit USDA, FoodAnalysis, aday eşleştirme/hesap ve DB onay kanıtı mevcut. Canlı backend/model doğruluğu, M11, ek kaynak önceliği ve tarif bileşen/porsiyon/görünürlük/geçmiş kapsamları açık; 10 |
+| Tarif/katalog/AI | FoodItem/proje besin veritabanı, FoodAnalysis, aday eşleştirme/hesap ve DB onay kanıtı mevcut. Canlı backend/model doğruluğu, M11, ek kaynak önceliği ve tarif bileşen/porsiyon/görünürlük/geçmiş kapsamları açık; 10 |
 | Laboratuvar/OCR | Şema, HTTP, rapor seçimi, uzman başlatması, sürüm/doğrulama ve LabInsight biçimi U7'de kapandı. Analit/birim kaynağı, gerçek OCR başarımı, saklama/yayın kararları ve uygulama/entegrasyon testleri kaldı; mobilde sonuç analizi gösterilmez |
 | İletişim ve PDF | Yorum düzenleme/silme/moderasyon, bildirim/hatırlatma kanalı/teslimi, rapor DTO/dosya yetkisi ve PDF endpointi açık |
 | Güvenlik ve yayın | Retention/silme/yedekten silme/veri hakları/ConsentRecord kanıtı, üretim SMTP/kalıcı teslim, ortak limit/proxy/anahtar/audit/izleme ve dağıtım açık; mevcut parola politikasının güçlendirilmesi/sızmış parola listesi kaynağı ayrı değerlendirme önerisi, mevcut kuralı değiştirmez; 11 |

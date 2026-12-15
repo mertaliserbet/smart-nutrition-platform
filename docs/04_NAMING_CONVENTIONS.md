@@ -32,9 +32,10 @@ NutritionPlanItem ayrı EF tablosu değildir; program/snapshot içindeki kalemdi
 |---|---|
 | Kaynak/sürüme bağlı katalog besini ve kaynaklı porsiyon | FoodItem, FoodItemPortion |
 | Liste/detay ve porsiyon DTO'ları | FoodItemResponse, FoodItemPortionResponse |
-| Tekrarlanabilir USDA aktarımı ve sonucu | FoodCatalogImporter, FoodCatalogImportResult |
+| Tekrarlanabilir proje besin veritabanı aktarımı ve sonucu | FoodCatalogImporter, FoodCatalogImportResult |
+| Repodaki proje besin veritabanı dosyası ve okuyucusu | `project-foods.json`, ProjectFoodCatalog |
 
-`preparation` kodları `raw`, `cooked`, `unknown`; özgün Türkçe hazırlama ifadesi `preparationDescription` içinde korunur. Kurutma/konserve tek başına çiğ/pişmiş hükmü üretmez. `dataSource=usda`; kaynak türü `Foundation` veya `SR Legacy` olarak aynen tutulur. Türkçe ad/alternatifler editoryaldir. Alanlar [05](05_DATA_DICTIONARY.md), API/yetki [06](06_API_CONTRACT.md)'dadır.
+15.12.2026 kararıyla (Mert ve Uğur ortak onayı) USDA kataloğu kaldırılmış, yerine proje besin veritabanı gelmiştir. `preparation` kodları `raw` (pişmeden önce ölçülmüş), `cooked` (pişmiş ölçülmüş), `ready` (hazır tüketilen) ve yalnız eski kayıtlar için `unknown`'dur; Türkçe karşılığı `preparationDescription` içindedir. Proje kayıtlarında `dataSource=project`, `sourceDataType` `ingredient` (malzeme) veya `dish` (standart tarifli yemek), `sourceFoodId` kaydın kalıcı kimliği, `sourceVersion` kayıt sürümüdür. `category` web besin ikon kategorisidir. Eski `usda` satırları `isActive=false` ile yalnız mevcut öğün/program referansları için tutulur. Türkçe ad/alternatifler editoryaldir. Alanlar [05](05_DATA_DICTIONARY.md), API/yetki [06](06_API_CONTRACT.md)'dadır.
 
 ## M9 — yemek analizi adları
 

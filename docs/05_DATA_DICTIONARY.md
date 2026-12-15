@@ -78,14 +78,16 @@ Aşağıdaki adlar EF property'lerinin camelCase gösterimidir; **HTTP yanıt al
 
 ## M8 — FoodItem kalıcı katalog sözleşmesi
 
-Başlangıç kaynağı mevcut 397 USDA kaydıdır: Foundation 2026-10-29 (277) ve SR Legacy 2018-04 (120). `20261130061355_AddFoodCatalog`, U8 temel migration'ı `20261128214322_AddLabDocumentSecurity` sonrasına eklenir. Oluşturma, uygulama DB'sine uygulama ve veri aktarma ayrı işlemlerdir.
+**15.12.2026 güncellemesi:** Katalog kaynağı proje besin veritabanıdır (aşağıdaki "Proje besin veritabanı" bölümü). İlk 397 USDA kaydı `20261215192905_ReplaceUsdaCatalogWithProjectFoods` ile `isActive=false` yapılır; silinmez, arama ve fotoğraf eşleşmesinde kullanılmaz, mevcut öğün/program referansları için okunabilir kalır. Bu bölümdeki USDA ayrıntıları yalnız bu eski satırlar için geçerlidir.
+
+İlk kaynak 397 USDA kaydıydı: Foundation 2026-10-29 (277) ve SR Legacy 2018-04 (120). `20261130061355_AddFoodCatalog`, U8 temel migration'ı `20261128214322_AddLabDocumentSecurity` sonrasına eklenir. Oluşturma, uygulama DB'sine uygulama ve veri aktarma ayrı işlemlerdir.
 
 | Entity / tablo | Alan ve kurallar |
 |---|---|
-| FoodItem / food_items | id UUID; name Türkçe, originalName kaynak adı, aliases text[]; preparation raw/cooked/unknown, preparationDescription özgün Türkçe hazırlama ifadesi |
+| FoodItem / food_items | id UUID; name Türkçe, originalName kaynak adı (proje kayıtlarında name), aliases text[]; preparation raw/cooked/ready/unknown, preparationDescription Türkçe hazırlama ifadesi; category ikon kategorisi (proje kayıtlarında zorunlu, eski kayıtlarda null); isActive boolean |
 | 100 gram değerleri | servingBasisGrams decimal=100; nullable caloriesKcal/proteinGrams/carbsGrams/fatGrams numeric; bilinen değer sonlu ve ≥0. Sıfır gerçek sıfırdır; eksik/geçersiz null kalır |
-| Kaynak kimliği | dataSource=usda, sourceFoodId FDC kimliğinin string biçimi, sourceDataType Foundation/SR Legacy, sourceVersion; dörtlü unique |
-| Kaynak/lisans | sourceUrl, sourceArchiveSha256, license=CC0 1.0 Universal, licenseUrl; özgün yayın tarihi ve kaynak ayrıntıları sourceRecord JSONB içinde |
+| Kaynak kimliği | Proje: dataSource=project, sourceDataType ingredient/dish, sourceFoodId kayıt kimliği, sourceVersion kayıt sürümü. Eski: dataSource=usda, sourceDataType Foundation/SR Legacy, isActive=false. Dörtlü unique; ayrıca (dataSource,sourceFoodId) için tek aktif sürüm |
+| Kaynak/lisans | sourceUrl, sourceArchiveSha256, license, licenseUrl. Proje kayıtlarında license "Smart Nutrition proje verisi", sourceUrl/licenseUrl boş, sourceArchiveSha256 veri dosyasının özeti; eski kayıtlarda USDA CC0 bilgisi |
 | İzlenebilirlik | nutrientMapping JSONB kimlik/birim/özgün sourceAmount/quality/loq kaydını korur; negatif kaynak değer burada kalır, hesap alanı null olur. sourceRecord JSONB ve sourceRecordSha256 aktarılan kaydı izler |
 | Dahili arama | normalizedName, searchText; Türkçe harf/aksan normalizasyonu. Bu alanlar ve sourceRecord API'ye açılmaz |
 | FoodItemPortion / food_item_portions | id UUID, foodItemId FK Restrict; sourcePortionId, label, sourceAmount>0, gramWeight>0 sonlu numeric; sourcePortion JSONB kanıtı; (foodItemId,sourcePortionId) unique |
@@ -95,6 +97,17 @@ Değerler yenilebilir 100 gram içindir; sıvılarda ml→g dönüşümü veya 4
 Aktarım paket içindeki mevcut catalog.json'u okur. Aynı kaynak kimliği/sürümü tekrar aktarılınca ID/değerler değişmez. Aynı kimlik/sürümde içerik özeti farklıysa bütün aktarım durur; sessiz güncelleme/silme yoktur. Yeni sürüm ayrı kimliktir ve ayrıca onaylanmış paket gerektirir. Tek transaction, şema kapsamlı PostgreSQL advisory lock ve unique kısıtlar eşzamanlı tekrarları korur. Dolu katalog tablolarını kaldıracak Down reddedilir.
 
 FoodItem, MealLog/MealLogItem'a bu görevde bağlanmaz; mevcut manuel UUID kabul/red davranışı ve geçmiş tüketim snapshot'ları değişmez.
+
+### Proje besin veritabanı (15.12.2026)
+
+Kaynak `backend/src/SmartNutrition.Api/Data/FoodCatalog/project-foods.json` dosyasıdır (`format: smart-nutrition-foods-1`). Her kayıt id (küçük harf-rakam-tire), version (≥1), kind, name, aliases, preparation (raw/cooked/ready), category ve portions (id, label, grams) içerir. Ek alan kabul edilmez.
+
+| Kayıt türü | Değer kaynağı |
+|---|---|
+| ingredient (malzeme) | per100g içinde caloriesKcal/proteinGrams/carbsGrams/fatGrams; değer ≥0 veya null, kcal ≤900, makro toplamı ≤100 g. nutrientMapping `{method:"direct"}` |
+| dish (standart tarifli yemek) | recipe: yalnız malzemelere başvuran {id,grams} listesi ve totalWeightGrams. 100 g değeri = malzeme toplamı / totalWeightGrams × 100, 2 ondalık. Bir malzemenin değeri null ise yemekte de null'dır, 0 sayılmaz. raw/ready yemekte totalWeightGrams malzeme gram toplamına eşit olmalıdır; cooked yemekte pişmiş toplam ağırlıktır. nutrientMapping `{method:"recipe",ingredients:[{id,version,grams}],totalWeightGrams}` |
+
+Aktif kayıtlar arasında normalize ad ve eş adlar tekildir. Porsiyonlar sourceAmount=1 ve gramWeight=grams olarak saklanır. sourceRecordSha256 kayıt ve hesaplanan 100 g değerlerinden üretilir. Aynı sürümde içerik veya hesaplanan değer değişirse (ör. bir malzeme düzeltilip ona bağlı yemeğin sürümü artırılmazsa) aktarım tümüyle durur. Daha yüksek sürüm eskisini isActive=false yapar; dosyadan çıkarılan kayıt pasifleşir, geri eklenince yeniden aktifleşir; sürüm geri alınamaz. Eski sürümler silinmez, böylece önceki öğün snapshot'ları değişmez. Proje kayıtları varken bu migration'ın Down işlemi reddedilir.
 
 ## M9 — FoodAnalysis kalıcı sözleşmesi
 
