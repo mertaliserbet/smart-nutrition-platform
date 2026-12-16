@@ -143,7 +143,7 @@ public sealed class LabAnalysisProcessor(AppDbContext database, LabReportAccess 
                 database.DietitianProfiles.Any(p => p.Id == x.DietitianId && p.UserId == job.RequestedByUserId && p.IsVerified && p.User.IsEmailVerified && p.User.Role != UserRole.Admin), token) &&
             await access.ValidConsents(job.RelationshipId, owner).AnyAsync(x => x.Id == job.ConsentRecordId, token) &&
             await database.DataSharingPermissions.AnyAsync(x => x.RelationshipId == job.RelationshipId && x.Category == "lab_reports" && x.IsGranted && x.ConsentRecordId == job.ConsentRecordId, token) &&
-            await database.LabReportShares.AnyAsync(x => x.LabReportId == report.Id && x.RelationshipId == job.RelationshipId && x.IsGranted, token);
+            !await database.LabReportShares.AnyAsync(x => x.LabReportId == report.Id && x.RelationshipId == job.RelationshipId && !x.IsGranted, token);
     }
     private void End(LabProcessingJob job, string status, string? error = null)
     { job.Status = status; job.ErrorCode = error; job.CompletedAt = RecordTime.Normalize(clock.GetUtcNow()); }

@@ -53,6 +53,9 @@ public sealed class LabGeminiLayoutTests
             // Same bytes but one altered byte never pass the gate.
             var altered = (byte[])bytes.Clone(); altered[^1] ^= 1;
             Assert.Throws<LabExtractionException>(() => policy.RequireBytes(altered, document));
+            // Fixture bytes are kept as uploaded only in Development, so re-encoding cannot break the gate.
+            Assert.True(policy.IsFixture(bytes, document.MediaType), id); Assert.False(production.IsFixture(bytes, document.MediaType), id);
+            Assert.False(policy.IsFixture(altered, document.MediaType), id);
         }
     }
 

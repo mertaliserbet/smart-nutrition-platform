@@ -73,13 +73,14 @@ Map<String, Object?> labConsent({bool withdrawn = false}) => {
   'recordedAt': labInstant,
   'withdrawnAt': withdrawn ? '2026-11-30T12:01:00Z' : null,
 };
-Map<String, Object?> labShare({bool granted = false}) => {
-  'id': granted ? labPermissionId : null,
+// Without a stored row a report is included (isGranted=true); hiding stores a false row.
+Map<String, Object?> labShare({bool granted = true, bool stored = false}) => {
+  'id': stored || !granted ? labPermissionId : null,
   'labReportId': labId,
   'relationshipId': labRelationId,
   'isGranted': granted,
-  'createdAt': granted ? labInstant : null,
-  'updatedAt': granted ? labInstant : null,
+  'createdAt': stored || !granted ? labInstant : null,
+  'updatedAt': stored || !granted ? labInstant : null,
 };
 Map<String, Object?> labPermission({
   bool granted = false,
@@ -242,7 +243,9 @@ class LabTestApi extends LabReportsApi {
   ) async {
     shareWrites++;
     if (failure != null) throw failure!;
-    sharingState = LabReportShareResponse(labShare(granted: granted));
+    sharingState = LabReportShareResponse(
+      labShare(granted: granted, stored: true),
+    );
     return sharingState;
   }
 }

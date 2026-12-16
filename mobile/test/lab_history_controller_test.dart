@@ -107,35 +107,48 @@ void main() {
     expect(controller.reviewUpload, isTrue);
     expect(api.uploads, 0);
   });
-  test(
-    'selection is separate from effective access and consent withdrawal',
-    () async {
-      dietitians.rows = [
-        DietitianApi.parsePermission(labPermission(granted: true)),
-      ];
-      api.records = [ConsentRecordResponse(labConsent())];
-      api.sharingState = LabReportShareResponse(labShare(granted: true));
-      await controller.load();
-      expect(
-        controller.sharingLabel(controller.rows.single),
-        contains('seçimi açık'),
-      );
-      api.records = [ConsentRecordResponse(labConsent(withdrawn: true))];
-      await controller.load();
-      expect(
-        controller.sharingLabel(controller.rows.single),
-        contains('açık onay yok'),
-      );
-      dietitians.active = false;
-      await controller.load();
-      expect(
-        controller.sharingLabel(controller.rows.single),
-        contains('aktif diyetisyen bağlantısı yok'),
-      );
-      expect(api.shareWrites, 0);
-      expect(api.grants, 0);
-    },
-  );
+  test('one consent covers each report until it is withdrawn', () async {
+    dietitians.rows = [
+      DietitianApi.parsePermission(labPermission(granted: true)),
+    ];
+    api.records = [ConsentRecordResponse(labConsent())];
+    api.sharingState = LabReportShareResponse(labShare(granted: true));
+    await controller.load();
+    expect(
+      controller.sharingLabel(controller.rows.single),
+      contains('paylaşılıyor'),
+    );
+    api.sharingState = LabReportShareResponse(labShare(granted: false));
+    await controller.load();
+    expect(
+      controller.sharingLabel(controller.rows.single),
+      contains('gizlendi'),
+    );
+    api.sharingState = LabReportShareResponse(labShare());
+    final older = labConsent()..['policyVersion'] = 'older-text';
+    api.records = [ConsentRecordResponse(older)];
+    await controller.load();
+    expect(controller.sharingEnabled, isFalse);
+    expect(controller.needsConsent, isTrue);
+    expect(
+      controller.sharingLabel(controller.rows.single),
+      contains('onay verilmedi'),
+    );
+    api.records = [ConsentRecordResponse(labConsent(withdrawn: true))];
+    await controller.load();
+    expect(
+      controller.sharingLabel(controller.rows.single),
+      contains('onay verilmedi'),
+    );
+    dietitians.active = false;
+    await controller.load();
+    expect(
+      controller.sharingLabel(controller.rows.single),
+      contains('aktif diyetisyen bağlantısı yok'),
+    );
+    expect(api.shareWrites, 0);
+    expect(api.grants, 0);
+  });
   test(
     'unknown sharing is distinct from closed; quarantine never implies access',
     () async {
@@ -155,7 +168,7 @@ void main() {
       await controller.load();
       expect(
         controller.sharingLabel(controller.rows.single),
-        contains('güvenlik kontrolünden geçmedi'),
+        contains('Güvenlik kontrolünden geçince'),
       );
     },
   );
@@ -243,7 +256,8 @@ void main() {
       addTearDown(sharing.dispose);
       await sharing.load();
       expect(sharing.accessLabel, contains('ilişki aktif değil'));
-      expect(sharing.canShare, isFalse);
+      expect(sharing.canEnable, isFalse);
+      expect(sharing.canUnhideDocument, isFalse);
       expect(sharing.consent?.id, labDocId);
       await sharing.withdrawConsent(consentId: labDocId);
       expect(api.withdrawals, 1);

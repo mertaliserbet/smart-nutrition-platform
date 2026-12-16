@@ -144,16 +144,25 @@ public sealed class LabDocumentMaintenance(AppDbContext database, ILabDocumentSt
     }
 }
 
+// Lets an upload start a maintenance pass at once instead of waiting for the next tick,
+// so a clean document reaches the dietitian within seconds. Extra wakes coalesce.
+public sealed class LabDocumentScanSignal
+{
+    private readonly SemaphoreSlim _wake = new(0, 1);
+    public void Wake() { try { _wake.Release(); } catch (SemaphoreFullException) { } }
+    internal Task<bool> WaitAsync(TimeSpan timeout, CancellationToken token) => _wake.WaitAsync(timeout, token);
+}
+
 internal sealed class LabDocumentMaintenanceWorker(IServiceScopeFactory scopes, ILabDocumentStorage storage,
-    ILogger<LabDocumentMaintenanceWorker> logger) : BackgroundService
+    LabDocumentScanSignal signal, ILogger<LabDocumentMaintenanceWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         // Keep draining durable tombstones even when issuance or intake is paused.
         if (!storage.IsConfigured) return;
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(5));
-        while (await timer.WaitForNextTickAsync(stoppingToken))
+        while (!stoppingToken.IsCancellationRequested)
         {
+            await signal.WaitAsync(TimeSpan.FromMinutes(5), stoppingToken);
             try
             {
                 await using var scope = scopes.CreateAsyncScope();

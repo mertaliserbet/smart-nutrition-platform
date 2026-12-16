@@ -134,12 +134,14 @@ public sealed partial class LabReportApiTests
     }
 
     [PostgresFact]
-    public async Task ConsentCategoryAndReportSelectionAreIndependentAndWithdrawIsAtomicAppendOnly()
+    public async Task OneConsentCoversEveryReportOwnerCanHideOneAndWithdrawIsAtomicAppendOnly()
     {
         var scanner = new TestScanner(); await using var f = await Host(scanner); var p = await Seed(f); var other = await Seed(f);
         using var owner = Bearer(f, p.Owner, "client"); using var expert = Bearer(f, p.Expert, "dietitian");
-        var report = await Upload(owner); await Scan(f, report.Document!.Id);
-        using var missing = await Share(owner, report.Id, p.Relationship.Id, true); await Status(missing, 403);
+        var report = await Upload(owner); await Scan(f, report.Document!.Id); var second = await Upload(owner); await Scan(f, second.Document!.Id);
+        // Unhiding grants nothing by itself: without consent and category the expert still has no access.
+        using var unhideOnly = await Share(owner, report.Id, p.Relationship.Id, true); await Status(unhideOnly, 200);
+        using var noAccess = await expert.GetAsync($"{Root}/{report.Id}"); await Status(noAccess, 403);
         var consent = await Consent(owner, p.Relationship.Id);
         using var stillClosed = await expert.GetAsync($"{Root}/{report.Id}"); await Status(stillClosed, 403);
         using var noConsent = await owner.PostAsJsonAsync(Permissions, new { relationshipId = p.Relationship.Id, category = "lab_reports", isGranted = true }); await Status(noConsent, 422);
@@ -147,9 +149,18 @@ public sealed partial class LabReportApiTests
         using var wrong = await Grant(owner, p.Relationship.Id, foreignConsent.Id); await Status(wrong, 422);
         using var granted = await Grant(owner, p.Relationship.Id, consent.Id); await Status(granted, 201);
         var permission = (await granted.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-        using var unselected = await expert.GetAsync($"{Root}/{report.Id}"); await Status(unselected, 403);
-        using var selected = await Share(owner, report.Id, p.Relationship.Id, true); await Status(selected, 200);
+        // The relationship-wide consent covers every clean report, including later uploads, without a per-report step.
         using var visible = await expert.GetAsync($"{Root}/{report.Id}"); await Status(visible, 200);
+        using var alsoVisible = await expert.GetAsync($"{Root}/{second.Id}"); await Status(alsoVisible, 200);
+        using var hide = await Share(owner, second.Id, p.Relationship.Id, false); await Status(hide, 200);
+        Assert.False((await hide.Content.ReadFromJsonAsync<LabReportShareResponse>())!.IsGranted);
+        using var hidden = await expert.GetAsync($"{Root}/{second.Id}"); await Status(hidden, 403);
+        using var hiddenDocument = await expert.GetAsync($"{Root}/{second.Id}/document"); await Status(hiddenDocument, 403);
+        using var expertList = await expert.GetAsync($"/api/v1/dietitian/clients/{p.Client.Id}/lab-reports?page=1&pageSize=10"); await Status(expertList, 200);
+        var listed = await expertList.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(1, listed.GetProperty("totalCount").GetInt32()); Assert.Equal(report.Id, listed.GetProperty("items")[0].GetProperty("id").GetGuid());
+        using var unhide = await Share(owner, second.Id, p.Relationship.Id, true); await Status(unhide, 200);
+        using var visibleAgain = await expert.GetAsync($"{Root}/{second.Id}"); await Status(visibleAgain, 200);
         using var withdrawn = await owner.PostAsync($"/api/v1/consent-records/{consent.Id}/withdraw", null); await Status(withdrawn, 204);
         using var repeated = await owner.PostAsync($"/api/v1/consent-records/{consent.Id}/withdraw", null); await Status(repeated, 204);
         using var revoked = await expert.GetAsync($"{Root}/{report.Id}/document"); await Status(revoked, 403);
@@ -207,14 +218,18 @@ public sealed partial class LabReportApiTests
     public async Task RejectedAndUnavailableScansNeverEnableDownloadsOrSharing()
     {
         var scanner = new TestScanner { Outcome = LabDocumentScanResult.Unavailable }; await using var f = await Host(scanner); var p = await Seed(f); using var owner = Bearer(f, p.Owner, "client");
+        using var expert = Bearer(f, p.Expert, "dietitian");
         var r = await Upload(owner); await Scan(f, r.Document!.Id);
         using var quarantine = await owner.GetAsync($"{Root}/{r.Id}/document"); await Status(quarantine, 409);
         var consent = await Consent(owner, p.Relationship.Id); using var permission = await Grant(owner, p.Relationship.Id, consent.Id); await Status(permission, 201);
-        using var noShare = await Share(owner, r.Id, p.Relationship.Id, true); await Status(noShare, 409);
+        // Consent and category are in place, yet an unscanned document stays invisible to the expert.
+        using var quarantined = await expert.GetAsync($"{Root}/{r.Id}"); await Status(quarantined, 403);
         scanner.Throw = true; await using (var scope = f.Services.CreateAsyncScope()) await scope.ServiceProvider.GetRequiredService<LabDocumentMaintenance>().RunAsync(default);
         scanner.Throw = false; scanner.Outcome = LabDocumentScanResult.Rejected; await Scan(f, r.Document.Id);
         using var rejected = await owner.GetAsync($"{Root}/{r.Id}/document"); await Status(rejected, 409);
-        using var rejectShare = await Share(owner, r.Id, p.Relationship.Id, true); await Status(rejectShare, 409);
+        using var rejectedForExpert = await expert.GetAsync($"{Root}/{r.Id}"); await Status(rejectedForExpert, 403);
+        using var expertList = await expert.GetAsync($"/api/v1/dietitian/clients/{p.Client.Id}/lab-reports?page=1&pageSize=10"); await Status(expertList, 200);
+        Assert.Equal(0, (await expertList.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("totalCount").GetInt32());
         Assert.DoesNotContain("synthetic-original", f.Logs);
     }
 
@@ -258,7 +273,7 @@ public sealed partial class LabReportApiTests
     [PostgresFact]
     public async Task StrictBodiesMultipartLimitsAndUnsupportedFutureEndpointsDoNotCreateData()
     {
-        await using var f = await Host(); var p = await Seed(f); using var owner = Bearer(f, p.Owner, "client");
+        await using var f = await Host(services: s => s.PostConfigure<LabReportOptions>(o => o.UploadsPerMinute = 1000)); var p = await Seed(f); using var owner = Bearer(f, p.Owner, "client");
         foreach (var (bytes, name, expected) in new[] { ("html"u8.ToArray(), "test.pdf", 415), ("%PDF-1.7\nbroken"u8.ToArray(), "test.pdf", 422), (LabDocumentTests.Png(), "../outside.png", 422), (LabDocumentTests.Pdf(21), "test.pdf", 422), (LabDocumentTests.EncryptedPdf(), "encrypted.pdf", 422), (new byte[LabHttp.MaxFile + 1], "large.png", 413) })
         { using var result = await owner.PostAsync(Root, Form(bytes, name)); await Status(result, expected); }
         using (var repeated = Form()) { repeated.Add(new ByteArrayContent(LabDocumentTests.Png()), "document", "other.png"); using var result = await owner.PostAsync(Root, repeated); await Status(result, 400); }
@@ -364,7 +379,7 @@ public sealed partial class LabReportApiTests
     }
 
     [PostgresFact]
-    public async Task ShareRechecksCategoryAfterWaitingForClientLock()
+    public async Task UnhideAfterWaitingForClientLockStillLeavesAccessToTheCategory()
     {
         var probe = new WriteProbe("SELECT * FROM client_profiles");
         await using var f = await Host(new TestScanner(), interceptor: probe); var p = await Seed(f);
@@ -374,8 +389,9 @@ public sealed partial class LabReportApiTests
         await db.ClientProfiles.FromSqlInterpolated($"SELECT * FROM client_profiles WHERE id = {p.Client.Id} FOR UPDATE").AsNoTracking().SingleAsync();
         probe.Armed = true; var write = Share(owner, r.Id, p.Relationship.Id, true); await probe.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await db.DataSharingPermissions.Where(x => x.RelationshipId == p.Relationship.Id && x.Category == "lab_reports").ExecuteUpdateAsync(s => s.SetProperty(x => x.IsGranted, false));
-        await transaction.CommitAsync(); probe.Release.TrySetResult(); using var denied = await write; await Status(denied, 403);
-        Assert.False((await db.LabReportShares.SingleAsync()).IsGranted);
+        await transaction.CommitAsync(); probe.Release.TrySetResult(); using var unhidden = await write; await Status(unhidden, 200);
+        Assert.True((await db.LabReportShares.SingleAsync()).IsGranted);
+        using var expert = Bearer(f, p.Expert, "dietitian"); using var denied = await expert.GetAsync($"{Root}/{r.Id}"); await Status(denied, 403);
     }
 
     [PostgresFact]
@@ -410,7 +426,8 @@ public sealed partial class LabReportApiTests
         using var crossClient = await Share(owner, r.Id, other.Relationship.Id, false); await Status(crossClient, 404);
         using var foreign = Bearer(f, other.Owner, "client"); using var foreignWrite = await Share(foreign, r.Id, other.Relationship.Id, false); await Status(foreignWrite, 404);
         using var absent = await owner.GetAsync($"{Root}/{r.Id}/sharing?relationshipId={p.Relationship.Id}"); await Status(absent, 200);
-        var empty = await absent.Content.ReadFromJsonAsync<LabReportShareResponse>(); Assert.Null(empty!.Id); Assert.False(empty.IsGranted); Assert.Null(empty.CreatedAt);
+        // No row: the report is included in the relationship-wide consent (not hidden).
+        var empty = await absent.Content.ReadFromJsonAsync<LabReportShareResponse>(); Assert.Null(empty!.Id); Assert.True(empty.IsGranted); Assert.Null(empty.CreatedAt);
     }
 
     private static Task<RegistrationApiFactory> Host(ILabDocumentScanner? scanner = null, Action<IServiceCollection>? services = null, bool web = false,
@@ -437,6 +454,50 @@ public sealed partial class LabReportApiTests
     }
     private static HttpClient Bearer(RegistrationApiFactory f, User user, string context)
     { var client = f.Client(false); client.DefaultRequestHeaders.Authorization = new("Bearer", new JwtAccessTokenService(Options.Create(f.Jwt.Options), TimeProvider.System).Issue(user).AccessToken); client.DefaultRequestHeaders.Add("X-Profile-Context", context); return client; }
+    [PostgresFact]
+    public async Task UploadsAreLimitedPerMinuteAndPerDayIncludingDeletedReports()
+    {
+        await using var f = await Host(services: s => s.PostConfigure<LabReportOptions>(o => { o.UploadsPerMinute = 3; o.UploadsPerDay = 2; }));
+        var p = await Seed(f); using var owner = Bearer(f, p.Owner, "client");
+        var first = await Upload(owner); await Upload(owner);
+        using var deleted = await owner.DeleteAsync($"{Root}/{first.Id}"); await Status(deleted, 204);
+        using (var daily = await owner.PostAsync(Root, Form()))
+        { await Status(daily, 429); Assert.Equal("lab_upload_daily_limit", (await daily.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error").GetProperty("code").GetString()); }
+        using (var burst = await owner.PostAsync(Root, Form())) await Status(burst, 429);
+        await using var db = f.Database(); Assert.Equal(2, await db.LabReports.CountAsync());
+    }
+
+    [PostgresFact]
+    public async Task ActivePdfIsRejectedAndImagesAreStoredReencoded()
+    {
+        await using var f = await Host(); var p = await Seed(f); using var owner = Bearer(f, p.Owner, "client");
+        using (var active = await owner.PostAsync(Root, Form(LabDocumentTests.HandPdf("/OpenAction << /S /JavaScript /JS (app.alert 1) >>"), "script.pdf")))
+        { await Status(active, 422); Assert.Equal("lab_document_active_content", (await active.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error").GetProperty("code").GetString()); }
+        var hidden = "<?php synthetic(); ?>"u8.ToArray();
+        using var upload = await owner.PostAsync(Root, Form(LabDocumentTests.Png().Concat(hidden).ToArray(), "photo.png")); await Status(upload, 201);
+        var report = (await upload.Content.ReadFromJsonAsync<LabReportSummaryResponse>())!;
+        await using var db = f.Database(); var document = await db.LabReportDocuments.SingleAsync(x => x.Id == report.Document!.Id);
+        await using var scope = f.Services.CreateAsyncScope();
+        await using var stored = await scope.ServiceProvider.GetRequiredService<ILabDocumentStorage>().OpenAsync(document.StorageKey, default);
+        var bytes = await LabHttp.Bytes(stored, LabHttp.MaxFile, default);
+        Assert.Equal(-1, bytes.AsSpan().IndexOf(hidden)); Assert.Equal(bytes.LongLength, document.SizeBytes);
+        Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant(), document.Sha256);
+    }
+
+    // Needs both the disposable test database and a real clamd (backend/compose.yaml clamav).
+    [LocalClamAvPostgresFact]
+    public async Task RealClamAvScanReleasesTheUploadToTheConsentedDietitian()
+    {
+        await using var f = await Host(ClamAvScannerTests.LocalScanner()); var p = await Seed(f);
+        using var owner = Bearer(f, p.Owner, "client"); using var expert = Bearer(f, p.Expert, "dietitian");
+        var consent = await Consent(owner, p.Relationship.Id); using var grant = await Grant(owner, p.Relationship.Id, consent.Id); await Status(grant, 201);
+        var report = await Upload(owner);
+        using (var quarantined = await expert.GetAsync($"{Root}/{report.Id}")) await Status(quarantined, 403);
+        await Scan(f, report.Document!.Id);
+        await using (var db = f.Database()) Assert.Equal("clean", (await db.LabReportDocuments.SingleAsync()).Status);
+        using var visible = await expert.GetAsync($"{Root}/{report.Id}"); await Status(visible, 200);
+    }
+
     private static MultipartFormDataContent Form(byte[]? bytes = null, string name = "synthetic-original.bin")
     { var form = new MultipartFormDataContent(); var file = new ByteArrayContent(bytes ?? LabDocumentTests.Png()); file.Headers.ContentType = new("application/octet-stream"); form.Add(file, "document", name); return form; }
     private static async Task<LabReportSummaryResponse> Upload(HttpClient owner, Dictionary<string, string>? fields = null)

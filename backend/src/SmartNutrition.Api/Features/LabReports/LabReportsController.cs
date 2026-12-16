@@ -17,32 +17,46 @@ namespace SmartNutrition.Api.Features.LabReports;
 [Authorize(AuthenticationSchemes = WebSessionAuthentication.AccountScheme, Roles = "client,dietitian")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class LabReportsController(AppDbContext database, LabReportAccess access, LabReportAvailability availability,
-    ILabDocumentStorage storage, LabDocumentInspectionService inspector, LabUploadCapacity capacity, TimeProvider clock) : ControllerBase
+    ILabDocumentStorage storage, LabDocumentInspectionService inspector, LabUploadCapacity capacity, TimeProvider clock,
+    LabSyntheticDocumentPolicy synthetic, LabDocumentScanSignal scans) : ControllerBase
 {
     [HttpPost, Consumes("multipart/form-data"), RequestSizeLimit(LabHttp.MaxEnvelope), LabDisableFormBinding, ProducesResponseType<LabReportSummaryResponse>(201)]
     public async Task<IActionResult> Upload(CancellationToken token)
     {
         LabHttp.Query(Request); var actor = await access.Actor(HttpContext, token, ownerOnly: true);
         await availability.RequireWriteAsync(token);
+        capacity.AcquireUser(actor.UserId);
+        await RequireDailyUploadQuota(actor, token);
         using var uploadSlot = await capacity.Acquire(token);
         var upload = await LabDocumentMultipart.ReadAsync(Request, token);
         var inspection = await inspector.InspectAsync(upload.Bytes, token);
-        var key = await storage.StoreAsync(upload.Bytes, token);
+        var stored = inspection.Content is { } content && !synthetic.IsFixture(upload.Bytes, inspection.MediaType) ? content : upload.Bytes;
+        var key = await storage.StoreAsync(stored, token);
         // Storage precedes DB commit; a failure leaves an orphan eligible for the bounded
         // private-storage sweep, never a visible report or an untracked public object.
         await using var transaction = await database.Database.BeginTransactionAsync(token);
         await access.LockOwner(actor, token);
+        await RequireDailyUploadQuota(actor, token); // Authoritative under the owner lock.
         var now = RecordTime.Normalize(clock.GetUtcNow());
         var report = new LabReport { ClientId = actor.ClientId!.Value, CreatedByUserId = actor.UserId,
             LabName = upload.LabName, CollectedAt = upload.CollectedAt, CollectedDate = upload.CollectedDate, CreatedAt = now, UpdatedAt = now };
         report.Document = new LabReportDocument { LabReportId = report.Id, UploadedByUserId = actor.UserId,
-            OriginalFileName = upload.FileName, MediaType = inspection.MediaType!, SizeBytes = upload.Bytes.LongLength,
-            Sha256 = Convert.ToHexString(SHA256.HashData(upload.Bytes)).ToLowerInvariant(), StorageKey = key, PageCount = inspection.PageCount, CreatedAt = now };
+            OriginalFileName = upload.FileName, MediaType = inspection.MediaType!, SizeBytes = stored.LongLength,
+            Sha256 = Convert.ToHexString(SHA256.HashData(stored)).ToLowerInvariant(), StorageKey = key, PageCount = inspection.PageCount, CreatedAt = now };
         database.LabReports.Add(report);
         database.LabReportVersions.Add(new LabReportVersion { LabReportId = report.Id, VersionNumber = 1, RecordedByUserId = actor.UserId,
             CreatedAt = now, SnapshotJson = JsonSerializer.Serialize(new { report.LabName, report.CollectedAt, report.CollectedDate, results = Array.Empty<object>() }, LabHttp.Json) });
         await database.SaveChangesAsync(token); await transaction.CommitAsync(token);
+        scans.Wake(); // Scan now rather than at the next maintenance tick.
         return Created($"/api/v1/lab-reports/{report.Id}", LabReportSummaryResponse.From(report));
+    }
+
+    // Deleted uploads still count, so upload/delete cycles cannot exceed the bound.
+    private async Task RequireDailyUploadQuota(ProfileIdentity actor, CancellationToken token)
+    {
+        var since = clock.GetUtcNow().AddDays(-1);
+        if (await database.LabReports.CountAsync(x => x.ClientId == actor.ClientId && x.Source == "document" && x.CreatedAt >= since, token) >= capacity.PerDay)
+            throw new ResourceOperationException(429, "lab_upload_daily_limit");
     }
 
     [HttpGet, ProducesResponseType<PagedResponse<LabReportSummaryResponse>>(200)]
@@ -106,18 +120,15 @@ public sealed class LabReportsController(AppDbContext database, LabReportAccess 
         if (request.RelationshipId == Guid.Empty) throw new ResourceOperationException(422);
         if (request.IsGranted) await availability.RequireWriteAsync(token, sharing: true);
         await using var transaction = await database.Database.BeginTransactionAsync(token);
+        // isGranted=false hides this report from the relationship; true removes the hide. Unhiding
+        // grants nothing by itself: expert access still needs the relationship-wide consent,
+        // category permission and a clean document on every request.
         await access.LockReport(actor, id, token); await access.OwnRelationship(actor, request.RelationshipId, token, active: request.IsGranted);
-        if (request.IsGranted)
-        {
-            await access.RequireGrant(request.RelationshipId, actor.ClientId!.Value, token);
-            var doc = await database.LabReportDocuments.SingleOrDefaultAsync(x => x.LabReportId == id, token);
-            if (doc is not null && doc.Status != "clean") throw new ResourceOperationException(409);
-        }
         var row = await database.LabReportShares.SingleOrDefaultAsync(x => x.LabReportId == id && x.RelationshipId == request.RelationshipId, token);
         var now = RecordTime.Normalize(clock.GetUtcNow());
-        if (row is null && request.IsGranted)
+        if (row is null && !request.IsGranted)
         {
-            row = new LabReportShare { LabReportId = id, RelationshipId = request.RelationshipId, IsGranted = true, CreatedAt = now, UpdatedAt = now };
+            row = new LabReportShare { LabReportId = id, RelationshipId = request.RelationshipId, IsGranted = false, CreatedAt = now, UpdatedAt = now };
             database.LabReportShares.Add(row);
         }
         else if (row is not null) { row.IsGranted = request.IsGranted; row.UpdatedAt = now; }
@@ -192,7 +203,8 @@ public sealed class DietitianLabReportsController(AppDbContext database, LabRepo
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
         var actor = await access.Actor(HttpContext, token); var relationship = await access.ExpertRelationship(actor, clientId, token);
         var query = database.LabReports.AsNoTracking().Include(x => x.Document).Where(x => x.ClientId == clientId && x.DeletedAt == null &&
-            database.LabReportShares.Any(s => s.LabReportId == x.Id && s.RelationshipId == relationship && s.IsGranted));
+            !database.LabReportShares.Any(s => s.LabReportId == x.Id && s.RelationshipId == relationship && !s.IsGranted) &&
+            (x.Document == null || x.Document.Status == "clean"));
         var count = await query.CountAsync(token);
         var rows = await query.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).Skip((page.Page - 1) * page.Size).Take(page.Size).ToListAsync(token);
         return Ok(new PagedResponse<LabReportSummaryResponse>(await LabReportMetadata.Read(database, rows, token), count));

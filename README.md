@@ -76,6 +76,7 @@ Başlatıcı Docker/API/web/uygun Android emülatörü ve Flutter'ı aynı termi
 | API | [Swagger — yalnız Development](https://localhost:7099/swagger), [liveness](https://localhost:7099/health/live), [DB readiness](https://localhost:7099/health/ready) |
 | PostgreSQL | 127.0.0.1:5433; Compose API'yi çalıştırmaz |
 | Mailpit | [Yerel posta kutusu](http://127.0.0.1:8025), SMTP 127.0.0.1:1025 |
+| ClamAV | clamd 127.0.0.1:3310; tahlil belgesi taraması, ilk açılışta imza indirmesi birkaç dakika sürer |
 
 Mobil API `adb reverse tcp:7099 tcp:7099` ve debug'da açık geliştirme sertifikasıyla HTTPS kullanır. WEB_BASE_URL da Flutter'a aktarılır; mobil JWT harici web bağlantısına eklenmez. Release için API_BASE_URL ve WEB_BASE_URL gerçek HTTPS origin'leriyle ayarlanır.
 

@@ -35,7 +35,7 @@ dotnet build SmartNutrition.Backend.slnx --no-restore
 
 ### PostgreSQL ve User Secrets
 
-`compose.yaml` yalnız PostgreSQL ve Mailpit'i başlatır; API hostta çalışır.
+`compose.yaml` PostgreSQL, Mailpit ve ClamAV'ı başlatır; API hostta çalışır.
 
 | Kaynak | Yerel değer |
 |---|---|
@@ -45,6 +45,10 @@ dotnet build SmartNutrition.Backend.slnx --no-restore
 | Kalıcı volume | smart-nutrition-postgres-data |
 | Mailpit servis/konteyner | mailpit / smart-nutrition-mailpit |
 | Mailpit SMTP/UI | 127.0.0.1:1025 / http://127.0.0.1:8025 |
+| ClamAV servis/konteyner | clamav / smart-nutrition-clamav (clamav/clamav:1.4) |
+| ClamAV clamd / imza volume'u | 127.0.0.1:3310 / smart-nutrition-clamav-data |
+
+ClamAV, yüklenen tahlil belgelerini tarar; tarama bitmeden belge karantinada kalır ve diyetisyene gösterilmez. İlk açılışta imza indirmesi birkaç dakika sürer ve yaklaşık 1–1,5 GB RAM kullanır. Gerçek tarayıcı testleri için `SMART_NUTRITION_TEST_CLAMAV_PORT` (ör. 3310) ayarlanır; değişken yoksa bu testler atlanır.
 
 **Yalnız ilk yerel kurulumda**, mevcut .env yoksa parolayı konsola yazmadan oluşturun. Var olan .env veya volume için bu bloğu yeniden kullanmayın:
 

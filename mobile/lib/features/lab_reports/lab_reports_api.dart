@@ -167,9 +167,12 @@ class LabReportsApi {
       () => session.authorizedDocumentUpload(upload),
       (v) {
         final r = LabReportSummaryResponse(v);
+        // Images are stored re-encoded without metadata, so only a PDF keeps
+        // the uploaded size; an image's stored size is the server's to report.
         if (r.source != 'document' ||
             r.document!.mediaType != upload.mimeType ||
-            r.document!.size != upload.bytes.length) {
+            (upload.mimeType == 'application/pdf' &&
+                r.document!.size != upload.bytes.length)) {
           LabJson.invalid();
         }
         return r;

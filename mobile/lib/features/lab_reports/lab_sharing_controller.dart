@@ -25,8 +25,7 @@ class LabSharingController extends ChangeNotifier {
       relationshipVerified = false,
       shareReady = false,
       activeRelationship = false,
-      policyReviewed = false,
-      documentReviewed = false;
+      policyReviewed = false;
   bool _disposed = false, _expired = false, _foreground = true;
   String? error, message, _pendingAction, _pendingConsent;
   String? relationshipError, documentError;
@@ -69,25 +68,42 @@ class LabSharingController extends ChangeNotifier {
     if (permission?.isGranted != true) {
       return 'Diyetisyen erişimi kapalı: tahlil kategorisi izni yok.';
     }
-    if (!consents.any((c) => c.active && c.id == permission?.consentRecordId)) {
-      return 'Diyetisyen erişimi kapalı: kategoriye bağlı açık onay yok veya geri çekilmiş.';
+    if (!enabled) {
+      return 'Tahlil paylaşımı kapalı. Açık onay verilmemiş veya geri çekilmiş.';
     }
     if (reportId != null && !shareReady) {
-      return 'Bu belgenin paylaşım durumu doğrulanamadı.';
+      return 'Bu tahlilin paylaşım durumu doğrulanamadı.';
     }
     if (reportId != null && share?.granted != true) {
-      return 'Bu belgenin paylaşım seçimi kapalı.';
-    }
-    if (reportId != null && report?.document == null) {
-      return 'Belgenin güvenlik durumu doğrulanamadı.';
+      return 'Bu tahlil diyetisyeninden gizlendi.';
     }
     if (reportId != null &&
         report?.document != null &&
         report!.document!.status != 'clean') {
-      return 'Diyetisyen erişimi kapalı: belge güvenlik kontrolünden geçmedi.';
+      return 'Tahlil paylaşımı açık. Bu belge güvenlik kontrolünden geçince diyetisyenin görebilir.';
     }
-    return 'Paylaşım koşulları kayıtlarda mevcut. Güncel erişim sunucuda doğrulanır.';
+    return 'Tahlil paylaşımı açık. Güncel erişim her istekte sunucuda doğrulanır.';
   }
+
+  /// One relationship-wide consent bound to the lab_reports category covers every
+  /// report of this relationship; the server re-checks it on every request.
+  /// Only a consent to the current text counts: older texts predate the
+  /// relationship-wide scope and the server no longer accepts them.
+  bool get enabled =>
+      permission?.isGranted == true &&
+      manualConsent != null &&
+      permission?.consentRecordId == manualConsent!.id;
+
+  bool get canEnable =>
+      available &&
+      activeRelationship &&
+      policyReviewed &&
+      capabilities?.canShare == true &&
+      (manualConsent != null || capabilities?.canCreateConsent == true) &&
+      !enabled;
+  bool get canDisable =>
+      available &&
+      (enabled || permission?.isGranted == true || consent != null);
 
   bool get canCreateConsent =>
       available &&
@@ -102,18 +118,9 @@ class LabSharingController extends ChangeNotifier {
       manualConsent != null &&
       (permission?.isGranted != true ||
           permission?.consentRecordId != manualConsent?.id);
-  bool get canReviewDocument =>
-      available &&
-      capabilities?.canShare == true &&
-      activeRelationship &&
-      shareReady &&
-      permission?.isGranted == true &&
-      consent != null &&
-      (consent!.policyVersion == capabilities?.policy?.version ||
-          consent!.policyVersion == capabilities?.legacyPolicyVersion) &&
-      consent?.id == permission?.consentRecordId &&
-      report?.document?.status == 'clean';
-  bool get canShare => canReviewDocument && documentReviewed;
+  bool get canHideDocument => available && shareReady && share?.granted == true;
+  bool get canUnhideDocument =>
+      available && activeRelationship && shareReady && share?.granted != true;
   bool _current(int rev) => !_disposed && authorized && rev == _revision;
   void _emit() {
     if (!_disposed) notifyListeners();
@@ -131,7 +138,6 @@ class LabSharingController extends ChangeNotifier {
       capabilities = null;
       capabilityError = null;
       policyReviewed = false;
-      documentReviewed = false;
       error = 'Oturum değişti. Bilgileri yeniden açın.';
       _emit();
     }
@@ -141,7 +147,6 @@ class LabSharingController extends ChangeNotifier {
     _foreground = value;
     if (!value) {
       policyReviewed = false;
-      documentReviewed = false;
       ready = false;
     }
     _emit();
@@ -150,13 +155,6 @@ class LabSharingController extends ChangeNotifier {
   void reviewPolicy(bool value) {
     if (available) {
       policyReviewed = value;
-      _emit();
-    }
-  }
-
-  void reviewDocument(bool value) {
-    if (canReviewDocument) {
-      documentReviewed = value;
       _emit();
     }
   }
@@ -186,7 +184,6 @@ class LabSharingController extends ChangeNotifier {
     share = null;
     report = null;
     policyReviewed = false;
-    documentReviewed = false;
     error = null;
     relationshipError = null;
     documentError = null;
@@ -247,6 +244,7 @@ class LabSharingController extends ChangeNotifier {
       }
       final resolved = switch (_pendingAction) {
         'consent' => manualConsent != null,
+        'enable' => enabled && permission?.consentRecordId == manualConsent?.id,
         'permission' => permission?.isGranted == _pendingGranted,
         'share' => share?.granted == _pendingGranted,
         'withdraw' => consents.any((c) => c.id == _pendingConsent && !c.active),
@@ -308,7 +306,6 @@ class LabSharingController extends ChangeNotifier {
       if (_current(revision)) {
         busy = false;
         policyReviewed = false;
-        documentReviewed = false;
         _emit();
       }
     }
@@ -317,22 +314,72 @@ class LabSharingController extends ChangeNotifier {
   Future<void> createConsent() async {
     if (!canCreateConsent) return;
     final reviewedPolicy = capabilities!.policy!;
+    await _mutate('consent', (r) async {
+      await _requireActive();
+      if (!_current(r) || !_foreground) return;
+      // Another device may already have accepted the same policy. Do not create
+      // a duplicate merely because the earlier metadata snapshot was stale.
+      final fresh = await api.consents(relationship.id);
+      if (!_current(r) || !_foreground) return;
+      consents = fresh;
+      if (manualConsent != null) return;
+      final created = await api.consent(relationship.id, reviewedPolicy);
+      if (_current(r)) consents = [created, ...consents];
+    }, 'Açık onay kaydedildi.');
+  }
+
+  /// The single user action: record the reviewed consent (unless one for the current
+  /// text exists) and bind the lab_reports category to it. Nothing is retried
+  /// automatically; an uncertain result is reconciled by the next read.
+  Future<void> enableSharing() async {
+    if (!canEnable) return;
+    final reviewedPolicy = capabilities!.policy!;
     await _mutate(
-      'consent',
+      'enable',
       (r) async {
         await _requireActive();
         if (!_current(r) || !_foreground) return;
-        // Another device may already have accepted the same policy. Do not create
-        // a duplicate merely because the earlier metadata snapshot was stale.
         final fresh = await api.consents(relationship.id);
         if (!_current(r) || !_foreground) return;
         consents = fresh;
-        if (manualConsent != null) return;
-        final created = await api.consent(relationship.id, reviewedPolicy);
-        if (_current(r)) consents = [created, ...consents];
+        if (manualConsent == null) {
+          final created = await api.consent(relationship.id, reviewedPolicy);
+          if (!_current(r) || !_foreground) return;
+          consents = [created, ...consents];
+        }
+        final selected = manualConsent!;
+        final rows = await dietitians.permissions(relationship.id);
+        if (!_current(r) || !_foreground) return;
+        final current = rows
+            .where((p) => p.category == 'lab_reports')
+            .firstOrNull;
+        final updated = await api.setPermission(
+          relationship.id,
+          true,
+          current: current,
+          consentId: selected.id,
+        );
+        if (_current(r)) permission = updated;
       },
-      'Açık onay kaydedildi. Kategori ve belge paylaşımı ayrıca seçilir.',
+      'Tahlil paylaşımı açıldı. Tahlillerin aktif diyetisyeninle paylaşılır; istediğin belgeyi gizleyebilirsin.',
+      granted: true,
     );
+  }
+
+  /// Withdraws the consent the category is bound to; the server closes the category
+  /// permission in the same transaction, so expert access ends on the next request.
+  Future<void> disableSharing() async {
+    if (!canDisable) return;
+    final linked = consents
+        .where((c) => c.active && c.id == permission?.consentRecordId)
+        .firstOrNull;
+    if (linked != null) {
+      await withdrawConsent(consentId: linked.id);
+    } else if (permission?.isGranted == true) {
+      await revokePermission();
+    } else if (consent != null) {
+      await withdrawConsent(consentId: consent!.id);
+    }
   }
 
   Future<void> grantPermission() async {
@@ -356,7 +403,7 @@ class LabSharingController extends ChangeNotifier {
         );
         if (_current(r)) permission = updated;
       },
-      'Tahlil kategorisi izni açıldı. Belge seçimi ayrıca onaylanmalıdır.',
+      'Tahlil paylaşımı açıldı.',
       granted: true,
     );
   }
@@ -402,11 +449,9 @@ class LabSharingController extends ChangeNotifier {
     );
   }
 
+  /// value=false hides this report from the dietitian; true removes the hide.
   Future<void> setDocumentSharing(bool value) async {
-    if (!available ||
-        reportId == null ||
-        !shareReady ||
-        (value ? !canShare : share?.granted != true)) {
+    if (reportId == null || (value ? !canUnhideDocument : !canHideDocument)) {
       return;
     }
     await _mutate(
@@ -420,8 +465,8 @@ class LabSharingController extends ChangeNotifier {
         if (_current(r)) share = result;
       },
       value
-          ? 'Bu belge için paylaşım seçimi kaydedildi.'
-          : 'Bu belgenin paylaşımı kapatıldı.',
+          ? 'Bu tahlil yeniden diyetisyeninle paylaşılıyor.'
+          : 'Bu tahlil diyetisyeninden gizlendi.',
       granted: value,
     );
   }

@@ -199,8 +199,10 @@ class LabReportShareResponse {
     granted = j['isGranted'];
     createdAt = j['createdAt'] == null ? null : LabJson.instant(j['createdAt']);
     updatedAt = j['updatedAt'] == null ? null : LabJson.instant(j['updatedAt']);
+    // No stored row means the report is covered by the relationship-wide consent
+    // (isGranted=true); a stored false row means the owner hid it.
     if (id == null
-        ? (granted || createdAt != null || updatedAt != null)
+        ? (!granted || createdAt != null || updatedAt != null)
         : (createdAt == null ||
               updatedAt == null ||
               updatedAt!.isBefore(createdAt!))) {

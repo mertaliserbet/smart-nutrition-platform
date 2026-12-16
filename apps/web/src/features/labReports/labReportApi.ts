@@ -84,7 +84,7 @@ async function request(path: string, signal: AbortSignal, expected: number | num
   } catch { signal.throwIfAborted(); throw new WebSessionError(0, 'Tahlil sunucusuna ulaşılamadı. Bağlantınızı kontrol edin.') }
   signal.throwIfAborted()
   if (!(Array.isArray(expected) ? expected : [expected]).includes(response.status)) throw new WebSessionError(response.status,
-    response.status === 401 ? 'Oturumunuz sona erdi. Yeniden giriş yapın.' : response.status === 403 ? 'Tahlil erişimi yok. Danışan kategori iznini, açık onayı ve rapor paylaşımını yönetir.'
+    response.status === 401 ? 'Oturumunuz sona erdi. Yeniden giriş yapın.' : response.status === 403 ? 'Tahlil erişimi yok. Danışan tahlil paylaşım onayını veya bu raporun gizlenmesini mobil uygulamadan yönetir.'
       : response.status === 404 ? 'Tahlil kaynağı bulunamadı veya paylaşım erişimi sona erdi.' : response.status === 409 ? 'Rapor sürümü veya belge durumu değişti. Güncel kayıt yeniden okunmalıdır.'
         : response.status === 422 ? 'Alanları, satır inceleme kararlarını ve gerekli gerekçeleri kontrol edin. Manuel oluşturma için ayrıca onaylı amaç/sürüm gerekir.'
           : response.status === 413 ? 'Tahlil isteği izin verilen boyutu aşıyor.' : response.status === 429 ? 'Çok fazla istek yapıldı. Bir süre sonra yeniden kontrol edin.' : 'Tahlil işlemi tamamlanamadı. Yeniden kontrol edin.')

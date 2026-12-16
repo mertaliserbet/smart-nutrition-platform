@@ -35,21 +35,22 @@ public sealed class LabReportAccess(AppDbContext database, RelationshipAccessSer
         if (active && row.Status != RelationshipStatus.Active) throw new ResourceOperationException(409);
         return row;
     }
-    private IQueryable<ConsentRecord> CurrentConsents(bool manualCreation)
+    private IQueryable<ConsentRecord> CurrentConsents()
     {
-        var version = policy.Version; var hash = policy.Hash; var legacyHash = policy.LegacyHash;
-        var allowLegacy = policy.IsSynthetic && !manualCreation;
+        // Only the current text grants access. Older texts (including synthetic v1) predate the
+        // relationship-wide scope, so they stay as evidence but never open any report.
+        var version = policy.Version; var hash = policy.Hash;
         var available = policy.Available;
         return database.ConsentRecords.Where(x => available &&
             x.ConsentType == "lab_report_sharing" && x.Scope == "relationship" && x.Granted && x.WithdrawnAt == null &&
-            (x.PolicyVersion == version && x.PolicyTextHash == hash || allowLegacy && x.PolicyVersion == LabConsentPolicy.LegacySyntheticVersion && x.PolicyTextHash == legacyHash));
+            (x.PolicyVersion == version && x.PolicyTextHash == hash));
     }
-    internal IQueryable<ConsentRecord> ValidConsents(Guid relationshipId, Guid userId, bool manualCreation = false) =>
-        CurrentConsents(manualCreation).Where(x => x.RelationshipId == relationshipId && x.UserId == userId);
+    internal IQueryable<ConsentRecord> ValidConsents(Guid relationshipId, Guid userId) =>
+        CurrentConsents().Where(x => x.RelationshipId == relationshipId && x.UserId == userId);
     // Same rule as RequireGrant, for every relationship in one query.
     internal IQueryable<Guid> GrantedRelationshipIds()
     {
-        var consents = CurrentConsents(false);
+        var consents = CurrentConsents();
         return database.DataSharingPermissions.Where(x => x.Category == "lab_reports" && x.IsGranted && x.ConsentRecordId != null &&
             consents.Any(c => c.Id == x.ConsentRecordId && c.RelationshipId == x.RelationshipId && database.DietitianClientRelationships.Any(r =>
                 r.Id == x.RelationshipId && database.ClientProfiles.Any(p => p.Id == r.ClientId && p.UserId == c.UserId)))).Select(x => x.RelationshipId);
@@ -63,10 +64,10 @@ public sealed class LabReportAccess(AppDbContext database, RelationshipAccessSer
         }
         else if (!await ValidConsents(relationship, user).AnyAsync(x => x.Id == id, token)) throw new ResourceOperationException(422);
     }
-    internal async Task RequireGrant(Guid relationship, Guid client, CancellationToken token, bool manualCreation = false)
+    internal async Task RequireGrant(Guid relationship, Guid client, CancellationToken token)
     {
         var user = await database.ClientProfiles.Where(x => x.Id == client).Select(x => x.UserId).SingleAsync(token);
-        var consentIds = ValidConsents(relationship, user, manualCreation).Select(x => x.Id);
+        var consentIds = ValidConsents(relationship, user).Select(x => x.Id);
         if (!await database.DataSharingPermissions.AnyAsync(x => x.RelationshipId == relationship && x.Category == "lab_reports" &&
             x.IsGranted && x.ConsentRecordId != null && consentIds.Contains(x.ConsentRecordId.Value), token)) throw new ResourceOperationException(403);
     }
@@ -91,8 +92,10 @@ public sealed class LabReportAccess(AppDbContext database, RelationshipAccessSer
         {
             if (ownerOnly) throw new ResourceOperationException(403);
             var relationship = await ExpertRelationship(actor, row.ClientId, token);
-            if (!await database.LabReportShares.AnyAsync(x => x.LabReportId == row.Id && x.RelationshipId == relationship && x.IsGranted, token))
-                throw new ResourceOperationException(403);
+            // One relationship-scoped consent covers every report; the owner may hide a report,
+            // and a document that has not passed the scanner is never visible to an expert.
+            if (await database.LabReportShares.AnyAsync(x => x.LabReportId == row.Id && x.RelationshipId == relationship && !x.IsGranted, token) ||
+                row.Document is { Status: not "clean" }) throw new ResourceOperationException(403);
         }
         return row;
     }

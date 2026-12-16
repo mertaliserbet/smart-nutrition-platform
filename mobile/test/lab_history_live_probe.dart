@@ -90,6 +90,14 @@ Future<void> main() async {
       ),
     );
     await until(() => history.ready && !history.loading, 'history_loaded');
+    // First visit without consent opens the consent sheet once; decline it here
+    // so the probe can upload first and consent later from the report row.
+    await driver.pumpAndSettle();
+    if (find.byType(LabSharingSheet).evaluate().isNotEmpty) {
+      await see(find.text('Kapat'));
+      await driver.tap(find.text('Kapat'));
+      await driver.pumpAndSettle();
+    }
     await driver.tap(find.text('Yeni belge yükle'));
     await driver.pumpAndSettle();
     await see(find.text('PDF seç'));
@@ -142,29 +150,19 @@ Future<void> main() async {
     await driver.pumpAndSettle();
     await until(() => history.ready && !history.loading, 'viewer_return');
     stage = 'share';
-    await see(find.text('Paylaşımı yönet'));
-    await driver.tap(find.text('Paylaşımı yönet'));
-    await driver.pumpAndSettle();
-    await see(find.text('Aktif diyetisyen bağlantısı'));
-    await driver.tap(find.text('Aktif diyetisyen bağlantısı'));
+    await see(find.text('Gizle / paylaş'));
+    await driver.tap(find.text('Gizle / paylaş'));
     await driver.pumpAndSettle();
     final sharing = driver
         .widget<LabSharingSheet>(find.byType(LabSharingSheet))
         .controller;
     await until(() => sharing.ready && !sharing.busy, 'sharing_loaded');
     sharing.reviewPolicy(true);
-    await sharing.createConsent();
-    check(
-      sharing.consent != null && sharing.permission?.isGranted != true,
-      'consent_separate',
-    );
-    await sharing.grantPermission();
-    check(sharing.share?.granted == false, 'category_separate');
-    sharing.reviewDocument(true);
-    await sharing.setDocumentSharing(true);
+    await sharing.enableSharing();
+    check(sharing.enabled, 'one_consent');
     check(
       (await api.sharing(id, sharing.relationship.id)).granted,
-      'share_true',
+      'covered_by_consent',
     );
     stage = 'ended';
     await dietitians.endRelationship(sharing.relationship);
@@ -187,7 +185,7 @@ Future<void> main() async {
     await until(() => history.ready && !history.loading, 'sharing_return');
     check(
       history.relationship == null &&
-          history.sharingLabel(history.rows.single).contains('kapalı'),
+          history.sharingLabel(history.rows.single).contains('Paylaşılmıyor'),
       'history_access_refreshed',
     );
     stage = 'foreign';

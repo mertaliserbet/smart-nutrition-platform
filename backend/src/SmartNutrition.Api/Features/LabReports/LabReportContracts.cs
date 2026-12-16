@@ -20,7 +20,8 @@ public sealed record LabReportSummaryResponse(Guid Id, Guid ClientId, string Sou
 public sealed record LabReportShareResponse(Guid? Id, Guid LabReportId, Guid RelationshipId, bool IsGranted, DateTimeOffset? CreatedAt, DateTimeOffset? UpdatedAt)
 {
     internal static LabReportShareResponse From(LabReportShare? row, Guid report, Guid relationship) =>
-        new(row?.Id, report, relationship, row?.IsGranted ?? false, row?.CreatedAt, row?.UpdatedAt);
+        // No row: included in the relationship-wide consent. False: hidden by the owner.
+        new(row?.Id, report, relationship, row?.IsGranted ?? true, row?.CreatedAt, row?.UpdatedAt);
 }
 public sealed record ConsentRecordResponse(Guid Id, Guid RelationshipId, string ConsentType, string Scope, bool Granted,
     string PolicyVersion, DateTimeOffset RecordedAt, DateTimeOffset? WithdrawnAt)
@@ -50,6 +51,8 @@ public sealed class LabReportOptions
     public string PolicyVersion { get; set; } = "";
     public string PolicyText { get; set; } = "";
     public string PolicyTextHash { get; set; } = "";
+    public int UploadsPerMinute { get; set; } = 5;
+    public int UploadsPerDay { get; set; } = 20;
 }
 
 public sealed record LabConsentPolicyResponse(string PolicyVersion, string PolicyText, string PolicyTextHash)
@@ -64,8 +67,8 @@ public sealed class LabConsentPolicy(IWebHostEnvironment environment, Microsoft.
 {
     internal const string LegacySyntheticVersion = "synthetic-development-v1";
     internal const string LegacySyntheticText = "SYNTHETIC TEST FIXTURE ONLY. Relationship-scoped lab report sharing; no real person or legal consent.";
-    internal const string SyntheticVersion = "synthetic-development-v2";
-    internal const string SyntheticText = "SYNTHETIC TEST FIXTURE ONLY. Relationship-scoped lab report sharing and permission for this relationship's dietitian to create and review manual lab reports for the client; no real person or legal consent.";
+    internal const string SyntheticVersion = "synthetic-development-v3";
+    internal const string SyntheticText = "SYNTHETIC TEST FIXTURE ONLY. Relationship-scoped lab report sharing: every current and future lab report of the client is shared with this relationship's dietitian until the client hides a report or withdraws this consent, and permission for that dietitian to create and review manual lab reports for the client; no real person or legal consent.";
     private static readonly LabConsentPolicyResponse Synthetic = new(SyntheticVersion, SyntheticText, TextHash(SyntheticText));
     internal LabConsentPolicyResponse? Current { get; } = Select(environment, options.Value);
     public bool Available => Current is not null;

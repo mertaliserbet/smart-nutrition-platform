@@ -323,7 +323,7 @@ public sealed class MealLogApiTests
             foreach (var table in new[] { "users", "client_profiles", "dietitian_profiles", "dietitian_client_relationships", "data_sharing_permissions", "nutrition_plans", "nutrition_plan_versions", "auth_sessions", "refresh_tokens", "audit_events" })
             {
                 await using var command = connection.CreateCommand();
-                command.CommandText = $"SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text), '[]'::jsonb)::text FROM {table} t";
+                command.CommandText = $"SELECT coalesce(jsonb_agg({MealLogMigrationSnapshot.RowJson(table)} ORDER BY to_jsonb(t)::text), '[]'::jsonb)::text FROM {table} t";
                 rows.Add((string)(await command.ExecuteScalarAsync())!);
             }
         }

@@ -195,7 +195,7 @@ void main() {
     );
   }
   testWidgets(
-    'onay and category actions remain separate from report selection',
+    'one reviewed consent enables sharing; a report can then be hidden',
     (tester) async {
       final s = LabSession();
       final d = LabDietitianFake(s);
@@ -210,26 +210,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.consentCreates, 0);
       expect(api.grants, 0);
+      final enable = find.widgetWithText(FilledButton, 'Onayla ve paylaş');
       await tester.scrollUntilVisible(
-        find.text('Açık onay ver'),
+        enable,
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Açık onay ver'),
-            )
-            .onPressed,
-        isNull,
-      );
+      expect(tester.widget<FilledButton>(enable).onPressed, isNull);
       await tester.tap(find.byType(CheckboxListTile).first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Açık onay ver'));
+      await tester.tap(enable);
       await tester.pumpAndSettle();
       expect(api.consentCreates, 1);
-      expect(api.grants, 0);
+      expect(api.grants, 1);
       expect(api.shareWrites, 0);
+      final hide = find.widgetWithText(SwitchListTile, 'Diyetisyenimden gizle');
+      await tester.scrollUntilVisible(
+        hide,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.widget<SwitchListTile>(hide).value, isFalse);
+      await tester.tap(hide);
+      await tester.pumpAndSettle();
+      expect(api.shareWrites, 1);
+      expect(tester.widget<SwitchListTile>(hide).value, isTrue);
       await tester.pumpWidget(const SizedBox());
     },
   );

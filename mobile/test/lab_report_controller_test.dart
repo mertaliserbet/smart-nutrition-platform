@@ -139,7 +139,7 @@ void main() {
         await c.upload();
         expect(api.uploads, 1);
         expect(c.uploaded, isNotNull);
-        expect(c.message, contains('paylaşım izni vermez'));
+        expect(c.message, contains('güvenlik kontrolünden geçince'));
         expect(api.consentCreates, 0);
         expect(api.grants, 0);
         expect(api.shareWrites, 0);
@@ -294,25 +294,89 @@ void main() {
       expect(api.shareWrites, 0);
     });
     test(
-      'quarantined document cannot be shared despite all permissions',
+      'one reviewed action records consent and binds the category; no per-report step',
+      () async {
+        await c.load();
+        expect(c.enabled, isFalse);
+        expect(c.canEnable, isFalse);
+        await c.enableSharing();
+        expect(api.consentCreates, 0);
+        c.reviewPolicy(true);
+        expect(c.canEnable, isTrue);
+        await c.enableSharing();
+        expect(api.consentCreates, 1);
+        expect(api.grants, 1);
+        expect(api.shareWrites, 0);
+        expect(c.enabled, isTrue);
+        expect(c.permission?.consentRecordId, labConsentId);
+        expect(c.policyReviewed, isFalse);
+      },
+    );
+    test(
+      'a consent to an older text is not shown as sharing and is replaced by one action',
+      () async {
+        final old = labConsent();
+        old['id'] = labPermissionId;
+        old['policyVersion'] = 'older-text';
+        api.records = [ConsentRecordResponse(old)];
+        d.rows = [
+          DietitianApi.parsePermission(
+            labPermission(granted: true, consentId: labPermissionId),
+          ),
+        ];
+        await c.load();
+        expect(c.enabled, isFalse);
+        expect(c.canDisable, isTrue);
+        c.reviewPolicy(true);
+        await c.enableSharing();
+        expect(api.consentCreates, 1);
+        expect(api.grants, 1);
+        expect(c.enabled, isTrue);
+        expect(c.permission?.consentRecordId, labConsentId);
+      },
+    );
+    test('enabling reuses a consent already given on another device', () async {
+      api.records = [ConsentRecordResponse(labConsent())];
+      await c.load();
+      c.reviewPolicy(true);
+      await c.enableSharing();
+      expect(api.consentCreates, 0);
+      expect(api.grants, 1);
+      expect(c.enabled, isTrue);
+    });
+    test('enabling needs an active relationship', () async {
+      await c.load();
+      c.reviewPolicy(true);
+      d.active = false;
+      await c.enableSharing();
+      expect(api.consentCreates, 0);
+      expect(api.grants, 0);
+    });
+    test('stopping withdraws the linked consent only', () async {
+      existing();
+      await c.load();
+      expect(c.enabled, isTrue);
+      await c.disableSharing();
+      expect(api.withdrawals, 1);
+      expect(api.grants, 0);
+      expect(c.enabled, isFalse);
+    });
+    test(
+      'a report is included by default and can be hidden and shown again',
       () async {
         existing();
         await c.load();
-        c.reviewDocument(true);
+        expect(c.share!.granted, isTrue);
+        expect(c.canUnhideDocument, isFalse);
+        await c.setDocumentSharing(false);
+        expect(api.shareWrites, 1);
+        expect(c.share!.granted, isFalse);
+        expect(c.accessLabel, contains('gizlendi'));
         await c.setDocumentSharing(true);
-        expect(api.shareWrites, 0);
+        expect(api.shareWrites, 2);
+        expect(c.share!.granted, isTrue);
       },
     );
-    test('clean document needs its own explicit selection', () async {
-      existing();
-      api.current = LabReportSummaryResponse(labSummary(status: 'clean'));
-      await c.load();
-      await c.setDocumentSharing(true);
-      expect(api.shareWrites, 0);
-      c.reviewDocument(true);
-      await c.setDocumentSharing(true);
-      expect(api.shareWrites, 1);
-    });
     test(
       'permission revocation works after relationship ends and clears no other category',
       () async {
@@ -358,7 +422,7 @@ void main() {
         api.reportReadFails = true;
         await c.load();
         expect(c.shareReady, isTrue);
-        expect(c.canShare, isFalse);
+        expect(c.canHideDocument, isTrue);
         await c.setDocumentSharing(false);
         expect(c.share!.granted, isFalse);
         expect(api.shareWrites, 1);

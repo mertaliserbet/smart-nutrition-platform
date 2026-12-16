@@ -319,7 +319,7 @@ class _ClientConnectionsPageState extends State<ClientConnectionsPage>
                       }
                     : null,
                 icon: const Icon(Icons.verified_user_outlined),
-                label: const Text('Tahlil paylaşım onayı'),
+                label: const Text('Tahlil paylaşımı'),
               ),
             if (row.status == 'active')
               Text(

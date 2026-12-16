@@ -145,6 +145,98 @@ public sealed class LabDocumentTests
         finally { if (Directory.Exists(root) && Path.GetDirectoryName(root) == Path.GetTempPath().TrimEnd(Path.DirectorySeparatorChar) && Path.GetFileName(root).StartsWith("lab-storage-test-")) Directory.Delete(root, true); }
     }
 
+    [Fact]
+    public void PdfsDeclaringScriptsLaunchActionsOrAttachmentsAreRejected()
+    {
+        Assert.Equal(200, LabDocumentInspector.Inspect(HandPdf("")).Status);
+        Assert.Equal(200, LabDocumentInspector.Inspect(HandPdf("/OpenAction << /S /URI /URI (https://lab.example.test) >>")).Status);
+        foreach (var active in new[]
+        {
+            "/OpenAction << /S /JavaScript /JS (app.alert 1) >>",
+            "/OpenAction << /S /J#61vaScript /J#53 (app.alert 1) >>",
+            "/OpenAction << /S /Launch /F (cmd.exe) >>",
+            "/Names << /EmbeddedFiles << /Names [ (a.exe) 5 0 R ] >> >>",
+            "/AcroForm << /Fields [] /XFA 5 0 R >>",
+        })
+            Assert.Equal(new LabDocumentInspection(422, Code: LabPdfActiveContent.Code), LabDocumentInspector.Inspect(HandPdf(active)));
+    }
+
+    [Fact]
+    public void ImagesAreReencodedWithoutMetadataOrHiddenTrailingData()
+    {
+        var hidden = "<?php system($_GET['c']); ?>"u8.ToArray();
+        var jpeg = WithOrientation(Page(SKEncodedImageFormat.Jpeg), 6).Concat(hidden).ToArray();
+        var result = LabDocumentInspector.Inspect(jpeg);
+        Assert.Equal(200, result.Status); Assert.Equal("image/jpeg", result.MediaType);
+        Assert.NotNull(result.Content);
+        Assert.Equal(-1, result.Content.AsSpan().IndexOf("Exif"u8)); Assert.Equal(-1, result.Content.AsSpan().IndexOf(hidden));
+        using (var codec = SKCodec.Create(new MemoryStream(result.Content)))
+        {   // The EXIF rotation is applied to the pixels, so the photo keeps its upright appearance.
+            Assert.Equal((600, 800), (codec.Info.Width, codec.Info.Height));
+            Assert.Equal(SKEncodedOrigin.TopLeft, codec.EncodedOrigin);
+        }
+        var png = LabDocumentInspector.Inspect(Png().Concat(hidden).ToArray());
+        Assert.Equal("image/png", png.MediaType); Assert.Equal(-1, png.Content.AsSpan().IndexOf(hidden));
+        Assert.Null(LabDocumentInspector.Inspect(Pdf(1)).Content);
+    }
+
+    [Fact]
+    public void LargestReencodedImageFitsTheBoundedChildOutput()
+    {
+        var content = new byte[LabHttp.MaxFile]; Array.Fill(content, (byte)0xFB); // base64 of 0xFB bytes is "+/v7"
+        var json = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new LabDocumentInspection(200, "image/png", Content: content), LabDocumentInspector.Output);
+        Assert.True(json.Length <= LabDocumentInspector.MaxOutputBytes);
+        Assert.Equal(content, System.Text.Json.JsonSerializer.Deserialize<LabDocumentInspection>(json)!.Content);
+    }
+
+    [Fact]
+    public async Task UploadWakesTheScannerOnceWithoutWaitingForTheNextTick()
+    {
+        var signal = new LabDocumentScanSignal();
+        signal.Wake(); signal.Wake(); // Coalesced: one pending pass.
+        Assert.True(await signal.WaitAsync(TimeSpan.FromSeconds(5), default));
+        Assert.False(await signal.WaitAsync(TimeSpan.FromMilliseconds(200), default));
+    }
+
+    [Fact]
+    public void UploadsAreBoundedPerAccount()
+    {
+        using var capacity = new LabUploadCapacity(Options.Create(new LabReportOptions { UploadsPerMinute = 2, UploadsPerDay = 7 }));
+        var user = Guid.NewGuid(); capacity.AcquireUser(user); capacity.AcquireUser(user);
+        Assert.Equal(429, Assert.Throws<ResourceOperationException>(() => capacity.AcquireUser(user)).StatusCode);
+        capacity.AcquireUser(Guid.NewGuid());
+        Assert.Equal(7, capacity.PerDay);
+    }
+
+    // Minimal one-page PDF with a correct xref table; extra entries go into the catalog.
+    internal static byte[] HandPdf(string catalogExtra)
+    {
+        var objects = new[]
+        {
+            $"<< /Type /Catalog /Pages 2 0 R {catalogExtra} >>",
+            "<< /Type /Pages /Kids [ 3 0 R ] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 100 100 ] /Resources << >> >>",
+            "<< /Length 0 >>\nstream\n\nendstream",
+            "<< /Length 0 >>\nstream\n\nendstream",
+        };
+        var text = new StringBuilder("%PDF-1.7\n"); var offsets = new List<int>();
+        for (var i = 0; i < objects.Length; i++) { offsets.Add(text.Length); text.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n"); }
+        // Object 5 is a neutral payload that the catalog extras may reference.
+        var xref = text.Length; text.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
+        foreach (var offset in offsets) text.Append($"{offset:D10} 00000 n \n");
+        text.Append($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return Encoding.ASCII.GetBytes(text.ToString());
+    }
+
+    // Inserts an APP1 EXIF segment carrying only the orientation tag after the JPEG SOI marker.
+    internal static byte[] WithOrientation(byte[] jpeg, ushort orientation)
+    {
+        byte[] tiff = [(byte)'I', (byte)'I', 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 0x01, 3, 0, 1, 0, 0, 0, (byte)orientation, 0, 0, 0, 0, 0, 0, 0];
+        var payload = "Exif\0\0"u8.ToArray().Concat(tiff).ToArray();
+        var length = (ushort)(payload.Length + 2);
+        return jpeg[..2].Concat(new byte[] { 0xFF, 0xE1, (byte)(length >> 8), (byte)length }).Concat(payload).Concat(jpeg[2..]).ToArray();
+    }
+
     internal static byte[] Png() => Page(SKEncodedImageFormat.Png);
     // Fictional "table": dark text-like bars on white, sharp enough to pass the photo quality gate.
     internal static byte[] Page(SKEncodedImageFormat format, int width = 800, int height = 600, float blur = 0, bool blank = false)

@@ -3,6 +3,8 @@ import '../auth/auth_session.dart';
 import '../auth/web_panel_link.dart';
 import '../dietitians/dietitian_account_page.dart';
 import '../dietitians/dietitian_api.dart';
+import '../lab_reports/lab_reports_api.dart';
+import '../lab_reports/lab_sharing_sheet.dart';
 import '../onboarding/onboarding_theme.dart';
 import 'profile_overview.dart';
 import 'profile_sheets.dart';
@@ -248,7 +250,15 @@ class _ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
     } else if (result == ProfileSharingResult.findExpert) {
       await _route('/dietitians');
     } else if (result == ProfileSharingResult.labReports) {
-      await _route('/lab-reports');
+      final relationship = _relationship;
+      if (relationship == null || relationship.id != relationshipId) return;
+      await openLabSharing(
+        context,
+        api: LabReportsApi(session),
+        dietitians: api,
+        relationship: relationship,
+      );
+      if (mounted && _authorized && owner == _owner) await _reload();
     } else if (result == ProfileSharingResult.saved) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Paylaşım tercihlerin kaydedildi.')),

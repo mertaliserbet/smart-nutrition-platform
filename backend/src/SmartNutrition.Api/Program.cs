@@ -92,6 +92,7 @@ builder.Services.AddSingleton<LabUploadCapacity>();
 builder.Services.AddOptions<LabDocumentScannerOptions>().Bind(builder.Configuration.GetSection("LabReports:Scanner"));
 builder.Services.AddSingleton<ILabDocumentScanner, ClamAvLabDocumentScanner>();
 builder.Services.AddScoped<LabDocumentMaintenance>();
+builder.Services.AddSingleton<LabDocumentScanSignal>();
 builder.Services.AddHostedService<LabDocumentMaintenanceWorker>();
 builder.Services.AddLabAnalyses(builder.Configuration);
 // Parser/storage failures are translated into technical errors before logging. Framework

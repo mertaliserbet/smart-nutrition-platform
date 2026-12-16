@@ -102,43 +102,28 @@ Future<void> main() async {
       'upload_no_category',
     );
     check(
-      !(await api.sharing(reportId, relation.id)).granted,
-      'upload_no_share',
+      (await api.sharing(reportId, relation.id)).id == null,
+      'upload_no_share_row',
     );
-    await see(find.text('Bu belgenin paylaşımını seç'));
-    await driver.tap(find.text('Bu belgenin paylaşımını seç'));
+    await see(find.text('Bu tahlili gizle / paylaş'));
+    await driver.tap(find.text('Bu tahlili gizle / paylaş'));
     await driver.pumpAndSettle();
     final share = driver
         .widget<LabSharingSheet>(find.byType(LabSharingSheet))
         .controller;
     await until(() => share.ready && !share.busy, 'sharing_loaded');
     check(
-      !share.canShare && share.report?.document?.status == 'quarantined',
+      !share.enabled && share.report?.document?.status == 'quarantined',
       'quarantine',
     );
     debugPrintSynchronously('M12_QUARANTINE_VERIFIED $runId');
     stage = 'consent';
     await see(find.byType(CheckboxListTile).first);
     await driver.tap(find.byType(CheckboxListTile).first);
-    await see(find.text('Test açık onayını kaydet'));
-    await driver.tap(find.text('Test açık onayını kaydet'));
+    await see(find.text('Onayla ve paylaş'));
+    await driver.tap(find.text('Onayla ve paylaş'));
     await until(() => !share.busy, 'consent_finished');
-    check(
-      share.consent != null && share.permission?.isGranted != true,
-      'consent_only',
-    );
-    stage = 'category';
-    await see(find.text('Tahlil kategorisine izin ver'));
-    await driver.tap(find.text('Tahlil kategorisine izin ver'));
-    await driver.pumpAndSettle();
-    await driver.tap(
-      find.widgetWithText(FilledButton, 'Tahlil kategorisine izin ver').last,
-    );
-    await until(() => !share.busy, 'category_finished');
-    check(
-      share.permission?.isGranted == true && share.share?.granted == false,
-      'category_only',
-    );
+    check(share.enabled && share.permission?.isGranted == true, 'one_consent');
     stage = 'scan';
     // The host performs an exact-fixture-only scan after the quarantine marker.
     for (var i = 0; i < 60 && share.report?.document?.status != 'clean'; i++) {
@@ -147,16 +132,9 @@ Future<void> main() async {
     }
     check(share.report?.document?.status == 'clean', 'fixture_scan');
     stage = 'report_share';
-    await driver.pumpAndSettle();
-    await see(find.byType(CheckboxListTile).last);
-    await driver.tap(find.byType(CheckboxListTile).last);
-    await driver.pumpAndSettle();
-    await see(find.text('Bu belgeyi paylaş'));
-    await driver.tap(find.text('Bu belgeyi paylaş'));
-    await until(() => !share.busy, 'sharing_finished');
     check(
       (await api.sharing(reportId, relation.id)).granted,
-      'explicit_report_share',
+      'covered_by_consent',
     );
     final foreign = AuthSession(store: _ProbeStore());
     await foreign.initialize();
@@ -176,7 +154,7 @@ Future<void> main() async {
       foreign.dispose();
     }
     await share.setDocumentSharing(false);
-    check(!(await api.sharing(reportId, relation.id)).granted, 'report_revoke');
+    check(!(await api.sharing(reportId, relation.id)).granted, 'report_hide');
     await share.withdrawConsent();
     check(
       (await api.consents(relation.id)).every((c) => !c.active),
@@ -190,7 +168,7 @@ Future<void> main() async {
     );
     check(errors.isEmpty, 'flutter_errors');
     debugPrintSynchronously(
-      'M12_E2E_RESULT {"ok":true,"nativePdf":true,"nativeImage":true,"upload":201,"independentConsent":true,"explicitShare":true,"revocation":true,"foreign":404,"scanner":"synthetic-fixture-only","picker":"synthetic-handoff"}',
+      'M12_E2E_RESULT {"ok":true,"nativePdf":true,"nativeImage":true,"upload":201,"oneConsent":true,"coveredByConsent":true,"revocation":true,"foreign":404,"scanner":"synthetic-fixture-only","picker":"synthetic-handoff"}',
     );
   } catch (e) {
     final safe = e is StateError ? e.message : e.runtimeType.toString();

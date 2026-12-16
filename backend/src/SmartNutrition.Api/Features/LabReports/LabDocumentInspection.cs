@@ -3,16 +3,22 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using SkiaSharp;
 using UglyToad.PdfPig;
+using UglyToad.PdfPig.Tokens;
 using SmartNutrition.Api.Features.Relationships;
 
 namespace SmartNutrition.Api.Features.LabReports;
 
-public sealed record LabDocumentInspection(int Status, string? MediaType = null, int? PageCount = null, string? Code = null);
+// Content is the re-encoded image (pixels only) that replaces the upload; null for PDFs, which are stored as received.
+public sealed record LabDocumentInspection(int Status, string? MediaType = null, int? PageCount = null, string? Code = null, byte[]? Content = null);
 
 // Parser invocation accepts bytes over stdin, never a caller-supplied path/URL.
 // It does not load application configuration, connect to a DB, extract OCR or log input.
 internal static class LabDocumentInspector
 {
+    // The output is read only by the parent process, never rendered. Relaxed escaping keeps
+    // base64 '+' unescaped, so the size bound below stays exact for the re-encoded image.
+    internal static readonly JsonSerializerOptions Output = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    internal static int MaxOutputBytes => (LabHttp.MaxFile + 2) / 3 * 4 + 4096;
     internal static LabDocumentInspection Inspect(byte[] bytes)
     {
         if (bytes.Length is 0 or > LabHttp.MaxFile) return new(bytes.Length == 0 ? 422 : 413);
@@ -24,6 +30,7 @@ internal static class LabDocumentInspector
                 if (pdf.IsEncrypted || pdf.NumberOfPages is < 1 or > 20) return new(422);
                 // Resolve each page's actual structure/content, rather than trusting /Count.
                 foreach (var page in pdf.GetPages()) { _ = page.Width; _ = page.Height; }
+                if (LabPdfActiveContent.Found(pdf)) return new(422, Code: LabPdfActiveContent.Code);
                 return new(200, "application/pdf", pdf.NumberOfPages);
             }
             var png = bytes.AsSpan().StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
@@ -37,7 +44,14 @@ internal static class LabDocumentInspector
             using var bitmap = new SKBitmap(new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Rgba8888));
             if (codec.GetPixels(bitmap.Info, bitmap.GetPixels()) != SKCodecResult.Success) return new(422);
             if (!LabImageQuality.Acceptable(bitmap)) return new(422, Code: LabImageQuality.Code);
-            return new(200, png ? "image/png" : "image/jpeg");
+            // Re-encode from decoded pixels: metadata (EXIF location etc.), trailing data and any
+            // other file type hidden in the upload are dropped. EXIF orientation is applied first.
+            using var oriented = LabImageSanitizer.Orient(bitmap, codec.EncodedOrigin);
+            using var encoded = oriented.Encode(png ? SKEncodedImageFormat.Png : SKEncodedImageFormat.Jpeg, png ? 100 : 92);
+            if (encoded is null) return new(422);
+            var content = encoded.ToArray();
+            if (content.Length > LabHttp.MaxFile) return new(413);
+            return new(200, png ? "image/png" : "image/jpeg", Content: content);
         }
         catch (DllNotFoundException) { return new(500); }
         catch (TypeInitializationException) { return new(500); }
@@ -48,9 +62,62 @@ internal static class LabDocumentInspector
         try
         {
             var bytes = await LabHttp.Bytes(Console.OpenStandardInput(), LabHttp.MaxFile, default);
-            Console.Write(JsonSerializer.Serialize(Inspect(bytes))); return 0;
+            Console.Write(JsonSerializer.Serialize(Inspect(bytes), Output)); return 0;
         }
         catch { Console.Write(JsonSerializer.Serialize(new LabDocumentInspection(500))); return 1; }
+    }
+}
+
+// PDFs may carry scripts, launch actions, embedded files or forms that run in a reader.
+// A lab report needs none of these, so any document that declares one is rejected.
+// Every indirect object is resolved, including objects held in object streams; names are
+// compared after PdfPig decodes #xx escapes, so /J#61vaScript is caught as /JavaScript.
+internal static class LabPdfActiveContent
+{
+    internal const string Code = "lab_document_active_content";
+    private static readonly HashSet<string> Names = new(StringComparer.Ordinal)
+    { "JavaScript", "JS", "Launch", "EmbeddedFile", "EmbeddedFiles", "XFA", "RichMedia", "ImportData", "SubmitForm", "GoToE", "GoToR", "Sound", "Movie" };
+
+    internal static bool Found(PdfDocument pdf)
+    {
+        foreach (var reference in pdf.Structure.CrossReferenceTable.ObjectOffsets.Keys)
+            if (Active(pdf.Structure.GetObject(reference).Data, 0)) return true;
+        return false;
+    }
+
+    private static bool Active(IToken token, int depth) => depth > 64 || token switch
+    {
+        NameToken name => Names.Contains(name.Data),
+        DictionaryToken dictionary => dictionary.Data.Any(x => Names.Contains(x.Key) || Active(x.Value, depth + 1)),
+        ArrayToken array => array.Data.Any(x => Active(x, depth + 1)),
+        StreamToken stream => Active(stream.StreamDictionary, depth + 1),
+        _ => false,
+    };
+}
+
+internal static class LabImageSanitizer
+{
+    // Returns a new bitmap with the EXIF origin applied (the caller disposes both).
+    internal static SKBitmap Orient(SKBitmap source, SKEncodedOrigin origin)
+    {
+        float w = source.Width, h = source.Height;
+        var matrix = origin switch
+        {
+            SKEncodedOrigin.TopRight => new SKMatrix(-1, 0, w, 0, 1, 0, 0, 0, 1),
+            SKEncodedOrigin.BottomRight => new SKMatrix(-1, 0, w, 0, -1, h, 0, 0, 1),
+            SKEncodedOrigin.BottomLeft => new SKMatrix(1, 0, 0, 0, -1, h, 0, 0, 1),
+            SKEncodedOrigin.LeftTop => new SKMatrix(0, 1, 0, 1, 0, 0, 0, 0, 1),
+            SKEncodedOrigin.RightTop => new SKMatrix(0, -1, h, 1, 0, 0, 0, 0, 1),
+            SKEncodedOrigin.RightBottom => new SKMatrix(0, -1, h, -1, 0, w, 0, 0, 1),
+            SKEncodedOrigin.LeftBottom => new SKMatrix(0, 1, 0, -1, 0, w, 0, 0, 1),
+            _ => SKMatrix.Identity,
+        };
+        var swap = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+        var result = new SKBitmap(new SKImageInfo(swap ? source.Height : source.Width, swap ? source.Width : source.Height, source.ColorType, source.AlphaType));
+        using var canvas = new SKCanvas(result);
+        canvas.SetMatrix(matrix);
+        canvas.DrawBitmap(source, 0, 0);
+        return result;
     }
 }
 
@@ -117,7 +184,8 @@ public sealed class LabDocumentInspectionService
         {
             if (!process.Start()) throw new ResourceOperationException(500);
             started = true;
-            var stdout = LabHttp.Bytes(process.StandardOutput.BaseStream, 4096, timeout.Token);
+            // Room for a base64 re-encoded image of at most MaxFile bytes plus the JSON envelope.
+            var stdout = LabHttp.Bytes(process.StandardOutput.BaseStream, LabDocumentInspector.MaxOutputBytes, timeout.Token);
             var stderr = LabHttp.Bytes(process.StandardError.BaseStream, 4096, timeout.Token);
             await process.StandardInput.BaseStream.WriteAsync(bytes, timeout.Token); process.StandardInput.Close();
             while (!process.HasExited)
@@ -130,7 +198,8 @@ public sealed class LabDocumentInspectionService
             var output = await stdout;
             if (process.ExitCode != 0) throw new ResourceOperationException(500);
             var result = JsonSerializer.Deserialize<LabDocumentInspection>(output) ?? throw new ResourceOperationException(500);
-            if (result.Status != 200) throw new ResourceOperationException(result.Status, result.Code == LabImageQuality.Code ? result.Code : null);
+            if (result.Status != 200) throw new ResourceOperationException(result.Status, result.Code is LabImageQuality.Code or LabPdfActiveContent.Code ? result.Code : null);
+            if (result.MediaType != "application/pdf" && result.Content is not { Length: > 0 }) throw new ResourceOperationException(500);
             return result;
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested) { throw new ResourceOperationException(422); }

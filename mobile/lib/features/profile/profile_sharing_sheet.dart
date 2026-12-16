@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../auth/auth_session.dart';
 import '../dietitians/dietitian_api.dart';
+import '../lab_reports/lab_reports_api.dart';
 import '../onboarding/onboarding_theme.dart';
 import 'profile_widgets.dart';
 
@@ -11,7 +12,7 @@ const _sharingCopy = {
   'meal_logs': ('Öğün kayıtları', 'Kaydettiğin öğün ve tüketim bilgileri.'),
   'body_measurements': ('Vücut ölçümleri', 'Kilo ve vücut ölçüm kayıtların.'),
   'client_tasks': ('Danışan görevleri', 'Sana atanan görevler ve durumları.'),
-  'water_logs': ('Su tüketimi', 'Su kayıtların şimdilik yalnız sende.'),
+  'water_logs': ('Su tüketimi', 'Günlük su tüketimi kayıtların.'),
 };
 typedef _SharingRead = ({
   RelationshipResponse relationship,
@@ -44,6 +45,8 @@ class ProfileSharingSheet extends StatefulWidget {
 class _ProfileSharingSheetState extends State<ProfileSharingSheet>
     with WidgetsBindingObserver {
   Map<String, DataSharingPermission> _permissions = {};
+  // Null while unknown: the category switch alone does not share lab reports.
+  bool? _labActive;
   Map<String, bool> _draft = {};
   bool _loading = false,
       _saving = false,
@@ -160,6 +163,8 @@ class _ProfileSharingSheetState extends State<ProfileSharingSheet>
     try {
       final rows = await _read(revision);
       if (_current(revision)) setState(() => _use(rows.permissions));
+      final lab = await _labState(rows.permissions['lab_reports']);
+      if (_current(revision)) setState(() => _labActive = lab);
     } catch (error) {
       if (_current(revision)) {
         setState(
@@ -173,10 +178,26 @@ class _ProfileSharingSheetState extends State<ProfileSharingSheet>
     }
   }
 
+  // Lab sharing needs the category bound to an active consent for the current
+  // text; an older text no longer grants access on the server.
+  Future<bool?> _labState(DataSharingPermission? row) async {
+    final consent = row?.consentRecordId;
+    if (row?.isGranted != true || consent == null) return false;
+    try {
+      final lab = LabReportsApi(widget.session);
+      final version = (await lab.capabilities()).policy?.version;
+      final records = await lab.consents(widget.relationshipId);
+      return version != null &&
+          records.any(
+            (c) => c.id == consent && c.active && c.policyVersion == version,
+          );
+    } catch (_) {
+      return null;
+    }
+  }
+
   void _change(String key, bool value) {
     if (!_authorized || !_ready || _loading || _saving) return;
-    // Existing water sharing may be revoked; this task never enables it.
-    if (key == 'water_logs' && value && !_granted(_permissions, key)) return;
     setState(() {
       _draft[key] = value;
       _error = null;
@@ -196,9 +217,6 @@ class _ProfileSharingSheetState extends State<ProfileSharingSheet>
     final revision = _revision,
         wanted = Map<String, bool>.of(_draft),
         changes = _changes;
-    if (wanted['water_logs'] == true && !_granted(_permissions, 'water_logs')) {
-      return;
-    }
     setState(() {
       _saving = true;
       _error = null;
@@ -305,17 +323,7 @@ class _ProfileSharingSheetState extends State<ProfileSharingSheet>
                     style: OnboardingTheme.hint,
                   ),
                   const SizedBox(height: 19),
-                  Text(
-                    _permissions['lab_reports']?.isGranted == true
-                        ? 'Tahlil kategorisi iznin açık. Belge seçimi ve açık onay ayrıca yönetilir.'
-                        : 'Tahlil kategorisi iznin kapalı.',
-                  ),
-                  TextButton(
-                    onPressed: _saving
-                        ? null
-                        : () => _finish(ProfileSharingResult.labReports),
-                    child: const Text('Tahlillerim ve tahlil paylaşım onayı'),
-                  ),
+
                   ProfileSurface(
                     color: OnboardingTheme.soft,
                     radius: 16,
@@ -376,6 +384,7 @@ class _ProfileSharingSheetState extends State<ProfileSharingSheet>
                     ),
                   if (_ready) ...[
                     for (final key in _sharingCopy.keys) _permissionRow(key),
+                    _labRow(),
                     const SizedBox(height: 17),
                     const Text(
                       'Her kategori ayrı yönetilir. Bir paylaşımı kapatmak diğer izinlerini ve kendi kayıtlarını değiştirmez.',
@@ -432,10 +441,63 @@ class _ProfileSharingSheetState extends State<ProfileSharingSheet>
       ),
     ),
   );
+  // Lab reports need their own explicit consent, so the row opens that screen
+  // instead of a switch that could grant the category without it.
+  Widget _labRow() {
+    final granted = _labActive == true;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      constraints: const BoxConstraints(minHeight: 65),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: OnboardingTheme.border)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Tahliller',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  switch (_labActive) {
+                    true =>
+                      'Paylaşım açık. Onayı geri çekebilir veya tahlil gizleyebilirsin.',
+                    false =>
+                      'Paylaşım kapalı. Tek bir açık onayla bütün tahlillerin paylaşılır.',
+                    null => 'Paylaşım durumunu görmek için aç.',
+                  },
+                  style: const TextStyle(
+                    fontSize: 10,
+                    height: 1.5,
+                    color: OnboardingTheme.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          TextButton(
+            key: const ValueKey('sharing-lab_reports'),
+            onPressed: _saving
+                ? null
+                : () => _finish(ProfileSharingResult.labReports),
+            child: Text(granted ? 'Yönet' : 'Onay ver'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _permissionRow(String key) {
-    final water = key == 'water_logs',
-        granted = _granted(_permissions, key),
-        value = _draft[key] ?? false;
+    final value = _draft[key] ?? false;
     final label = _sharingCopy[key]!;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -449,47 +511,17 @@ class _ProfileSharingSheetState extends State<ProfileSharingSheet>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  spacing: 5,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      label.$1,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        height: 1.4,
-                      ),
-                    ),
-                    if (water)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: OnboardingTheme.soft,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          granted
-                              ? (value ? 'Paylaşım açık' : 'Kapatılacak')
-                              : 'Yalnız bende',
-                          style: const TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF3D7756),
-                          ),
-                        ),
-                      ),
-                  ],
+                Text(
+                  label.$1,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  water && granted
-                      ? 'Mevcut su paylaşım iznini geri alabilirsin.'
-                      : label.$2,
+                  label.$2,
                   style: const TextStyle(
                     fontSize: 10,
                     height: 1.5,
@@ -505,9 +537,7 @@ class _ProfileSharingSheetState extends State<ProfileSharingSheet>
             child: Switch(
               key: ValueKey('sharing-$key'),
               value: value,
-              onChanged: _saving || (water && !granted)
-                  ? null
-                  : (v) => _change(key, v),
+              onChanged: _saving ? null : (v) => _change(key, v),
               activeThumbColor: OnboardingTheme.lime,
               activeTrackColor: OnboardingTheme.ink,
               inactiveThumbColor: Colors.white,

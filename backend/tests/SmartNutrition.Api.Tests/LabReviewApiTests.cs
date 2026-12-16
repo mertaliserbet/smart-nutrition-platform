@@ -45,7 +45,8 @@ public sealed partial class LabReportApiTests
         using var owner = Bearer(f, p.Owner, "client"); using var expert = Bearer(f, p.Expert, "dietitian");
         using var consentResponse = await owner.PostAsJsonAsync("/api/v1/consent-records", new { relationshipId = p.Relationship.Id, consentType = "lab_report_sharing", scope = "relationship", granted = true, policyVersion = LabConsentPolicy.LegacySyntheticVersion });
         await Status(consentResponse, 201); var consent = (await consentResponse.Content.ReadFromJsonAsync<ConsentRecordResponse>())!;
-        using var granted = await Grant(owner, p.Relationship.Id, consent.Id); await Status(granted, 201);
+        // A consent given under the older text is kept as evidence but cannot be bound or grant access.
+        using var granted = await Grant(owner, p.Relationship.Id, consent.Id); await Status(granted, 422);
         var input = new { clientId = p.Client.Id, results = new[] { new { testName = "Synthetic", rawValue = "0", dateKind = "unknown" } } };
         using var blocked = await expert.PostAsJsonAsync(Root, input); await Status(blocked, 403);
         using var clientDenied = await owner.PostAsJsonAsync(Root, input); await Status(clientDenied, 403);
@@ -59,12 +60,11 @@ public sealed partial class LabReportApiTests
         using var owner = Bearer(f, p.Owner, "client"); using var expert = Bearer(f, p.Expert, "dietitian");
         using var oldConsent = await owner.PostAsJsonAsync("/api/v1/consent-records", new { relationshipId = p.Relationship.Id, consentType = "lab_report_sharing", scope = "relationship", granted = true, policyVersion = LabConsentPolicy.LegacySyntheticVersion });
         await Status(oldConsent, 201); var old = (await oldConsent.Content.ReadFromJsonAsync<ConsentRecordResponse>())!;
-        using var grant = await Grant(owner, p.Relationship.Id, old.Id); await Status(grant, 201);
-        var permissionId = (await grant.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        using var oldGrant = await Grant(owner, p.Relationship.Id, old.Id); await Status(oldGrant, 422);
         var input = new { clientId = p.Client.Id, labName = "Synthetic manual lab", results = new[] { new { testName = "Synthetic", rawValue = "0", value = 0, dateKind = "unknown" } } };
         var current = await Consent(owner, p.Relationship.Id);
         using var notAutomatic = await expert.PostAsJsonAsync(Root, input); await Status(notAutomatic, 403);
-        using var bind = await owner.PatchAsJsonAsync($"{Permissions}/{permissionId}", new { isGranted = true, consentRecordId = current.Id }); await Status(bind, 200);
+        using var bind = await Grant(owner, p.Relationship.Id, current.Id); await Status(bind, 201);
         using var create = await expert.PostAsJsonAsync(Root, input); await Status(create, 201);
         var report = (await create.Content.ReadFromJsonAsync<LabReportSummaryResponse>())!; Assert.Equal("manual", report.Source); Assert.Null(report.Document); Assert.Equal(1, report.VersionNumber);
         Assert.Equal("unverified", report.VerificationStatus); Assert.Null(report.ProcessingStatus); Assert.NotNull(create.Headers.Location);

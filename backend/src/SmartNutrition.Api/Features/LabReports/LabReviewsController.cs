@@ -45,7 +45,7 @@ public sealed class LabReviewsController(AppDbContext database, LabReportAccess 
         await availability.RequireWriteAsync(token, sharing: true);
         await using var tx = await database.Database.BeginTransactionAsync(token);
         var relationship = await access.LockExpertClient(actor, input.ClientId, token);
-        await access.RequireGrant(relationship, input.ClientId, token, manualCreation: true);
+        await access.RequireGrant(relationship, input.ClientId, token); // The current text includes the manual purpose.
         var now = RecordTime.Normalize(clock.GetUtcNow());
         var report = new LabReport { ClientId = input.ClientId, CreatedByUserId = actor.UserId, Source = "manual", CreatedAt = now, UpdatedAt = now };
         LabReviewContent.Metadata(report, input.LabName, input.CollectedAt, input.CollectedDate);

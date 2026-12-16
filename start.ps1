@@ -344,6 +344,13 @@ function Start-Development {
         }
         Write-ServiceLog 'Docker' 'Mevcut Compose ile PostgreSQL ve Mailpit başlatılıyor.' Cyan
         [void](Invoke-ServiceCommand 'Docker' $docker @('compose', 'up', '-d', '--no-recreate', '--wait', '--wait-timeout', '60', 'postgres', 'mailpit') $backend -TimeoutSeconds 120)
+        # ClamAV is not awaited: its first start downloads signatures for minutes. Uploads stay
+        # quarantined until it answers, then the API's maintenance worker scans them.
+        if ('clamav' -notin $running) {
+            foreach ($port in $compose.services.clamav.ports) { Assert-FreePort ([int]$port.published) 'clamav' }
+            $ownedServices.Add('clamav')
+            [void](Invoke-ServiceCommand 'Docker' $docker @('compose', 'up', '-d', '--no-recreate', 'clamav') $backend -TimeoutSeconds 120)
+        } else { Write-ServiceLog 'Docker' 'clamav zaten çalışıyor; çıkışta durdurulmayacak.' Cyan }
         $dockerLogs = Start-ServiceProcess 'Docker' $docker @('compose', 'logs', '--follow', '--tail', '0', '--no-color', 'postgres', 'mailpit') $backend
         $api = Start-ServiceProcess 'Backend' $dotnet @('run', '--project', $project, '--launch-profile', 'https') $backend
         Wait-ServiceUrl 'Backend' "$apiUrl/health/live" $api
@@ -366,6 +373,9 @@ function Start-Development {
         foreach ($port in $compose.services.postgres.ports) { Write-ServiceLog 'PostgreSQL' "127.0.0.1:$($port.published) (veriler korunur)" Green }
         foreach ($port in $compose.services.mailpit.ports) {
             if ($port.target -eq 8025) { Write-ServiceLog 'Mailpit' "http://127.0.0.1:$($port.published)" Green }
+        }
+        foreach ($port in $compose.services.clamav.ports) {
+            Write-ServiceLog 'ClamAV' "127.0.0.1:$($port.published) (ilk açılışta imza indirme birkaç dakika sürer; tahlil belgeleri hazır olunca otomatik taranır)" Green
         }
         # Do not retain resolved Compose passwords in memory longer than needed.
         $compose = $null

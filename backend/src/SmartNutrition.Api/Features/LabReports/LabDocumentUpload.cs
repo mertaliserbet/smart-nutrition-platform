@@ -1,3 +1,5 @@
+using System.Threading.RateLimiting;
+using Microsoft.Extensions.Options;
 using System.Text;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Net.Http.Headers;
@@ -21,9 +23,17 @@ internal sealed class LabDisableFormBindingAttribute : Attribute, IResourceFilte
 
 internal sealed record LabDocumentUpload(byte[] Bytes, string FileName, string? LabName, DateTimeOffset? CollectedAt, DateOnly? CollectedDate);
 
-public sealed class LabUploadCapacity
+public sealed class LabUploadCapacity(IOptions<LabReportOptions>? options = null) : IDisposable
 {
     private readonly SemaphoreSlim _slots = new(2);
+    private readonly PartitionedRateLimiter<Guid> _perUser = PartitionedRateLimiter.Create<Guid, Guid>(user =>
+        RateLimitPartition.GetFixedWindowLimiter(user, _ => new FixedWindowRateLimiterOptions
+        { PermitLimit = Math.Max(1, options?.Value.UploadsPerMinute ?? 5), Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true }));
+    internal int PerDay => Math.Max(1, options?.Value.UploadsPerDay ?? 20);
+    // Per-account burst bound; the daily bound is counted from stored reports by the caller.
+    internal void AcquireUser(Guid userId)
+    { using var lease = _perUser.AttemptAcquire(userId); if (!lease.IsAcquired) throw new ResourceOperationException(429); }
+    public void Dispose() => _perUser.Dispose();
     internal async Task<IDisposable> Acquire(CancellationToken token)
     {
         // Bound memory before reading an envelope, including requests waiting for a parser.

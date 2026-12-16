@@ -175,7 +175,7 @@ class LabUploadController extends ChangeNotifier {
       if (_current(revision)) {
         uploaded = result;
         message =
-            'Belgeniz yüklendi. Yükleme paylaşım izni vermez; belge güvenlik kontrolünden sonra ayrıca paylaşılabilir.';
+            'Belgeniz yüklendi. Tahlil paylaşımın açıksa belge güvenlik kontrolünden geçince diyetisyeninle paylaşılır.';
       }
     } catch (e) {
       if (_current(revision)) {

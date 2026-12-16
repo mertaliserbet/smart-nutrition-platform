@@ -61,6 +61,11 @@ public sealed class ClamAvScannerTests
     { Enabled = true, Port = int.Parse(Environment.GetEnvironmentVariable(LocalClamAvFactAttribute.PortVariable)!, System.Globalization.CultureInfo.InvariantCulture) }));
 }
 
+public sealed class LocalClamAvPostgresFactAttribute : FactAttribute
+{
+    public LocalClamAvPostgresFactAttribute() => Skip = new PostgresFactAttribute().Skip ?? new LocalClamAvFactAttribute().Skip;
+}
+
 public sealed class LocalClamAvFactAttribute : FactAttribute
 {
     internal const string PortVariable = "SMART_NUTRITION_TEST_CLAMAV_PORT";

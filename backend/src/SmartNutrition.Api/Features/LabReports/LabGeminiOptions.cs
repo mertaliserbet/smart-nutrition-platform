@@ -40,6 +40,15 @@ public sealed class LabSyntheticDocumentPolicy(IWebHostEnvironment environment)
         Fixtures.Any(x => string.Equals(x.Sha256, document.Sha256, StringComparison.OrdinalIgnoreCase) && x.MediaType == document.MediaType &&
             x.Pages == (document.PageCount ?? 1) && x.SizeBytes == document.SizeBytes);
 
+    // Reviewed synthetic fixtures keep their exact bytes in Development, so the hash match above
+    // still works after uploads are re-encoded. Any other upload is stored re-encoded.
+    internal bool IsFixture(byte[] bytes, string? mediaType)
+    {
+        if (!environment.IsDevelopment()) return false;
+        var hash = Convert.ToHexString(SHA256.HashData(bytes));
+        return Fixtures.Any(x => x.MediaType == mediaType && x.SizeBytes == bytes.LongLength && string.Equals(x.Sha256, hash, StringComparison.OrdinalIgnoreCase));
+    }
+
     internal void RequireBytes(byte[] bytes, LabReportDocument document)
     {
         if (!Allows(document) || bytes.LongLength != document.SizeBytes ||

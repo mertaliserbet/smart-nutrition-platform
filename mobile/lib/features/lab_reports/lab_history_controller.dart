@@ -22,6 +22,7 @@ class LabHistoryController extends ChangeNotifier {
   RelationshipResponse? relationship;
   DataSharingPermission? permission;
   List<ConsentRecordResponse> consents = [];
+  String? policyVersion;
   Map<String, LabReportShareResponse> shares = {};
   bool get authorized =>
       !_disposed &&
@@ -41,6 +42,7 @@ class LabHistoryController extends ChangeNotifier {
     rows = [];
     shares = {};
     consents = [];
+    policyVersion = null;
     relationship = null;
     permission = null;
     ready = false;
@@ -133,6 +135,9 @@ class LabHistoryController extends ChangeNotifier {
           final records = await api.consents(relationship!.id);
           if (!_current(revision)) return;
           consents = records;
+          final capabilities = await api.capabilities();
+          if (!_current(revision)) return;
+          policyVersion = capabilities.policy?.version;
           for (final row in found) {
             try {
               final share = await api.sharing(row.id, relationship!.id);
@@ -164,24 +169,37 @@ class LabHistoryController extends ChangeNotifier {
     }
   }
 
+  /// The relationship-wide consent bound to the lab_reports category.
+  /// Bound to a consent for the current text; an older text no longer grants access.
+  bool get sharingEnabled =>
+      permission?.isGranted == true &&
+      policyVersion != null &&
+      consents.any(
+        (c) =>
+            c.id == permission?.consentRecordId &&
+            c.active &&
+            c.policyVersion == policyVersion,
+      );
+
+  /// True once a complete read shows an active dietitian but no consent yet.
+  bool get needsConsent =>
+      ready && sharingReady && relationship != null && !sharingEnabled;
+
   String sharingLabel(LabReportSummaryResponse row) {
     if (!sharingReady) return 'Paylaşım durumu doğrulanamadı.';
     if (relationship == null) {
-      return 'Erişim kapalı: aktif diyetisyen bağlantısı yok.';
+      return 'Paylaşılmıyor: aktif diyetisyen bağlantısı yok.';
     }
-    if (permission?.isGranted != true) {
-      return 'Erişim kapalı: tahlil kategorisi izni yok.';
-    }
-    if (!consents.any((c) => c.id == permission?.consentRecordId && c.active)) {
-      return 'Erişim kapalı: kategoriye bağlı açık onay yok veya geri çekilmiş.';
+    if (!sharingEnabled) {
+      return 'Paylaşılmıyor: tahlil paylaşımına onay verilmedi.';
     }
     final share = shares[row.id];
-    if (share == null) return 'Bu belgenin paylaşım durumu doğrulanamadı.';
-    if (!share.granted) return 'Belge paylaşım seçimi kapalı.';
+    if (share == null) return 'Bu tahlilin paylaşım durumu doğrulanamadı.';
+    if (!share.granted) return 'Diyetisyeninden gizlendi.';
     if (row.document?.status != 'clean') {
-      return 'Erişim kapalı: belge güvenlik kontrolünden geçmedi.';
+      return 'Güvenlik kontrolünden geçince diyetisyenin görebilir.';
     }
-    return 'Belge paylaşım seçimi açık. Güncel erişim sunucuda doğrulanır.';
+    return 'Diyetisyeninle paylaşılıyor.';
   }
 
   Future<void> remove(String id) async {

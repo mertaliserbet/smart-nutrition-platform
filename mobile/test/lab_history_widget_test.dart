@@ -43,6 +43,11 @@ void main() {
     session = LabSession();
     dietitians = HistoryDietitians(session);
     api = HistoryApi(session, dietitians);
+    // Most tests start with sharing already enabled, so the first-visit prompt stays closed.
+    dietitians.rows = [
+      DietitianApi.parsePermission(labPermission(granted: true)),
+    ];
+    api.records = [ConsentRecordResponse(labConsent())];
   });
   tearDown(() => session.dispose());
   Future<void> see(
@@ -113,7 +118,7 @@ void main() {
         home: LabReportHistoryPage(api: api, dietitianApi: dietitians),
       ),
     );
-    await tester.tap(find.text('Tahlil izni ve açık onay'));
+    await tester.tap(find.text('Onay ver'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Aktif diyetisyen bağlantısı'));
     await tester.pumpAndSettle();
@@ -122,6 +127,62 @@ void main() {
     pending.complete((items: <LabReportSummaryResponse>[], totalCount: 0));
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets(
+    'first visit without consent asks once; one action enables sharing',
+    (tester) async {
+      dietitians.rows = [];
+      api.records = [];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LabReportHistoryPage(api: api, dietitianApi: dietitians),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(LabSharingSheet), findsOneWidget);
+      expect(find.text('Onayla ve paylaş'), findsOneWidget);
+      final enable = find.widgetWithText(FilledButton, 'Onayla ve paylaş');
+      expect(tester.widget<FilledButton>(enable).onPressed, isNull);
+      await tester.tap(find.byType(CheckboxListTile));
+      await tester.pumpAndSettle();
+      await tester.tap(enable);
+      await tester.pumpAndSettle();
+      expect(api.consentCreates, 1);
+      expect(api.grants, 1);
+      expect(api.shareWrites, 0);
+      expect(find.text('Paylaşımı durdur'), findsOneWidget);
+      await tester.tap(find.text('Kapat'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LabSharingSheet), findsNothing);
+      expect(
+        find.text('Tahlillerin diyetisyeninle paylaşılıyor'),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'declining the first-visit prompt does not reopen it on refresh',
+    (tester) async {
+      dietitians.rows = [];
+      api.records = [];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LabReportHistoryPage(api: api, dietitianApi: dietitians),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kapat'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tahlil paylaşımı kapalı'), findsOneWidget);
+      await tester.tap(find.text('Belge listesini yenile'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LabSharingSheet), findsNothing);
+      expect(api.consentCreates, 0);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('history loading, error retry, empty state and account switch', (
     tester,

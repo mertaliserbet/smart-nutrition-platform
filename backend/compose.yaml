@@ -29,6 +29,19 @@ services:
     environment:
       MP_MAX_MESSAGES: 500
 
+  # Lab document malware scanner (clamd INSTREAM). Uploaded lab documents stay quarantined,
+  # invisible to dietitians, until this reports them clean. The first start downloads the
+  # signature database (a few minutes); the volume keeps it, and freshclam updates it.
+  clamav:
+    image: clamav/clamav:1.4
+    container_name: smart-nutrition-clamav
+    ports:
+      - "127.0.0.1:3310:3310"
+    volumes:
+      - clamav-data:/var/lib/clamav
+
 volumes:
   postgres-data:
     name: smart-nutrition-postgres-data
+  clamav-data:
+    name: smart-nutrition-clamav-data

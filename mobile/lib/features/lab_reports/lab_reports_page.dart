@@ -226,10 +226,12 @@ class _LabReportsPageState extends State<LabReportsPage>
                       children: [
                         if (c.capabilities?.isSynthetic == true)
                           const Text(
-                            'YALNIZ SENTETİK TEST — gerçek sağlık verisi kullanmayın. Belge yüklemek paylaşımı açmaz.',
+                            'YALNIZ SENTETİK TEST — gerçek sağlık verisi kullanmayın.',
                           )
                         else if (c.capabilities?.canUpload == true)
-                          const Text('Belge yüklemek paylaşımı açmaz.')
+                          const Text(
+                            'Tahlil paylaşımın açıksa belge, güvenlik kontrolünden geçince diyetisyeninle paylaşılır.',
+                          )
                         else if (c.checkingCapabilities)
                           const Text('Yükleme hizmeti kontrol ediliyor…')
                         else ...[
@@ -247,7 +249,7 @@ class _LabReportsPageState extends State<LabReportsPage>
                               ? 'Diyetisyen bağlantısı henüz doğrulanmadı.'
                               : c.relationship == null
                               ? 'Aktif diyetisyen bağlantısı bulunmuyor. Paylaşım için aktif bir bağlantı gerekir.'
-                              : 'Aktif diyetisyen bağlantınız var. Tahlil izni ve açık onay diğer paylaşım kategorilerinden bağımsızdır.',
+                              : 'Aktif diyetisyen bağlantınız var.',
                         ),
                         OutlinedButton.icon(
                           onPressed:
@@ -257,7 +259,7 @@ class _LabReportsPageState extends State<LabReportsPage>
                               ? () => _share()
                               : null,
                           icon: const Icon(Icons.verified_user_outlined),
-                          label: const Text('Paylaşım izni ve açık onay'),
+                          label: const Text('Tahlil paylaşımı'),
                         ),
                         if (c.loading)
                           LinearProgressIndicator(
@@ -457,23 +459,21 @@ class _LabReportsPageState extends State<LabReportsPage>
                           const SizedBox(height: 16),
                           Text(switch (c.uploaded!.document?.status) {
                             'clean' =>
-                              'Belge güvenlik kontrolünden geçti. Paylaşım için ayrıca onay vermelisiniz.',
+                              'Belge güvenlik kontrolünden geçti. Tahlil paylaşımın açıksa diyetisyenin görebilir.',
                             'rejected' =>
                               'Belge güvenlik kontrolünde kabul edilmedi. Paylaşılamaz.',
                             _ =>
-                              'Belgeniz alındı. Güvenlik kontrolü tamamlanmadan paylaşılamaz.',
+                              'Belgeniz alındı. Güvenlik kontrolünden geçince paylaşılabilir.',
                           }),
                           OutlinedButton(
                             onPressed: c.loading ? null : c.refreshUploaded,
-                            child: const Text(
-                              'Belge paylaşılabilirliğini kontrol et',
-                            ),
+                            child: const Text('Güvenlik kontrolünü yenile'),
                           ),
                           FilledButton.tonal(
                             onPressed: c.relationship != null && !c.loading
                                 ? () => _share(document: true)
                                 : null,
-                            child: const Text('Bu belgenin paylaşımını seç'),
+                            child: const Text('Bu tahlili gizle / paylaş'),
                           ),
                         ],
                         if (!c.ready && !c.loading && !c.uploading)

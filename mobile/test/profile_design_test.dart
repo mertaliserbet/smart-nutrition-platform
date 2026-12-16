@@ -321,7 +321,8 @@ void main() {
       await share(tester);
       expect(value(tester, 'nutrition_plans'), isTrue);
       expect(value(tester, 'body_measurements'), isFalse);
-      expect(tester.widget<Switch>(toggle('water_logs')).onChanged, isNull);
+      expect(tester.widget<Switch>(toggle('water_logs')).onChanged, isNotNull);
+      expect(find.text('Yalnız bende'), findsNothing);
       await tap(tester, toggle('meal_logs'));
       expect(value(tester, 'meal_logs'), isFalse);
       expect(api.writes, isEmpty);
@@ -402,20 +403,46 @@ void main() {
     expect(find.byType(Switch), findsNothing);
     expect(find.textContaining('bağlantın değişti'), findsOneWidget);
   });
-  testWidgets('existing water grant can only be revoked; it is never enabled', (
+  testWidgets('water sharing is enabled and revoked like other categories', (
     tester,
   ) async {
-    api.permissionsRows.add(_permission('water_logs', true));
     await open(tester);
     await share(tester);
-    expect(find.text('Paylaşım açık'), findsOneWidget);
+    expect(find.text('Yalnız bende'), findsNothing);
+    expect(find.textContaining('yalnız sende'), findsNothing);
+    expect(value(tester, 'water_logs'), isFalse);
     await tap(tester, toggle('water_logs'));
     await tap(tester, find.text('Tercihlerimi kaydet'));
-    expect(api.writes, [(category: 'water_logs', granted: false)]);
+    expect(api.writes, [(category: 'water_logs', granted: true)]);
     await share(tester);
-    expect(tester.widget<Switch>(toggle('water_logs')).onChanged, isNull);
-    expect(value(tester, 'water_logs'), isFalse);
+    expect(value(tester, 'water_logs'), isTrue);
+    await tap(tester, toggle('water_logs'));
+    await tap(tester, find.text('Tercihlerimi kaydet'));
+    expect(api.writes.last, (category: 'water_logs', granted: false));
   });
+  testWidgets(
+    'lab sharing is managed from data sharing without a bare switch',
+    (tester) async {
+      await open(tester);
+      await share(tester);
+      final lab = find.byKey(const ValueKey('sharing-lab_reports'));
+      await tester.scrollUntilVisible(
+        lab,
+        120,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('Tahliller'), findsOneWidget);
+      expect(
+        find.descendant(of: lab, matching: find.text('Onay ver')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('sharing-lab_reports')), findsOneWidget);
+      expect(tester.widgetList<Switch>(find.byType(Switch)).length, 5);
+      await tap(tester, lab);
+      expect(find.byType(ProfileSharingSheet), findsNothing);
+      expect(api.writes, isEmpty);
+    },
+  );
   testWidgets('in-flight save blocks duplicate submission and dismissal', (
     tester,
   ) async {

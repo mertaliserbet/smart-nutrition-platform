@@ -151,6 +151,9 @@ internal sealed class RegistrationApiFactory : WebApplicationFactory<Program>
         builder.ConfigureLogging(logging => logging.ClearProviders().AddProvider(_logs));
         builder.ConfigureServices(services =>
         {
+            // Tests scan explicitly; a background pass woken by an upload would race their assertions.
+            foreach (var worker in services.Where(x => x.ImplementationType == typeof(SmartNutrition.Api.Features.LabReports.LabDocumentMaintenanceWorker)).ToArray())
+                services.Remove(worker);
             _labServices?.Invoke(services);
             if (_adminCodeSender is not null)
             {

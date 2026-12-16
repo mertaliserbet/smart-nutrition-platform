@@ -31,7 +31,7 @@ class LabReportHistoryPage extends StatefulWidget {
 class _LabReportHistoryPageState extends State<LabReportHistoryPage>
     with WidgetsBindingObserver {
   LabHistoryController? _controller;
-  bool _foreground = true, _away = false;
+  bool _foreground = true, _away = false, _prompted = false;
   LabHistoryController get c => _controller!;
   @override
   void initState() {
@@ -59,7 +59,16 @@ class _LabReportHistoryPageState extends State<LabReportHistoryPage>
   }
 
   void _changed() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    // Ask once per visit, as soon as a complete read shows an active dietitian
+    // without consent. Declining leaves the page usable; the card offers it again.
+    if (!_prompted && c.needsConsent && !c.loading && _canManageConsent) {
+      _prompted = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && c.needsConsent) unawaited(_sharing());
+      });
+    }
   }
 
   @override
@@ -102,13 +111,26 @@ class _LabReportHistoryPageState extends State<LabReportHistoryPage>
     );
     if (result == 'review_history' && c.authorized) c.reviewUpload = true;
   });
-  Future<void> _sharing({String? reportId}) => _route(() async {
-    final relationship = await showModalBottomSheet<RelationshipResponse>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => LabRelationshipSheet(api: c.dietitians),
-    );
+  Future<void> _sharing({String? reportId}) {
+    // Read before _route: leaving the foreground clears the history state.
+    final known = c.relationship;
+    return _openSharing(known, reportId: reportId);
+  }
+
+  Future<void> _openSharing(
+    RelationshipResponse? known, {
+    String? reportId,
+  }) => _route(() async {
+    // The active dietitian is known from the last read; ended relationships are
+    // still reachable through the chooser so their consent can be withdrawn.
+    final relationship =
+        known ??
+        await showModalBottomSheet<RelationshipResponse>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (_) => LabRelationshipSheet(api: c.dietitians),
+        );
     if (!mounted || !c.authorized || !_foreground || relationship == null) {
       return;
     }
@@ -178,10 +200,27 @@ class _LabReportHistoryPageState extends State<LabReportHistoryPage>
                     icon: const Icon(Icons.upload_file),
                     label: const Text('Yeni belge yükle'),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: _canManageConsent ? () => _sharing() : null,
-                    icon: const Icon(Icons.verified_user_outlined),
-                    label: const Text('Tahlil izni ve açık onay'),
+                  const SizedBox(height: 8),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.verified_user_outlined),
+                      title: Text(
+                        !c.sharingReady
+                            ? 'Tahlil paylaşımı'
+                            : c.sharingEnabled
+                            ? 'Tahlillerin diyetisyeninle paylaşılıyor'
+                            : 'Tahlil paylaşımı kapalı',
+                      ),
+                      subtitle: Text(
+                        c.sharingEnabled
+                            ? 'İstediğin tahlili gizleyebilir veya onayı geri çekebilirsin.'
+                            : 'Tek bir açık onayla bütün tahlillerini paylaşabilirsin.',
+                      ),
+                      trailing: TextButton(
+                        onPressed: _canManageConsent ? () => _sharing() : null,
+                        child: Text(c.sharingEnabled ? 'Yönet' : 'Onay ver'),
+                      ),
+                    ),
                   ),
                   if (c.reviewUpload) ...[
                     const Text(
@@ -296,7 +335,7 @@ class _LabReportHistoryPageState extends State<LabReportHistoryPage>
                   onPressed: c.available
                       ? () => _sharing(reportId: row.id)
                       : null,
-                  child: const Text('Paylaşımı yönet'),
+                  child: const Text('Gizle / paylaş'),
                 ),
                 TextButton(
                   onPressed: c.available && c.pendingDelete == null

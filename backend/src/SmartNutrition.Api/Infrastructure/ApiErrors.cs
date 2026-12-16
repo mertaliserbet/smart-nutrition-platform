@@ -26,6 +26,10 @@ internal static class ApiErrors
             (code, message) = (codeOverride, "The client already has an active dietitian relationship.");
         if (statusCode == 422 && codeOverride == "lab_image_quality_too_low")
             (code, message) = (codeOverride, "The image is too blurry or too small to read. Take a sharper photo or upload the PDF.");
+        if (statusCode == 422 && codeOverride == "lab_document_active_content")
+            (code, message) = (codeOverride, "The PDF contains scripts, attachments or forms. Upload a plain PDF or a photo of the report.");
+        if (statusCode == 429 && codeOverride == "lab_upload_daily_limit")
+            (code, message) = (codeOverride, "The daily lab document upload limit was reached. Try again tomorrow.");
         if (codeOverride is not null && SmartNutrition.Api.Features.HealthData.HealthDataErrors.Messages.TryGetValue(codeOverride, out var healthMessage))
             (code, message) = (codeOverride, healthMessage);
         if (codeOverride is not null && SmartNutrition.Api.Features.FoodAnalyses.FoodAnalysisMealErrors.Messages.TryGetValue(codeOverride, out var foodMessage))

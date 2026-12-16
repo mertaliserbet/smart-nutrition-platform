@@ -35,7 +35,8 @@ internal static class LabResultHistory
                 on new { ReportId = report.Id, report.VersionNumber } equals new { ReportId = version.LabReportId, version.VersionNumber }
             let verifiedAt = database.LabReportVerifications.Where(v => v.LabReportVersionId == version.Id).Select(v => (DateTimeOffset?)v.CreatedAt).Min()
             where report.ClientId == clientId && report.DeletedAt == null &&
-                database.LabReportShares.Any(s => s.LabReportId == report.Id && s.RelationshipId == relationshipId && s.IsGranted) &&
+                !database.LabReportShares.Any(s => s.LabReportId == report.Id && s.RelationshipId == relationshipId && !s.IsGranted) &&
+                !database.LabReportDocuments.Any(d => d.LabReportId == report.Id && d.Status != "clean") &&
                 verifiedAt != null && result.ReviewStatus == "accepted" &&
                 result.TestCode == analyte.Code && result.TestName == analyte.Name && result.Unit == unit
             select new { Result = result, report.LabName, report.CollectedAt, report.CollectedDate, VersionId = version.Id, version.VersionNumber, VerifiedAt = verifiedAt!.Value })

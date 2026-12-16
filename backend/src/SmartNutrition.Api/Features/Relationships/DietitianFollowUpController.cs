@@ -77,7 +77,8 @@ public sealed class DietitianFollowUpController(AppDbContext database, Relations
             await Group(DietitianClientsController.ActiveClients(database, dietitianId).Where(c => database.DietitianClientRelationships.Any(r =>
                 r.ClientId == c.Id && r.DietitianId == dietitianId && r.Status == RelationshipStatus.Active && labRelationships.Contains(r.Id) &&
                 database.LabReports.Any(l => l.ClientId == c.Id && l.DeletedAt == null && l.CreatedAt >= labsSince &&
-                    database.LabReportShares.Any(s => s.LabReportId == l.Id && s.RelationshipId == r.Id && s.IsGranted))))),
+                    !database.LabReportShares.Any(s => s.LabReportId == l.Id && s.RelationshipId == r.Id && !s.IsGranted) &&
+                    !database.LabReportDocuments.Any(d => d.LabReportId == l.Id && d.Status != "clean"))))),
             await Group(Shared("nutrition_plans").Where(c => !database.NutritionPlans.Any(p => p.ClientId == c.Id && p.Status == NutritionPlanStatus.Active))));
         await transaction.CommitAsync(token);
         return Ok(response);

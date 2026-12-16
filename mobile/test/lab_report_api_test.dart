@@ -287,6 +287,27 @@ void main() {
       expect(resourceCalls, 1);
     },
   );
+  test(
+    'stored image size may differ after re-encoding; a PDF size may not',
+    () async {
+      resource = (r) async {
+        await r.drain<void>();
+        await reply(r, 201, labSummary(mime: 'image/png', size: 20520));
+      };
+      final image = await api.upload(
+        ApiDocumentUpload(Uint8List(18312), 'image/png'),
+      );
+      expect(image.document!.size, 20520);
+      resource = (r) async {
+        await r.drain<void>();
+        await reply(r, 201, labSummary(size: 20520));
+      };
+      await expectLater(
+        api.upload(ApiDocumentUpload(Uint8List(18312), 'application/pdf')),
+        throwsA(isA<LabApiException>()),
+      );
+    },
+  );
   test('upload 401 recovers auth but never replays bytes', () async {
     resource = (r) async {
       await r.drain<void>();
@@ -394,13 +415,17 @@ void main() {
       } else {
         expect(jsonDecode(await utf8.decoder.bind(r).join()), {
           'relationshipId': labRelationId,
-          'isGranted': true,
+          'isGranted': false,
         });
-        await reply(r, 200, labShare(granted: true));
+        await reply(r, 200, labShare(granted: false));
       }
     };
-    expect((await api.sharing(labId, labRelationId)).granted, isFalse);
-    expect((await api.setSharing(labId, labRelationId, true)).granted, isTrue);
+    // No stored row: included in the relationship-wide consent.
+    expect((await api.sharing(labId, labRelationId)).granted, isTrue);
+    expect(
+      (await api.setSharing(labId, labRelationId, false)).granted,
+      isFalse,
+    );
   });
   test(
     'consent and category are separate POSTs; withdrawal has no body',
@@ -448,6 +473,14 @@ void main() {
       expect(resourceCalls, 3);
     },
   );
+  test('share response without a stored row must be the included default', () {
+    expect(LabReportShareResponse(labShare()).granted, isTrue);
+    expect(
+      () => LabReportShareResponse({...labShare(), 'isGranted': false}),
+      throwsA(anything),
+    );
+    expect(LabReportShareResponse(labShare(granted: false)).id, isNotNull);
+  });
   test(
     'permission revoke can preserve no consent; no active/policy POST required',
     () async {

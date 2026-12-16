@@ -82,14 +82,14 @@ M10.1 yeni migration üretmedi; bekleyen M10 migration/snapshot dosyaları korun
 ### U7 ortak onay kaydı ve U8–U14 bağımlılıkları
 
 - Kanonik adlar/enumlar [04](04_NAMING_CONVENTIONS.md), kalıcı hedef şema [05](05_DATA_DICTIONARY.md), method/route/DTO/hata/dosya limitleri [06](06_API_CONTRACT.md), güvenlik/temizlik [11](11_SECURITY_AND_RELEASE.md)'de tek kaynaktır. Belge yükleme ile çıkarım başlatma ayrılmıştır; eski POST lab-reports/ocr taslağı hedef endpoint değildir.
-- Altıncı kategori lab_reports, ilişki kapsamlı tahlil ConsentRecord ve rapor bazlı LabReportShare birlikte gerekir. Yükleme izin vermez; yeni ilişki geçmiş grant devralmaz. Yeni manuel uzman kaydı yalnız onay metninin açık manuel kayıt amacıyla o ilişkiye paylaşılır. Sonraki uzmana eski not aktarımı kapsamı kapalı/açık karar olarak kalır.
+- Altıncı kategori lab_reports ve ilişki kapsamlı tahlil ConsentRecord birlikte gerekir. 16.12.2026 Mert ve Uğur ortak kararı: tek açık onay o ilişkideki bütün mevcut/gelecek raporları kapsar; LabReportShare artık danışanın rapor bazlı gizleme kaydıdır ve rapor bazlı ayrı paylaşım adımı yoktur. Onay verilmeden yükleme paylaşım açmaz; yeni ilişki geçmiş grant veya gizleme devralmaz. Yeni manuel uzman kaydı yalnız onay metninin açık manuel kayıt amacıyla o ilişkiye paylaşılır. Sonraki uzmana eski not aktarımı kapsamı kapalı/açık karar olarak kalır.
 - Eksik/nitel/eşitsizlikli değer, tarih hassasiyeti ve L/N/H kaynak işareti korunur; uygun olmayan karşılaştırma unknown'dur. Orijinal değişmez, düzeltme sürüm üretir, doğrulama belirli sürüme bağlıdır. Eski açıklama güncel sonuç değildir. Sistem tanı/tedavi üretmez.
 - Çıkarımı uzman başlatır; tarama yüklemede yapılır. Geç/iptal edilmiş iş uzman düzeltmesini ezmez. pdfplumber/PaddleOCR yaklaşımı model doğruluğu veya klinik ML onayı değildir. Araştırma/prototip sınırı ve kaynaklar [10](10_AI_SPEC.md)'dadır.
 
 | Görev | Sıradaki uygulama / bağımlılık | Bu belge paketindeki durum |
 |---|---|---|
 | U7 | Sözleşme ve fizibilite; ortak onay kullanıcı tarafından teyit edildi | Belge kapsamı tamamlandı; uygulama yok |
-| U8 | Belge/özel depolama/tarama, sahiplik, onay/kategori/rapor seçimi ve iptal; temel şema | Geliştirilecek; M12'nin backend girdisi |
+| U8 | Belge/özel depolama/tarama, sahiplik, onay/kategori izni, rapor gizleme ve iptal; temel şema | Geliştirilecek; M12'nin backend girdisi |
 | U9 | Metin katmanı ayrıştırma, izinli/sentetik format kümesi, sayfa/satır eşleştirme | Geliştirilecek; U10 ile ortak dosya değiştirmeden ilerleyebilir |
 | U10 | İzole yerel OCR; paket/model lisans ve hash sabitleme, CPU/başarım ölçümü | Geliştirilecek; gerçek OCR çıkarımı henüz denenmedi |
 | U11 | U9/U10 iş entegrasyonu, sonuç/sürüm, referans kuralları ve son yetki kontrolü | U8 + U9/U10 çıktısına bağlı |
@@ -202,7 +202,7 @@ Sonraki ortak onaylı paketlerin güncel sonucu 04/05/06'da yer alır: kayıt/do
 | Cihaz kapsamı | Gerçek Android/iOS izin/sensör/cihaz/OS testi, kararlı native ID ve destek listesi gerekli. Otomatik arka plan sync ve native silme delta entegrasyonu uygulanmış değil; eksik pencere silme sayılmaz |
 | Uzman yaşam döngüsü/profil | Mesleki açıklama ve onay mevcut; belge yükleme, doğrulama ölçütleri, ret/yeniden başvuru/geri alma, genel profil düzenleme ve mobil MFA açık |
 | Tarif/katalog/AI | FoodItem/proje besin veritabanı, FoodAnalysis, aday eşleştirme/hesap ve DB onay kanıtı mevcut. Canlı backend/model doğruluğu, M11, ek kaynak önceliği ve tarif bileşen/porsiyon/görünürlük/geçmiş kapsamları açık; 10 |
-| Laboratuvar/OCR | Şema, HTTP, rapor seçimi, uzman başlatması, sürüm/doğrulama ve LabInsight biçimi U7'de kapandı. Analit/birim kaynağı, gerçek OCR başarımı, saklama/yayın kararları ve uygulama/entegrasyon testleri kaldı; mobilde sonuç analizi gösterilmez |
+| Laboratuvar/OCR | Şema, HTTP, rapor gizleme, uzman başlatması, sürüm/doğrulama ve LabInsight biçimi U7'de kapandı. Analit/birim kaynağı, gerçek OCR başarımı, saklama/yayın kararları ve uygulama/entegrasyon testleri kaldı; mobilde sonuç analizi gösterilmez |
 | İletişim ve PDF | Yorum düzenleme/silme/moderasyon, bildirim/hatırlatma kanalı/teslimi, rapor DTO/dosya yetkisi ve PDF endpointi açık |
 | Güvenlik ve yayın | Retention/silme/yedekten silme/veri hakları/ConsentRecord kanıtı, üretim SMTP/kalıcı teslim, ortak limit/proxy/anahtar/audit/izleme ve dağıtım açık; mevcut parola politikasının güçlendirilmesi/sızmış parola listesi kaynağı ayrı değerlendirme önerisi, mevcut kuralı değiştirmez; 11 |
 | Sayısal ve istemci politikaları | Genel precision/yuvarlama, eski endpointlere ortak metin/pagination/idempotency politikası, kalıcı tema tercihi/nihai marka, ülke-dil/ücretli model açık |
