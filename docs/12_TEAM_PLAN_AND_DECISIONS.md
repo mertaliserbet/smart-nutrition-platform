@@ -45,9 +45,7 @@ Bu kayıt, yalnız besin kataloğu için belgedeki eski uygulama/kaynak/test dur
 
 Başlangıç kaynağı mevcut 397 USDA kaydıdır: Foundation 2026-10-29 (277) ve SR Legacy 2018-04 (120), lisans CC0 1.0 Universal. 281 kaynaklı porsiyon, 100 gram temeli, 95 eksik + 6 negatif değerin null kalması, kaynak kimlikleri/sürümleri ve 397 kayıt özeti korunmuştur.
 
-Sabit dosya `backend/src/SmartNutrition.Api/Data/FoodCatalog/usda-catalog-2026-11-28.json`; SHA-256:
-`1bd111b01e93fa3b8433abbfc2c15230bb0e0557863cd61377aac421e779a3cc`.
-Yalnız satır sonları LF olarak sabitlenmiştir; JSON veri içeriği değişmemiştir. Gömülü kaynak adı `SmartNutrition.UsdaCatalog.json` korunur. Backend artık `previews/usda-tr-catalog/catalog.json` dosyasını derleme girdisi olarak kullanmaz. Önizleme/ikon üretimi kendi klasöründe kalır; sabit backend dosyası otomatik yeniden üretilmez. İçerik veya beklenen özet değişikliği ayrıca incelenmelidir.
+M8.2'de kullanılan sabit USDA dosyası ve `previews/usda-tr-catalog` önizleme klasörü 15.12.2026'da repodan kaldırılmıştır; ayrıntılar Git geçmişindedir.
 
 Bu paragraf ve önceki M8 satırları tarihsel kayıttır; 15.12.2026'da katalog kaynağı proje besin veritabanıyla değiştirilmiştir (aşağıdaki bölüm).
 

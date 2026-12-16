@@ -1,6 +1,6 @@
 {
   "name": "Limely besin ikonları",
-  "version": "1.0-preview",
+  "version": "1.1",
   "viewBox": "0 0 24 24",
   "strokeWidth": 1.65,
   "groups": [
@@ -47,6 +47,10 @@
     {
       "id": "sweets",
       "labelTr": "Tatlı ürünler"
+    },
+    {
+      "id": "dishes",
+      "labelTr": "Yemekler"
     }
   ],
   "categories": [
@@ -58,7 +62,7 @@
       "color": "#755B1C",
       "descriptionTr": "Dilim ekmekler, çok tahıllı ekmekler ve tortilla.",
       "svgBody": "<path d=\"M5 10C2 8 4 4 8 4h8c4 0 6 4 3 6v9H5Z\"/><path d=\"M8 8h8M8 13v3m4-4v4m4-3v3\"/>",
-      "foodCount": 5,
+      "foodCount": 2,
       "isReserved": false
     },
     {
@@ -69,7 +73,7 @@
       "color": "#755B1C",
       "descriptionTr": "Pirinç, bulgur, kinoa, arpa ve diğer tane tahıllar.",
       "svgBody": "<path d=\"M12 21V4m0 5c-4 0-6-3-5-6 3 0 5 3 5 6Zm0 5c-4 0-6-2-5-5 3 0 5 2 5 5Zm0 5c-4 0-6-2-5-5 3 0 5 2 5 5Zm0-8c4 0 6-3 5-6-3 0-5 3-5 6Zm0 5c4 0 6-2 5-5-3 0-5 2-5 5Z\"/>",
-      "foodCount": 19,
+      "foodCount": 6,
       "isReserved": false
     },
     {
@@ -80,7 +84,7 @@
       "color": "#755B1C",
       "descriptionTr": "Kuru ve pişmiş makarna, tam tahıllı çeşitler.",
       "svgBody": "<path d=\"M3 7c3 0 5.5 2 8 4v2c-2.5 2-5 4-8 4Z\"/><path d=\"M21 7c-3 0-5.5 2-8 4v2c2.5 2 5 4 8 4Z\"/><rect x=\"10.5\" y=\"10\" width=\"3\" height=\"4\" rx=\"1.2\"/><path d=\"M6 9.5v5M18 9.5v5\"/>",
-      "foodCount": 3,
+      "foodCount": 2,
       "isReserved": false
     },
     {
@@ -91,7 +95,7 @@
       "color": "#755B1C",
       "descriptionTr": "Tahıl, baklagil, kuruyemiş unları ve irmik.",
       "svgBody": "<path d=\"m7 3 1 4-3 4v9h14v-9l-3-4 1-4ZM8 7h8\"/><path d=\"M12 11v6m0-4-2-1m2 4 2-2\"/>",
-      "foodCount": 24,
+      "foodCount": 2,
       "isReserved": false
     },
     {
@@ -102,7 +106,7 @@
       "color": "#755B1C",
       "descriptionTr": "Yulaf ezmesi, çelik kesim yulaf, kepek ve ruşeym.",
       "svgBody": "<path d=\"M3 12h18c-1 6-4 8-9 8s-8-2-9-8Zm3 9h12M16 10l4-7\"/><path d=\"m6 9 2-2 2 2m1-1 2-2 2 2\"/>",
-      "foodCount": 5,
+      "foodCount": 1,
       "isReserved": false
     },
     {
@@ -113,7 +117,7 @@
       "color": "#755B1C",
       "descriptionTr": "Patates ve tatlı patates; havuç ve pancar bu grupta değildir.",
       "svgBody": "<path d=\"M19 7c4 4 0 11-6 13-5 2-10-2-9-6 0-4 5-9 9-10 2-1 5 0 6 3Z\"/><path d=\"m8 12 1 1m3-5 1 1m2 6 1 1m-6 1h.1\"/>",
-      "foodCount": 8,
+      "foodCount": 1,
       "isReserved": false
     },
     {
@@ -124,7 +128,7 @@
       "color": "#8E3D42",
       "descriptionTr": "Göğüs, but, kanat ve kümes hayvanı kıymaları.",
       "svgBody": "<path d=\"M12 6c3-3 8-1 8 3 0 4-4 7-7 6L8 19l-3-3 4-5c-1-2 0-4 3-5Z\"/><path d=\"m6 17-2 2m1-1c-2-2-4 1-2 2s4 0 3-2\"/><path d=\"m14 8 2 1\"/>",
-      "foodCount": 11,
+      "foodCount": 4,
       "isReserved": false
     },
     {
@@ -135,7 +139,7 @@
       "color": "#8E3D42",
       "descriptionTr": "Dana ve kuzu eti; pişirme durumu ayrıca korunur.",
       "svgBody": "<path d=\"M4 13.5C4 8 8 4 13 4c4 0 7 2.5 7 6 0 3.5-2.5 5.5-5.5 6.5L11 19c-3.5 1.5-7 0-7-5.5Z\"/><circle cx=\"14\" cy=\"9.5\" r=\"2.2\"/><path d=\"M7 15c1.8 1.2 3.8 1.2 5.5 0\"/>",
-      "foodCount": 15,
+      "foodCount": 4,
       "isReserved": false
     },
     {
@@ -146,7 +150,7 @@
       "color": "#335E79",
       "descriptionTr": "Somon, ton balığı, hamsi, uskumru ve diğer balıklar.",
       "svgBody": "<path d=\"M4 12c4-7 11-7 15 0-4 7-11 7-15 0Zm0 0-2-4v8Zm7-6 3-3 2 4m-5 11 3 3 2-4\"/><path d=\"M15 9c-2 2-2 4 0 6\"/><circle cx=\"17\" cy=\"11\" r=\".7\" fill=\"currentColor\" stroke=\"none\"/>",
-      "foodCount": 18,
+      "foodCount": 3,
       "isReserved": false
     },
     {
@@ -157,8 +161,8 @@
       "color": "#335E79",
       "descriptionTr": "Karides ve kalamar gibi balık dışı deniz ürünleri.",
       "svgBody": "<path d=\"M12 20 3.5 9a9 9 0 0 1 17 0Z\"/><path d=\"M12 20 8 5.5M12 20l4-14.5M12 20 5.5 7.5M12 20l6.5-12.5\"/><path d=\"M9 20h6\"/>",
-      "foodCount": 4,
-      "isReserved": false
+      "foodCount": 0,
+      "isReserved": true
     },
     {
       "id": "eggs",
@@ -168,7 +172,7 @@
       "color": "#806028",
       "descriptionTr": "Bütün yumurta, ak, sarı ve kurutulmuş yumurta ürünleri.",
       "svgBody": "<path d=\"M19 14c0 5-3 7-7 7s-7-2-7-7S9 3 12 3s7 6 7 11Z\"/><path d=\"M8 14c0 2 1 4 3 4\"/>",
-      "foodCount": 14,
+      "foodCount": 3,
       "isReserved": false
     },
     {
@@ -179,7 +183,7 @@
       "color": "#806028",
       "descriptionTr": "Feta, cheddar, mozzarella, cottage ve diğer peynirler.",
       "svgBody": "<path d=\"m3 10 10-6 8 5v11H3Z\"/><path d=\"M3 10h18M13 4c-1 3 2 5 8 5\"/><circle cx=\"8\" cy=\"14\" r=\"1.1\"/><circle cx=\"16\" cy=\"16\" r=\"1.5\"/><path d=\"M3 17c3-1 4 2 2 3\"/>",
-      "foodCount": 11,
+      "foodCount": 1,
       "isReserved": false
     },
     {
@@ -190,7 +194,7 @@
       "color": "#806028",
       "descriptionTr": "Sade, süzme tipi ve aromalı yoğurtlar.",
       "svgBody": "<path d=\"M4.5 5h15v3h-15Z\"/><path d=\"M5.5 8h13l-1.5 12h-10Z\"/><path d=\"M7 13c1.7 1 3.3-1 5 0s3.3 1 5 0\"/>",
-      "foodCount": 6,
+      "foodCount": 3,
       "isReserved": false
     },
     {
@@ -201,7 +205,7 @@
       "color": "#806028",
       "descriptionTr": "İnek sütü ve kültürlü süt. Bitkisel içecekler ayrı gruptadır.",
       "svgBody": "<path d=\"M8 3h7l3 5v13H6V8Zm0 0v5h10M6 8l4-5m2 10c-4 4-4 6 0 6s4-2 0-6Z\"/>",
-      "foodCount": 6,
+      "foodCount": 1,
       "isReserved": false
     },
     {
@@ -212,8 +216,8 @@
       "color": "#806028",
       "descriptionTr": "Süt kreması ve ekşi krema; krem peynir peynir grubundadır.",
       "svgBody": "<path d=\"M4 13h16c-1 5-3 7-8 7s-7-2-8-7Zm3-2c-2-2 1-4 4-4-1-2 0-3 2-4 0 3 5 3 4 6 3 0 3 2 1 2Z\"/>",
-      "foodCount": 2,
-      "isReserved": false
+      "foodCount": 0,
+      "isReserved": true
     },
     {
       "id": "legumes",
@@ -223,7 +227,7 @@
       "color": "#3D7756",
       "descriptionTr": "Kuru ve pişmiş nohut, mercimek, fasulye, börülce; humus.",
       "svgBody": "<path d=\"M3.5 18C6 10 12.5 4.5 20.5 4c.5 8-4.5 14.5-12.5 16.5-2.5.7-4.5-.3-4.5-2.5Z\"/><circle cx=\"8.5\" cy=\"15.5\" r=\"1.7\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\"/><circle cx=\"15.5\" cy=\"8.5\" r=\"1.7\"/>",
-      "foodCount": 15,
+      "foodCount": 7,
       "isReserved": false
     },
     {
@@ -234,7 +238,7 @@
       "color": "#3D7756",
       "descriptionTr": "Domates, biber, havuç, kabak ve benzeri sebzeler.",
       "svgBody": "<path d=\"M15 7c4 3-5 12-11 14C6 15 10 5 15 7Zm-1-1 1-4m1 5 5-3m-6 3 5 2M9 12l2 2m1-5 2 2\"/>",
-      "foodCount": 47,
+      "foodCount": 10,
       "isReserved": false
     },
     {
@@ -245,7 +249,7 @@
       "color": "#3D7756",
       "descriptionTr": "Marul, ıspanak, lahana, roka ve taze aromatik otlar.",
       "svgBody": "<path d=\"M19 3C8 2 3 6 4 13c0 6 6 8 10 5 5-3 6-8 5-15ZM5 21 16 7m-6 6-3-1m6-2 1-3m-1 7 4-1\"/>",
-      "foodCount": 21,
+      "foodCount": 5,
       "isReserved": false
     },
     {
@@ -256,8 +260,8 @@
       "color": "#3D7756",
       "descriptionTr": "Kültür, istiridye, şitake ve diğer mantarlar.",
       "svgBody": "<path d=\"M3 12c0-6 4-9 9-9s9 3 9 9H3Zm6 0-1 8h8l-1-8\"/><path d=\"M7 8h.1M12 6h.1M17 9h.1M10 16h4\"/>",
-      "foodCount": 6,
-      "isReserved": false
+      "foodCount": 0,
+      "isReserved": true
     },
     {
       "id": "fresh-fruit",
@@ -267,7 +271,7 @@
       "color": "#8B583B",
       "descriptionTr": "Taze, şekersiz dondurulmuş meyve, sade meyve püresi ve avokado.",
       "svgBody": "<path d=\"M12 7c-4-4-9-1-9 4 0 4 4 10 7 10l2-1 2 1c3 0 7-6 7-10 0-5-5-8-9-4Zm0 0V3m1 2c3 0 5-1 5-3-3-1-5 0-5 3Z\"/>",
-      "foodCount": 39,
+      "foodCount": 4,
       "isReserved": false
     },
     {
@@ -278,8 +282,8 @@
       "color": "#8B583B",
       "descriptionTr": "Kuru incir, kayısı, hurma, kuru üzüm ve kuru erik.",
       "svgBody": "<ellipse cx=\"7.5\" cy=\"10\" rx=\"3\" ry=\"4.5\" transform=\"rotate(-20 7.5 10)\"/><ellipse cx=\"16.5\" cy=\"10\" rx=\"3\" ry=\"4.5\" transform=\"rotate(20 16.5 10)\"/><ellipse cx=\"12\" cy=\"16.5\" rx=\"3\" ry=\"4.5\" transform=\"rotate(90 12 16.5)\"/><path d=\"M7 7.5c.6 1.6.6 3.4 0 5M17 7.5c-.6 1.6-.6 3.4 0 5M9.5 16.5c1.6.6 3.4.6 5 0\"/>",
-      "foodCount": 8,
-      "isReserved": false
+      "foodCount": 0,
+      "isReserved": true
     },
     {
       "id": "oils",
@@ -289,7 +293,7 @@
       "color": "#647134",
       "descriptionTr": "Bitkisel yağlar, tereyağı ve susuz süt yağı.",
       "svgBody": "<path d=\"M10 3h5v4l3 4v10H6V11l4-4Zm0 4h5M6 12h12m-6 2c-3 3-3 5 0 5s3-2 0-5Z\"/>",
-      "foodCount": 12,
+      "foodCount": 2,
       "isReserved": false
     },
     {
@@ -300,7 +304,7 @@
       "color": "#647134",
       "descriptionTr": "Ceviz, badem, fındık, Antep fıstığı, kaju ve kestane.",
       "svgBody": "<path d=\"M11 3c5 3 8 8 8 12 0 8-14 8-14 0 0-4 3-9 6-12Z\"/><path d=\"M11 7c-3 6-3 9-1 12m3-11c3 5 3 8 1 11\"/>",
-      "foodCount": 17,
+      "foodCount": 2,
       "isReserved": false
     },
     {
@@ -311,8 +315,8 @@
       "color": "#647134",
       "descriptionTr": "Susam, keten, chia, ay çekirdeği ve kabak çekirdeği.",
       "svgBody": "<path d=\"M8 3C3 8 3 13 7 14s7-4 1-11Zm10 7c-7 3-10 7-7 10s8 1 7-10Z\"/><path d=\"m8 7-1 4m9 3-3 4\"/>",
-      "foodCount": 7,
-      "isReserved": false
+      "foodCount": 0,
+      "isReserved": true
     },
     {
       "id": "spreads",
@@ -322,7 +326,7 @@
       "color": "#647134",
       "descriptionTr": "Tahin, fıstık ve badem ezmeleri; humus baklagil grubundadır.",
       "svgBody": "<path d=\"M7 6.5h10V10H7Z\"/><path d=\"M6 10h12v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Z\"/><path d=\"M8.5 14.5c1.2.9 2.3-.9 3.5 0s2.3.9 3.5 0\"/><path d=\"m15 3 3.5 3.5\"/>",
-      "foodCount": 3,
+      "foodCount": 1,
       "isReserved": false
     },
     {
@@ -344,7 +348,7 @@
       "color": "#375E45",
       "descriptionTr": "Demlenmiş kahve ve çay; sunum sıcaklığı besin değerini değiştirmez.",
       "svgBody": "<path d=\"M4 9h13v7c0 6-13 6-13 0Zm13 1h2c4 0 3 5-2 5M3 22h16M7 6c-2-2 2-3 0-5m5 5c-2-2 2-3 0-5\"/>",
-      "foodCount": 7,
+      "foodCount": 1,
       "isReserved": false
     },
     {
@@ -355,7 +359,7 @@
       "color": "#335E79",
       "descriptionTr": "Meyve/sebze suları; süt ve bitkisel içecekler ayrı simgelidir.",
       "svgBody": "<path d=\"M5 7h14l-2 14H7Zm0 0h14M13 16l2-13h5\"/><path d=\"m9 11 3 1-1 3-3-1Z\"/>",
-      "foodCount": 10,
+      "foodCount": 1,
       "isReserved": false
     },
     {
@@ -366,8 +370,8 @@
       "color": "#3D7756",
       "descriptionTr": "Soya, badem ve yulaf içecekleri; protein içeceği olarak etiketlenmez.",
       "svgBody": "<path d=\"M8 3h7l3 5v13H6V8Zm0 0v5h10\"/><path d=\"M14 11c-6-1-7 5-3 6 3 1 5-3 3-6Zm-5 8 4-6\"/>",
-      "foodCount": 5,
-      "isReserved": false
+      "foodCount": 0,
+      "isReserved": true
     },
     {
       "id": "smoothies",
@@ -399,8 +403,8 @@
       "color": "#335E79",
       "descriptionTr": "Doğrulanmış su kayıtları için ayrılmış simge.",
       "svgBody": "<path d=\"M12 2C7 9 4 12 4 16c0 8 16 8 16 0 0-4-3-7-8-14Z\"/><path d=\"M8 16c0 2 1 3 3 3\"/>",
-      "foodCount": 0,
-      "isReserved": true
+      "foodCount": 1,
+      "isReserved": false
     },
     {
       "id": "sauces",
@@ -410,7 +414,7 @@
       "color": "#8B583B",
       "descriptionTr": "Domates sosu, salça, hardal, ketçap, mayonez ve salata sosları.",
       "svgBody": "<path d=\"M11 6V3h2v3\"/><path d=\"M9.5 6h5L16 9.5V19a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9.5Z\"/><path d=\"M8 12.5h8\"/><path d=\"M10.5 15.5h3\"/>",
-      "foodCount": 10,
+      "foodCount": 1,
       "isReserved": false
     },
     {
@@ -421,8 +425,8 @@
       "color": "#3D7756",
       "descriptionTr": "Salatalık turşusu gibi kaynaklı turşu kayıtları.",
       "svgBody": "<path d=\"M7 3.5h10V7H7Z\"/><path d=\"M6 7h12v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Z\"/><path d=\"M10 11.5c0-1 .9-1.7 2-1.7s2 .7 2 1.7v5.5c0 1-.9 1.7-2 1.7s-2-.7-2-1.7Z\"/><path d=\"M12 12v.01M12 15v.01\"/>",
-      "foodCount": 1,
-      "isReserved": false
+      "foodCount": 0,
+      "isReserved": true
     },
     {
       "id": "spices",
@@ -432,7 +436,7 @@
       "color": "#806028",
       "descriptionTr": "Kuru/öğütülmüş baharat, kurutulmuş ot ve tuz; taze otlar ayrı gruptadır.",
       "svgBody": "<path d=\"M8 10 9 5h6l1 5\"/><path d=\"M7 10h10v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2Z\"/><path d=\"M11 7.5h.01M13 7.5h.01\"/><path d=\"M10 14h.01M13.5 14.5h.01M11.5 17h.01M14.5 17.5h.01\"/>",
-      "foodCount": 32,
+      "foodCount": 4,
       "isReserved": false
     },
     {
@@ -443,11 +447,44 @@
       "color": "#8B583B",
       "descriptionTr": "Şeker, bal, reçel ve tatlandırılmış meyve püresi.",
       "svgBody": "<path d=\"M6 4h12v4H6Zm1 4-2 3v10h14V11l-2-3\"/><path d=\"M10 13c-2-2-4 1-1 3l3 2 3-2c3-2 1-5-1-3l-2 1Z\"/>",
-      "foodCount": 5,
+      "foodCount": 3,
+      "isReserved": false
+    },
+    {
+      "id": "soups",
+      "labelTr": "Çorbalar",
+      "groupId": "dishes",
+      "background": "#FBEADF",
+      "color": "#8B583B",
+      "descriptionTr": "Mercimek, ezogelin, yayla gibi çorbalar.",
+      "svgBody": "<path d=\"M3 11h18c0 5-4 9-9 9s-9-4-9-9Z\"/><path d=\"M8 20h8M9 3c-1 1.5 1 2.5 0 4m3-4c-1 1.5 1 2.5 0 4m3-4c-1 1.5 1 2.5 0 4\"/>",
+      "foodCount": 3,
+      "isReserved": false
+    },
+    {
+      "id": "stews",
+      "labelTr": "Tencere yemekleri",
+      "groupId": "dishes",
+      "background": "#F9E9E6",
+      "color": "#8E3D42",
+      "descriptionTr": "Kuru fasulye, nohut, sebze ve et yemekleri.",
+      "svgBody": "<path d=\"M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3Z\"/><path d=\"M3 12h2m14 0h2M4 10h16M10 7h4M12 5v2\"/>",
+      "foodCount": 6,
+      "isReserved": false
+    },
+    {
+      "id": "pastries",
+      "labelTr": "Hamur işleri",
+      "groupId": "dishes",
+      "background": "#F8EECF",
+      "color": "#755B1C",
+      "descriptionTr": "Mantı, börek ve benzeri hamur işleri.",
+      "svgBody": "<path d=\"M3 15c0-5 4-9 9-9s9 4 9 9Z\"/><path d=\"M3 15c3 2 15 2 18 0M8 9l1 2m3-3v3m4-2-1 2\"/>",
+      "foodCount": 1,
       "isReserved": false
     }
   ],
-  "mappingPolicy": "Her FDC kaydına tek bir görsel kategori atanır. Bu bir makro dağılımı veya klinik besin değişim grubu değildir.",
+  "mappingPolicy": "Her proje besin kaydı category alanıyla tek bir görsel kategoriye bağlanır. Bu bir makro dağılımı veya klinik besin değişim grubu değildir.",
   "reference": {
     "url": "https://diyetisyen1.briefikir.com.tr/panel/planlar/p-d5",
     "observedGroups": [
