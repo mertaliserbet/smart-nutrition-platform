@@ -90,8 +90,45 @@
 .lab-history-compare .lab-table-scroll, .lab-history-compare .lab-empty, .lab-history-compare .lab-notice, .lab-history-controls, .lab-history-chart { margin-left: 24px; margin-right: 24px; }
 .lab-history-controls label { display: grid; gap: 8px; max-width: 420px; font-size: 13px; color: var(--text-secondary); }
 .lab-history-chart { margin-top: 16px; margin-bottom: 16px; }
-.lab-history-chart svg { width: 100%; max-width: 640px; height: auto; display: block; }
-.lab-history-chart figcaption { font-size: 12px; color: var(--text-secondary); margin-top: 8px; }
-.lab-chart-axis { stroke: var(--border-strong); stroke-width: 1; }
-.lab-chart-point { fill: var(--brand-primary); }
-.lab-chart-label { fill: var(--text-secondary); font-size: 11px; }
+.lab-history-chart .lab-trend-chart { max-width: 720px; }
+.lab-history-chart > p { font-size: 12px; margin: 8px 0 0; }
+/* Key values: one card per analyte a dietitian checks first; the band is each report's own laboratory range. */
+.lab-key-trends { padding-bottom: 24px; }
+.lab-key-trends .card-header p { margin: 6px 0 0; font-size: 14px; }
+.lab-key-trends .lab-feedback { padding: 24px 24px 0; }
+.lab-trend-grid { list-style: none; margin: 0; padding: 24px 24px 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.lab-trend-grid > li { min-width: 0; display: flex; }
+.lab-trend-card { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 16px; text-align: left; font: inherit; color: var(--text-primary); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-small); cursor: pointer; min-width: 0; }
+button.lab-trend-card:hover { border-color: var(--border-strong); background: var(--surface-subtle); }
+.lab-trend-card.is-empty { cursor: default; background: var(--surface-subtle); border-style: dashed; color: var(--text-secondary); }
+.lab-trend-card.is-empty p { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; flex: 1; margin: 0; padding: 16px 0; font-size: 13px; }
+.lab-trend-card.is-empty p .icon { width: 26px; height: 26px; opacity: .55; }
+.lab-trend-card h4 { margin: 0; font-size: 16px; font-weight: 750; overflow-wrap: anywhere; }
+.lab-trend-group { font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--text-muted); }
+.lab-trend-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lab-trend-value { font-size: 13px; color: var(--text-secondary); }
+.lab-trend-value strong { font-size: 26px; font-weight: 800; color: var(--text-primary); letter-spacing: -.5px; }
+.lab-trend-delta { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+.lab-trend-card small { font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-top: auto; }
+.lab-trend-card .lab-trend-chart + small { margin-top: 0; }
+.lab-flag-badge { flex: none; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.5; }
+.lab-flag-badge.is-normal { background: var(--brand-soft); color: var(--leaf); }
+.lab-flag-badge.is-low { background: var(--tone-amber-bg); color: var(--tone-amber-text); }
+.lab-flag-badge.is-high { background: var(--tone-rose-bg); color: var(--tone-rose-text); }
+.lab-flag-badge.is-unknown { background: var(--surface-subtle); color: var(--text-secondary); }
+.lab-trend-chart { margin: 4px 0; }
+.lab-trend-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.lab-trend-gridline { stroke: var(--border); stroke-width: 1; }
+.lab-trend-tick { fill: var(--text-secondary); font-size: 11px; }
+.lab-trend-chart.is-full .lab-trend-tick { font-size: 12px; }
+.lab-trend-band { fill: var(--brand-soft); }
+.lab-trend-limit { stroke: var(--leaf); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.lab-trend-line { fill: none; stroke: var(--leaf); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.lab-trend-dot { stroke: var(--surface); stroke-width: 2; }
+.lab-trend-dot.is-normal { fill: var(--leaf); }
+.lab-trend-dot.is-low { fill: #C77A1E; }
+.lab-trend-dot.is-high { fill: var(--error); }
+.lab-trend-dot.is-unknown { fill: var(--surface); stroke: var(--leaf); }
+@media (max-width: 1280px) { .lab-trend-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1024px) { .lab-trend-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .lab-trend-grid { grid-template-columns: minmax(0, 1fr); padding: 16px 16px 0; gap: 12px; } .lab-key-trends { padding-bottom: 16px; } }

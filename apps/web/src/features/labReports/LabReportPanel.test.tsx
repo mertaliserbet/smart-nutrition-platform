@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+// The key-value cards read the same history endpoint; they have their own tests.
+vi.mock('./LabKeyTrends', () => ({ LabKeyTrends: () => null }))
 import { WorkspaceContext } from '../workspace/workspaceSession'
 import { LabReportPanel } from './LabReportPanel'
 import { labClientId, labExpertId, labJob, labJobId, labReport, labReportId, labResult, labTime, labVersion, labVersionId, otherLabClientId, otherLabReportId, syntheticLabPdf } from './labReportFixtures'
