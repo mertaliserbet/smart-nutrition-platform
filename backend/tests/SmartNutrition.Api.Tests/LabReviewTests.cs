@@ -11,7 +11,7 @@ public sealed class LabReviewTests
     [Fact]
     public void ReviewedCatalogRequiresExactIdentityAndNeverConvertsUnitsOrAcceptsAliases()
     {
-        Assert.Equal(25, LabAnalyteUnits.Entries.Count);
+        Assert.Equal(31, LabAnalyteUnits.Entries.Count);
         foreach (var entry in LabAnalyteUnits.Entries)
         foreach (var unit in entry.Units)
         {
@@ -26,7 +26,7 @@ public sealed class LabReviewTests
             LabAnalyteUnits.Refresh(row); Assert.Equal("unknown", row.Flag);
             Assert.Equal(3, row.Value);
         }
-        Assert.Equal("loinc-ucum-2026-12-01-v2", LabAnalyteUnits.Version);
+        Assert.Equal("loinc-ucum-2026-12-17-v3", LabAnalyteUnits.Version);
     }
 
     [Theory]
@@ -43,6 +43,28 @@ public sealed class LabReviewTests
         LabReviewContent.Review(row, Read<LabResultChange>("{\"operation\":\"update\",\"reviewStatus\":\"accepted\"}"));
         Assert.Equal(expected, row.Flag);
         row.ReferenceLow = null; LabAnalyteUnits.Refresh(row); Assert.Equal("unknown", row.Flag);
+    }
+
+    [Theory]
+    [InlineData("2093-3", "Cholesterol [Mass/volume] in Serum or Plasma", "<200", null, 200.0, 199.9, "normal")]
+    [InlineData("2093-3", "Cholesterol [Mass/volume] in Serum or Plasma", "< 200", null, 200.0, 200.0, "normal")]
+    [InlineData("2093-3", "Cholesterol [Mass/volume] in Serum or Plasma", "<200", null, 200.0, 241.0, "high")]
+    [InlineData("2571-8", "Triglyceride [Mass/volume] in Serum or Plasma", "≤150", null, 150.0, 151.0, "high")]
+    [InlineData("2085-9", "Cholesterol in HDL [Mass/volume] in Serum or Plasma", ">40", 40.0, null, 38.0, "low")]
+    [InlineData("2085-9", "Cholesterol in HDL [Mass/volume] in Serum or Plasma", "≥40", 40.0, null, 52.0, "normal")]
+    [InlineData("4548-4", "Hemoglobin A1c/Hemoglobin.total in Blood", "<5,7", null, 5.7, 6.1, "high")]
+    // A lost bound is not a one-sided range: the text must say so.
+    [InlineData("2093-3", "Cholesterol [Mass/volume] in Serum or Plasma", "120 - 200", null, 200.0, 241.0, "unknown")]
+    [InlineData("2093-3", "Cholesterol [Mass/volume] in Serum or Plasma", null, null, 200.0, 241.0, "unknown")]
+    [InlineData("2085-9", "Cholesterol in HDL [Mass/volume] in Serum or Plasma", "<40", 40.0, null, 38.0, "unknown")]
+    [InlineData("2093-3", "Cholesterol [Mass/volume] in Serum or Plasma", "<200 >100", null, 200.0, 241.0, "unknown")]
+    public void OneSidedReferenceFlagsOnlyWhenTheDocumentTextIsOneSided(string code, string name, string? raw, double? low, double? high, double value, string expected)
+    {
+        var row = new LabResult { TestCode = code, TestName = name, Unit = code == "4548-4" ? "%" : "mg/dL", Comparator = "equal", Value = (decimal)value,
+            RawValue = value.ToString(System.Globalization.CultureInfo.InvariantCulture), RawReference = raw,
+            ReferenceLow = (decimal?)low, ReferenceHigh = (decimal?)high };
+        LabReviewContent.Review(row, Read<LabResultChange>("{\"operation\":\"update\",\"reviewStatus\":\"accepted\"}"));
+        Assert.Equal(expected, row.Flag);
     }
 
     [Fact]
