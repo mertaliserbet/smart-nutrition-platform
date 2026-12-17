@@ -69,8 +69,13 @@
 .lab-review-choices { list-style: none; padding: 0; display: grid; gap: 12px; }
 .lab-review-choices li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; background: var(--surface-subtle); border-radius: 8px; overflow-wrap: anywhere; }
 .lab-review-choices li > span { flex: 1 1 200px; }
-.lab-note-list { display: grid; gap: 16px; padding-left: 24px; }
-.lab-note-list > li { border-bottom: 1px solid var(--border); padding: 12px; overflow-wrap: anywhere; }
+/* Notes and messages span the row; the two note buttons share one row with the pager on the right. */
+.lab-insights { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.lab-insights > :not(.button, .lab-pagination) { flex: 1 0 100%; margin: 0; }
+.lab-insights > .lab-pagination { order: 1; margin-left: auto; padding: 0; }
+.lab-insights > p, .lab-insights > form { order: 2; }
+.lab-note-list { display: grid; gap: 12px; padding: 0; list-style: none; }
+.lab-note-list > li { border-bottom: 1px solid var(--border); padding: 12px 0; overflow-wrap: anywhere; }
 .lab-note-list small { display: block; margin-top: 8px; color: var(--text-secondary); }
 .lab-note-list p { white-space: pre-wrap; }
 @media (max-width: 1250px) {
