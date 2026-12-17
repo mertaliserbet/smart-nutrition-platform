@@ -53,8 +53,9 @@ function LabReports({ clientId }: { clientId: string }) {
     })
   }
   return <>
-    <LabKeyTrends clientId={clientId} onSelect={openAnalyte} />
+    {/* Client detail joins the panel header and this card into one row, so it stays right after the header. */}
     <ManualLabReportForm clientId={clientId} onCreated={id => { setPage(1); setSelected(id); state.revalidate() }} />
+    <LabKeyTrends clientId={clientId} onSelect={openAnalyte} />
     <section className="card lab-list" aria-label="Paylaşılan tahlil raporları"><header className="card-header"><div><h3>Raporlar</h3><p>Danışanın tahlil paylaşım onayıyla açılan, gizlemediği ve güvenlik kontrolünden geçen kayıtlar.</p></div><button className="button button-secondary pager-refresh" aria-label="Rapor listesini yenile" disabled={state.pending} onClick={state.refresh}><Icon name="refresh" />Yenile</button></header>
       {state.pending && <p role="status" className="lab-feedback">Rapor listesi okunuyor…</p>}{state.message && <p role="alert" className="lab-feedback">{state.message}</p>}
       {state.data && <>{state.data.items.length === 0 ? <EmptyState icon="lab" title="Paylaşılan rapor yok">Danışan tahlil paylaşımını mobil uygulamadan tek bir açık onayla açar; istediği raporu gizleyebilir veya onayı geri çekebilir.</EmptyState> : <ul className="lab-report-list">{state.data.items.map(report => <li key={report.id}><button className="lab-report-choice" aria-pressed={selected === report.id} onClick={() => setSelected(report.id)}>

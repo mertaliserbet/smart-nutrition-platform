@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WorkspaceContext } from '../workspace/workspaceSession'
+import { labAnalyteOptions } from './labAnalyteCatalog'
 import { LabReportPanel } from './LabReportPanel'
 import { labClientId, labExpertId, labReport, labReportId, labTime, labVersionId } from './labReportFixtures'
 import type { LabResultHistoryItem } from './labReportApi'
@@ -46,7 +47,8 @@ describe('key lab value trends', () => {
     expect(within(glucose).getByRole('img', { name: /Glukoz: 2 sonuç/ })).toBeVisible()
     expect(within(region).getByRole('button', { name: /B12 vitamini/ })).toHaveTextContent('grafikte gösterilebilecek kesin sayısal ve tarihli değer yok')
     // Codes outside the shared manifest are never requested; their cards stay empty.
-    expect(historyCalls(request).some(url => ['4548-4', '2093-3', '2085-9', '2571-8', '13457-7'].includes(url.searchParams.get('testCode')!))).toBe(false)
+    // Cards ask only for catalog codes; a code the catalog lacks stays an empty card without a request.
+    expect(historyCalls(request).every(url => labAnalyteOptions.some(option => option.code === url.searchParams.get('testCode')))).toBe(true)
     for (const title of ['HbA1c', 'Total kolesterol', 'LDL kolesterol', 'HDL kolesterol', 'Trigliserid', 'Ferritin'])
       expect(within(region).getByRole('heading', { name: title }).parentElement).toHaveTextContent('Henüz sonuç yok')
   })
