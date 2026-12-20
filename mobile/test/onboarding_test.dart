@@ -32,6 +32,7 @@ void main() {
       await _fill(tester, 'age', '28');
       await _fill(tester, 'height', '170');
       await _fill(tester, 'weight', '72,5');
+      await _tap(tester, 'onboarding-sex-female');
       await _tap(tester, 'onboarding-activity-active');
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -57,6 +58,7 @@ void main() {
         '170 cm',
         '72,5 kg',
         'Çok hareketli',
+        'Kadın',
       ]) {
         expect(find.text(answer), findsOneWidget);
       }
@@ -71,6 +73,126 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('welcome swipes through three pages with fixed actions', (
+    tester,
+  ) async {
+    var requestedLogin = false;
+    await _open(tester, onLogin: () => requestedLogin = true);
+    expect(find.text('Önce seni biraz tanıyalım.'), findsNothing);
+    expect(
+      find.text('Kendine iyi gelen küçük\nadımları birlikte atalım.'),
+      findsOneWidget,
+    );
+    final start = tester.getRect(_key('onboarding-start'));
+    final login = tester.getRect(_key('onboarding-login'));
+    expect(
+      tester.getRect(_key('onboarding-page-1')).bottom,
+      lessThanOrEqualTo(start.top),
+    );
+
+    // Pages never advance on their own.
+    await tester.pump(const Duration(seconds: 20));
+    expect(_selectedPage(tester), 1);
+
+    await _swipe(tester);
+    expect(_selectedPage(tester), 2);
+    expect(find.text('Birlikte neler yapabiliriz?'), findsOneWidget);
+    expect(find.text('Merhaba, ben\nLimely!'), findsNothing);
+    expect(
+      tester.widget<LimelyMascot>(find.byType(LimelyMascot)).pose,
+      'su-molasi',
+    );
+    expect(tester.getRect(_key('onboarding-start')), start);
+
+    await _swipe(tester);
+    expect(_selectedPage(tester), 3);
+    expect(find.text('Afiyet olsun!'), findsOneWidget);
+    expect(find.text('Tabağını çek,\nöğününü kaydet.'), findsOneWidget);
+    expect(
+      find.text(
+        'Öğünlerin, suyun ve ölçümlerin tek yerde. '
+        'İstersen bir diyetisyenle birlikte.',
+      ),
+      findsOneWidget,
+    );
+    expect(tester.getRect(_key('onboarding-start')), start);
+    expect(tester.getRect(_key('onboarding-login')), login);
+    await _tap(tester, 'onboarding-login');
+    expect(requestedLogin, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dots change the page and every page starts the introduction', (
+    tester,
+  ) async {
+    for (final page in [1, 2, 3]) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _open(tester, reduceMotion: page == 3);
+      await _tap(tester, 'onboarding-page-$page');
+      expect(_selectedPage(tester), page);
+      await _tap(tester, 'onboarding-start');
+      expect(find.text('Sana nasıl\neşlik edelim?'), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final size in [const Size(390, 780), const Size(412, 864)]) {
+    testWidgets('welcome pages leave no large gap above the dots at $size', (
+      tester,
+    ) async {
+      await _open(tester, size: size);
+      for (final (page, lastText) in [
+        (1, 'Kendine iyi gelen küçük'),
+        (2, 'Tek başına da kullanabilirsin.'),
+        (3, 'İstersen bir diyetisyenle birlikte.'),
+      ]) {
+        await _tap(tester, 'onboarding-page-$page');
+        final gap =
+            tester.getRect(_key('onboarding-page-1')).top -
+            tester.getRect(find.textContaining(lastText)).bottom;
+        expect(gap, inInclusiveRange(0, 48), reason: 'page $page');
+      }
+    });
+  }
+
+  testWidgets('a small phone shows every welcome page without scrolling', (
+    tester,
+  ) async {
+    // 360 x 640 minus a 24 px status bar.
+    await _open(tester, size: const Size(360, 616));
+    for (final (page, lastText) in [
+      (1, 'Kendine iyi gelen küçük'),
+      (2, 'Tek başına da kullanabilirsin.'),
+      (3, 'İstersen bir diyetisyenle birlikte.'),
+    ]) {
+      await _tap(tester, 'onboarding-page-$page');
+      expect(
+        tester.getRect(find.textContaining(lastText)).bottom,
+        lessThanOrEqualTo(tester.getRect(_key('onboarding-page-1')).top),
+      );
+    }
+  });
+
+  for (final (size, scale) in [
+    (const Size(360, 640), 1.0),
+    (const Size(320, 480), 2.0),
+    (const Size(568, 320), 2.0),
+  ]) {
+    testWidgets('welcome pages fit at $size and text scale $scale', (
+      tester,
+    ) async {
+      await _open(tester, size: size, textScale: scale);
+      for (final page in [2, 3]) {
+        await _tap(tester, 'onboarding-page-$page');
+        expect(_selectedPage(tester), page);
+        expect(tester.takeException(), isNull);
+      }
+      await tester.ensureVisible(find.textContaining('Öğünlerin, suyun').last);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('invalid or empty values cannot advance; comma decimals work', (
     tester,
@@ -98,6 +220,7 @@ void main() {
     await _fill(tester, 'age', '28');
     await _fill(tester, 'height', '170');
     await _fill(tester, 'weight', '72,5');
+    await _tap(tester, 'onboarding-sex-female');
     await _tap(tester, 'onboarding-review');
     expect(find.text('72,5 kg'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -119,6 +242,7 @@ void main() {
         await _fill(tester, 'age', '28');
         await _fill(tester, 'height', '170');
         await _fill(tester, 'weight', '72');
+        await _tap(tester, 'onboarding-sex-female');
         await _tap(tester, 'onboarding-review');
         expect(find.text('Güzel bir\nbaşlangıç!'), findsOneWidget);
         await _tap(tester, 'onboarding-back');
@@ -142,6 +266,7 @@ void main() {
     await _fill(tester, 'age', '28');
     await _fill(tester, 'height', '170');
     await _fill(tester, 'weight', '72');
+    await _tap(tester, 'onboarding-sex-female');
     await _tap(tester, 'onboarding-review');
     expect(find.text('Güzel bir\nbaşlangıç!'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -222,6 +347,41 @@ void main() {
     },
   );
 
+  testWidgets('fields never show sample numbers that look like answers', (
+    tester,
+  ) async {
+    await _open(tester);
+    await _tap(tester, 'onboarding-start');
+    await _tap(tester, 'onboarding-goal-next');
+    for (final name in ['age', 'height', 'weight']) {
+      final hint = tester
+          .widget<TextField>(_key('onboarding-$name'))
+          .decoration!
+          .hintText!;
+      expect(hint, isNot(matches(RegExp(r'\d'))));
+    }
+  });
+
+  testWidgets('sex must be answered and the summary shows the suggestion', (
+    tester,
+  ) async {
+    await _open(tester);
+    await _tap(tester, 'onboarding-start');
+    await _tap(tester, 'onboarding-goal-next');
+    await _fill(tester, 'age', '28');
+    await _fill(tester, 'height', '170');
+    await _fill(tester, 'weight', '72');
+    await _tap(tester, 'onboarding-review');
+    expect(find.text('Bir seçenek belirle.').hitTestable(), findsOneWidget);
+    expect(find.text('Güzel bir\nbaşlangıç!'), findsNothing);
+    await _tap(tester, 'onboarding-sex-unspecified');
+    expect(find.text('Bir seçenek belirle.'), findsNothing);
+    await _tap(tester, 'onboarding-review');
+    expect(find.text('~2.150 kcal'), findsOneWidget);
+    expect(find.text('2,5 L'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   if (const bool.fromEnvironment('CAPTURE_ONBOARDING')) {
     testWidgets('capture actual Flutter renders for visual review', (
       tester,
@@ -236,6 +396,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1180));
       await _capture(tester, boundary, '01c-goz-kirpma');
       await tester.pumpAndSettle();
+      for (final page in [2, 3]) {
+        await _tap(tester, 'onboarding-page-$page');
+        // Asset decoding needs real time outside the fake test clock.
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 500)),
+        );
+        await tester.pumpAndSettle();
+        await _capture(tester, boundary, '01-karsilama-$page');
+      }
       await _tap(tester, 'onboarding-start');
       await _capture(tester, boundary, '02-hedef');
       await _tap(tester, 'onboarding-goal-next');
@@ -243,6 +412,7 @@ void main() {
       await _fill(tester, 'age', '28');
       await _fill(tester, 'height', '170');
       await _fill(tester, 'weight', '72,5');
+      await _tap(tester, 'onboarding-sex-female');
       await _tap(tester, 'onboarding-review');
       await _capture(tester, boundary, '04-ozet');
     });
@@ -291,6 +461,17 @@ Future<void> _tap(WidgetTester tester, String key) async {
   await tester.ensureVisible(_key(key));
   await tester.pumpAndSettle();
   await tester.tap(_key(key));
+  await tester.pumpAndSettle();
+}
+
+int _selectedPage(WidgetTester tester) => [1, 2, 3].singleWhere(
+  (page) =>
+      _semanticsFor(tester, 'onboarding-page-$page').properties.selected ==
+      true,
+);
+
+Future<void> _swipe(WidgetTester tester) async {
+  await tester.fling(find.byType(PageView), const Offset(-250, 0), 1000);
   await tester.pumpAndSettle();
 }
 

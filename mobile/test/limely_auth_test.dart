@@ -126,6 +126,7 @@ Future<void> _summary(WidgetTester tester) async {
     await tester.ensureVisible(input);
     await tester.enterText(input, value);
   }
+  await _tap(tester, 'onboarding-sex-female');
   await _tap(tester, 'onboarding-review');
 }
 

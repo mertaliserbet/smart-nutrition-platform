@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'onboarding_theme.dart';
+import 'starter_suggestion.dart';
 
 class OnboardingHint extends StatelessWidget {
   const OnboardingHint(this.text, {super.key});
@@ -24,14 +25,14 @@ class OnboardingHint extends StatelessWidget {
 class OnboardingChoiceCard extends StatelessWidget {
   const OnboardingChoiceCard({
     required this.label,
-    required this.icon,
     required this.selected,
     required this.onTap,
+    this.icon,
     this.compact = false,
     super.key,
   });
   final String label;
-  final String icon;
+  final String? icon;
   final bool selected;
   final VoidCallback onTap;
   final bool compact;
@@ -69,10 +70,12 @@ class OnboardingChoiceCard extends StatelessWidget {
               child: compact
                   ? Column(
                       children: [
-                        OnboardingIcon(icon, size: 29),
-                        const SizedBox(height: 10),
+                        if (icon != null) ...[
+                          OnboardingIcon(icon!, size: 29),
+                          const SizedBox(height: 10),
+                        ],
                         Text(
-                          label.replaceFirst(' ', '\n'),
+                          icon == null ? label : label.replaceFirst(' ', '\n'),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 15,
@@ -87,8 +90,10 @@ class OnboardingChoiceCard extends StatelessWidget {
                     )
                   : Row(
                       children: [
-                        OnboardingIcon(icon, size: 31),
-                        const SizedBox(width: 18),
+                        if (icon != null) ...[
+                          OnboardingIcon(icon!, size: 31),
+                          const SizedBox(width: 18),
+                        ],
                         Expanded(
                           child: Text(
                             label,
@@ -130,6 +135,72 @@ class OnboardingChoiceCard extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+class StarterSuggestionCard extends StatelessWidget {
+  const StarterSuggestionCard(this.suggestion, {super.key});
+  final StarterSuggestion suggestion;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('onboarding-suggestion'),
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: Border.all(color: OnboardingTheme.selectedBorder),
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: OnboardingTheme.shadow,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            'Senin için günlük önerimiz',
+            style: OnboardingTheme.heading(20),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 24,
+          runSpacing: 12,
+          children: [
+            _value('utensils', '~${suggestion.caloriesText}'),
+            _value('glass-water', suggestion.waterText),
+          ],
+        ),
+        const SizedBox(height: 14),
+        if (suggestion.note != null) ...[
+          Text(
+            suggestion.note!,
+            style: const TextStyle(
+              fontSize: 14,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+              color: OnboardingTheme.ink,
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        const Text(
+          'Bu genel bir tahmindir, tıbbi öneri değildir; istediğin zaman '
+          'değiştirebilirsin. Hamileysen, emziriyorsan veya bir sağlık '
+          'sorunun varsa önce uzmanına danış.',
+          style: OnboardingTheme.hint,
+        ),
+      ],
+    ),
+  );
+
+  Widget _value(String icon, String text) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      OnboardingIcon(icon, size: 26),
+      const SizedBox(width: 10),
+      Flexible(child: Text(text, style: OnboardingTheme.heading(24))),
+    ],
   );
 }
 
@@ -214,6 +285,7 @@ class OnboardingNumberField extends StatelessWidget {
                     decoration: InputDecoration(
                       hintText: hint,
                       hintStyle: const TextStyle(
+                        fontSize: 16,
                         color: Color(0xFF8C9A84),
                         fontWeight: FontWeight.w500,
                       ),

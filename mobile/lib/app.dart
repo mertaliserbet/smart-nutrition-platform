@@ -5,6 +5,7 @@ import 'core/theme/app_theme.dart';
 import 'features/auth/auth_gate.dart';
 import 'features/auth/auth_session.dart';
 import 'features/auth/session_status_page.dart';
+import 'features/onboarding/starter_draft.dart';
 
 class SmartNutritionApp extends StatefulWidget {
   const SmartNutritionApp({this.session, super.key});
@@ -24,6 +25,8 @@ class _SmartNutritionAppState extends State<SmartNutritionApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_session.initialize());
+    // Reading erases an expired draft even if its owner never signs in here.
+    const StarterDraftStore().read().ignore();
   }
 
   @override

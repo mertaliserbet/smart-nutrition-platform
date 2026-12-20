@@ -50,7 +50,10 @@ class RegistrationApi {
           'Kayıt servisi şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.',
         _ => const RegistrationApiException.invalidResponse().message,
       };
-      throw RegistrationApiException(message);
+      throw RegistrationApiException(
+        message,
+        uncertain: response.statusCode < 400 || response.statusCode >= 500,
+      );
     } on RegistrationApiException {
       rethrow;
     } on HandshakeException {
@@ -74,17 +77,22 @@ class RegistrationApi {
 }
 
 class RegistrationApiException implements Exception {
-  const RegistrationApiException(this.message);
+  const RegistrationApiException(this.message, {this.uncertain = false});
 
   const RegistrationApiException.connection()
     : message =
-          'Bağlantı kurulamadı veya kesildi. Kayıt sonucu doğrulanamadı. Tekrar denemeden önce e-postanızı kontrol edin.';
+          'Bağlantı kurulamadı veya kesildi. Kayıt sonucu doğrulanamadı. Tekrar denemeden önce e-postanızı kontrol edin.',
+      uncertain = true;
 
   const RegistrationApiException.invalidResponse()
     : message =
-          'Sunucu yanıtı doğrulanamadı. Tekrar denemeden önce e-postanızı kontrol edin.';
+          'Sunucu yanıtı doğrulanamadı. Tekrar denemeden önce e-postanızı kontrol edin.',
+      uncertain = true;
 
   final String message;
+
+  /// The account may have been created even though no valid reply arrived.
+  final bool uncertain;
 
   @override
   String toString() => 'RegistrationApiException';

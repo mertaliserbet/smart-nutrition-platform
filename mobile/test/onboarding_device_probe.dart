@@ -85,6 +85,7 @@ Future<void> main() async {
           );
       await controller.pump(const Duration(milliseconds: 150));
     }
+    await tap(controller, 'onboarding-sex-female');
     phase = 'summary';
     await tap(controller, 'onboarding-review');
     check(find.text('Güzel bir\nbaşlangıç!').evaluate().isNotEmpty);

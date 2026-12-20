@@ -14,6 +14,7 @@ class RegisterPage extends StatefulWidget {
     this.registrationApi,
     this.onBack,
     this.onLogin,
+    this.onRegistered,
     super.key,
   });
 
@@ -22,6 +23,9 @@ class RegisterPage extends StatefulWidget {
   final RegistrationApi? registrationApi;
   final VoidCallback? onBack;
   final VoidCallback? onLogin;
+
+  /// Runs when the account was created, or may have been despite a lost reply.
+  final Future<void> Function(String email)? onRegistered;
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
@@ -58,6 +62,7 @@ class _RegisterPageState extends State<RegisterPage> {
         email: email,
         password: _password.text,
       );
+      await _notifyRegistered(email);
       if (!mounted) return;
       _password.clear();
       Navigator.of(context).pushReplacement(
@@ -67,6 +72,9 @@ class _RegisterPageState extends State<RegisterPage> {
         ),
       );
     } catch (error) {
+      if (error is RegistrationApiException && error.uncertain) {
+        await _notifyRegistered(email);
+      }
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
@@ -74,6 +82,14 @@ class _RegisterPageState extends State<RegisterPage> {
             ? error.message
             : 'Kayıt işlemi tamamlanamadı. Lütfen daha sonra tekrar deneyin.';
       });
+    }
+  }
+
+  Future<void> _notifyRegistered(String email) async {
+    try {
+      await widget.onRegistered?.call(email);
+    } catch (_) {
+      // A local storage failure must not hide the registration result.
     }
   }
 

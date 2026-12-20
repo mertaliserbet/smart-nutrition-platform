@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../home/home_page.dart';
@@ -5,7 +7,9 @@ import '../nutrition/nutrition_page.dart';
 import '../profile/profile_page.dart';
 import '../progress/progress_page.dart';
 import '../chat/chat_page.dart';
+import '../auth/auth_session.dart';
 import '../onboarding/onboarding_theme.dart';
+import '../onboarding/starter_draft.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({this.initialIndex = 0, this.onLogout, super.key});
@@ -45,6 +49,45 @@ class _MainShellState extends State<MainShell> {
   int _measurementRevision = 0;
   int _chatRevision = 0;
   int _profileRevision = 0;
+
+  bool _starterChecked = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final session = AuthSessionScope.maybeOf(context);
+    if (_starterChecked || session?.user == null) return;
+    _starterChecked = true;
+    unawaited(_saveStarterDraft(session!));
+  }
+
+  Future<void> _saveStarterDraft(AuthSession session) async {
+    final result = await StarterDraftSync(session).run();
+    if (!mounted || result == StarterDraftResult.nothing) return;
+    final saved = result == StarterDraftResult.saved;
+    // A failed run may still have saved the targets before the measurement.
+    setState(() {
+      ++_nutritionRevision;
+      ++_measurementRevision;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        persist: false,
+        duration: Duration(seconds: saved ? 4 : 10),
+        content: Text(
+          saved
+              ? 'Başlangıç bilgilerin hesabına kaydedildi.'
+              : 'Başlangıç bilgilerin henüz kaydedilemedi.',
+        ),
+        action: saved
+            ? null
+            : SnackBarAction(
+                label: 'Tekrar dene',
+                onPressed: () => unawaited(_saveStarterDraft(session)),
+              ),
+      ),
+    );
+  }
 
   void _selectTab(int index) {
     if (index == _selectedIndex) {
