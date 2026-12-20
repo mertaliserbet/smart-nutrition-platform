@@ -887,10 +887,14 @@
 .workspace-main:has(> .client-detail-banner) .lab-panel .card-header h3, .workspace-main:has(> .client-detail-banner) .lab-panel .lab-detail-toolbar h3 { font-size: 22px; }
 .workspace-main:has(> .client-detail-banner) .lab-panel .card-header p { font-size: 14px; }
 .workspace-main:has(> .client-detail-banner) .lab-panel .lab-report-list { padding: 20px 20px 0; }
-.workspace-main:has(> .client-detail-banner) .lab-panel .lab-report-choice { gap: 4px; padding: 14px 16px; }
-.workspace-main:has(> .client-detail-banner) .lab-panel .lab-report-choice small { margin-top: 4px; font-size: 13px; line-height: 1.5; }
+.workspace-main:has(> .client-detail-banner) .lab-panel .lab-report-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+.workspace-main:has(> .client-detail-banner) .lab-panel .lab-report-choice { gap: 2px; padding: 12px 14px; font-size: 14px; line-height: 1.45; }
+.workspace-main:has(> .client-detail-banner) .lab-panel .lab-report-choice strong { font-size: 15px; line-height: 1.35; }
+.workspace-main:has(> .client-detail-banner) .lab-panel .lab-report-choice span { color: var(--text-secondary); }
+.workspace-main:has(> .client-detail-banner) .lab-panel .lab-report-choice small { margin-top: 4px; font-size: 12px; line-height: 1.45; }
 .workspace-main:has(> .client-detail-banner) .lab-panel .lab-pagination { justify-content: flex-end; padding: 20px; }
 .workspace-main:has(> .client-detail-banner) .lab-panel .lab-detail .lab-pagination { padding: 16px 0 0; }
+.workspace-main:has(> .client-detail-banner) .lab-panel .lab-insights > .lab-pagination { padding: 0; }
 .workspace-main:has(> .client-detail-banner) .lab-panel .lab-history-compare :is(.lab-table-scroll, .lab-empty, .lab-notice), .workspace-main:has(> .client-detail-banner) .lab-panel .lab-history-controls, .workspace-main:has(> .client-detail-banner) .lab-panel .lab-history-chart { margin-left: 20px; margin-right: 20px; }
 .workspace-main:has(> .client-detail-banner) .lab-panel .lab-history-controls { margin-top: 20px; }
 .workspace-main:has(> .client-detail-banner) .lab-panel .lab-detail { padding: 20px; }
@@ -899,7 +903,6 @@
 .workspace-main:has(> .client-detail-banner) .lab-panel :is(.lab-review-editor, .lab-insights) h4 { margin: 0 0 8px; font-size: 18px; }
 .workspace-main:has(> .client-detail-banner) .lab-panel .lab-edit-actions { margin: 12px 0; }
 .workspace-main:has(> .client-detail-banner) .lab-panel .lab-review-choices li { padding: 12px 16px; }
-.workspace-main:has(> .client-detail-banner) .lab-insights > .button { margin: 12px 12px 0 0; }
 @media (min-width: 1001px) {
   .workspace-main:has(> .client-detail-banner) .lab-panel:has(> .manual-lab-card > .button) { row-gap: 0; }
   .workspace-main:has(> .client-detail-banner) .lab-panel:has(> .manual-lab-card > .button) > :nth-child(n + 3) { margin-top: 24px; }

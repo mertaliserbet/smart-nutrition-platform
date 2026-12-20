@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+// The key-value cards read the same history endpoint; they have their own tests.
+vi.mock('./LabKeyTrends', () => ({ LabKeyTrends: () => null }))
 import { WorkspaceContext } from '../workspace/workspaceSession'
 import { LabReportPanel } from './LabReportPanel'
 import { labClientId, labExpertId, labReport, labReportId, labTime, labVersionId, otherLabClientId, otherLabReportId } from './labReportFixtures'
@@ -48,7 +50,8 @@ describe('cross-report lab result history', () => {
     expect(within(table).getAllByText('Grafikte gösterilmedi')).toHaveLength(3)
     expect(within(table).getByText(/Tarih anlamı bilinmiyor · Tarih bilinmiyor/)).toBeVisible()
     expect(within(table).getAllByText(/Sürüm 3 · Doğrulama/)).toHaveLength(5)
-    expect(screen.getByRole('img', { name: /2 kesin sayısal sonuç, birim mg\/dL.*diğer 3 satır tabloda/ })).toBeVisible()
+    expect(screen.getByRole('img', { name: /2 sonuç, 10\.01\.2026 90 mg\/dL; 01\.02\.2026 0 mg\/dL/ })).toBeVisible()
+    expect(screen.getByText(/Grafikte 2 kesin sayısal sonuç var; diğer 3 satır yalnız tabloda/)).toBeVisible()
   })
 
   it('shows empty, error and unparseable responses explicitly without leaking stale rows', async () => {

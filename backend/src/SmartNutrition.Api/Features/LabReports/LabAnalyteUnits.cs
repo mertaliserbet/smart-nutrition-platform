@@ -1,6 +1,6 @@
 namespace SmartNutrition.Api.Features.LabReports;
 
-// Reviewed source snapshot, 2026-12-01; UCUM specification 2.2 (2024-06-17).
+// Reviewed source snapshot, 2026-12-17; UCUM specification 2.2 (2024-06-17).
 // LOINC codes/names copyright Regenstrief Institute, Inc. and the LOINC Committee.
 // https://loinc.org/license/ ; https://ucum.org/ucum
 // This intentionally small list is not a name matcher or a unit conversion table.
@@ -23,7 +23,7 @@ internal static class LabAnalyteUnits
             ?? throw new InvalidOperationException("Lab analyte manifest is missing.");
         var manifest = System.Text.Json.JsonSerializer.Deserialize<Manifest>(stream, LabHttp.Json)
             ?? throw new InvalidOperationException("Lab analyte manifest is invalid.");
-        if (manifest.Version != "loinc-ucum-2026-12-01-v2" || manifest.Entries.Length is < 1 or > 200 ||
+        if (manifest.Version != "loinc-ucum-2026-12-17-v3" || manifest.Entries.Length is < 1 or > 200 ||
             manifest.Entries.Select(x => x.Code).Distinct(StringComparer.Ordinal).Count() != manifest.Entries.Length ||
             manifest.Entries.Any(x => string.IsNullOrWhiteSpace(x.Name) || string.IsNullOrWhiteSpace(x.Label) ||
                 x.Units.Length == 0 || x.Units.Any(string.IsNullOrWhiteSpace) || x.SourceUrl != $"https://loinc.org/{x.Code}/"))

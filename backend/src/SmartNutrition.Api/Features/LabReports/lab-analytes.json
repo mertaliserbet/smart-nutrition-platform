@@ -1,6 +1,6 @@
 {
-  "version": "loinc-ucum-2026-12-01-v2",
-  "reviewedAt": "2026-12-01",
+  "version": "loinc-ucum-2026-12-17-v3",
+  "reviewedAt": "2026-12-17",
   "licenseUrl": "https://loinc.org/license/",
   "ucumSpecification": "https://ucum.org/ucum",
   "entries": [
@@ -28,6 +28,12 @@
     { "code": "2885-2", "name": "Protein [Mass/volume] in Serum or Plasma", "label": "Total protein · serum/plazma", "units": ["g/dL", "g/L"], "sourceUrl": "https://loinc.org/2885-2/" },
     { "code": "1920-8", "name": "Aspartate aminotransferase [Enzymatic activity/volume] in Serum or Plasma", "label": "AST · serum/plazma", "units": ["U/L"], "sourceUrl": "https://loinc.org/1920-8/" },
     { "code": "1742-6", "name": "Alanine aminotransferase [Enzymatic activity/volume] in Serum or Plasma", "label": "ALT · serum/plazma", "units": ["U/L"], "sourceUrl": "https://loinc.org/1742-6/" },
-    { "code": "6768-6", "name": "Alkaline phosphatase [Enzymatic activity/volume] in Serum or Plasma", "label": "ALP · serum/plazma", "units": ["U/L"], "sourceUrl": "https://loinc.org/6768-6/" }
+    { "code": "6768-6", "name": "Alkaline phosphatase [Enzymatic activity/volume] in Serum or Plasma", "label": "ALP · serum/plazma", "units": ["U/L"], "sourceUrl": "https://loinc.org/6768-6/" },
+    { "code": "4548-4", "name": "Hemoglobin A1c/Hemoglobin.total in Blood", "label": "HbA1c · tam kan", "units": ["%"], "sourceUrl": "https://loinc.org/4548-4/" },
+    { "code": "2093-3", "name": "Cholesterol [Mass/volume] in Serum or Plasma", "label": "Total kolesterol · serum/plazma", "units": ["mg/dL"], "sourceUrl": "https://loinc.org/2093-3/" },
+    { "code": "13457-7", "name": "Cholesterol in LDL [Mass/volume] in Serum or Plasma by calculation", "label": "LDL kolesterol (hesaplanan) · serum/plazma", "units": ["mg/dL"], "sourceUrl": "https://loinc.org/13457-7/" },
+    { "code": "18262-6", "name": "Cholesterol in LDL [Mass/volume] in Serum or Plasma by Direct assay", "label": "LDL kolesterol (direkt) · serum/plazma", "units": ["mg/dL"], "sourceUrl": "https://loinc.org/18262-6/" },
+    { "code": "2085-9", "name": "Cholesterol in HDL [Mass/volume] in Serum or Plasma", "label": "HDL kolesterol · serum/plazma", "units": ["mg/dL"], "sourceUrl": "https://loinc.org/2085-9/" },
+    { "code": "2571-8", "name": "Triglyceride [Mass/volume] in Serum or Plasma", "label": "Trigliserid · serum/plazma", "units": ["mg/dL"], "sourceUrl": "https://loinc.org/2571-8/" }
   ]
 }
