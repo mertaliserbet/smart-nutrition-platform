@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smart_nutrition_mobile/features/auth/register_page.dart';
 import 'package:smart_nutrition_mobile/features/onboarding/limely_mascot.dart';
 import 'package:smart_nutrition_mobile/features/onboarding/onboarding_page.dart';
 import 'package:smart_nutrition_mobile/features/onboarding/onboarding_theme.dart';
@@ -137,6 +138,68 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('every welcome page opens the dietitian page and returns', (
+    tester,
+  ) async {
+    await _open(tester);
+    for (final page in [1, 2, 3]) {
+      await _tap(tester, 'onboarding-page-$page');
+      await _tap(tester, 'onboarding-dietitian');
+      expect(find.text('Danışanlarınla\nLimely’de buluş'), findsOneWidget);
+      expect(find.text('Diyetisyen başvurunu gönder'), findsOneWidget);
+      if (page == 1) {
+        await _tap(tester, 'onboarding-back');
+      } else {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Merhaba, ben\nLimely!'), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dietitians reach the account form without the introduction', (
+    tester,
+  ) async {
+    var requestedLogin = false;
+    await _open(tester, onLogin: () => requestedLogin = true);
+    await _tap(tester, 'onboarding-dietitian');
+    await _tap(tester, 'onboarding-dietitian-account');
+    expect(find.byType(RegisterPage), findsOneWidget);
+    // They skipped the four introduction steps, so no progress is shown.
+    expect(find.bySemanticsLabel(RegExp('Tanışma adımı')), findsNothing);
+    await _tap(tester, 'register-back');
+    expect(find.text('Danışanlarınla\nLimely’de buluş'), findsOneWidget);
+    await _tap(tester, 'onboarding-login');
+    expect(requestedLogin, isTrue);
+    await _tap(tester, 'onboarding-back');
+    await _tap(tester, 'onboarding-start');
+    expect(find.text('Sana nasıl\neşlik edelim?'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final (size, scale) in [
+    (const Size(360, 616), 1.0),
+    (const Size(320, 480), 2.0),
+    (const Size(568, 320), 2.0),
+  ]) {
+    testWidgets('the dietitian page works at $size and text scale $scale', (
+      tester,
+    ) async {
+      await _open(tester, size: size, textScale: scale);
+      await _tap(tester, 'onboarding-dietitian');
+      if (scale == 1) {
+        expect(
+          tester.getRect(_key('onboarding-login')).bottom,
+          lessThanOrEqualTo(size.height),
+        );
+      }
+      await _tap(tester, 'onboarding-dietitian-account');
+      expect(find.byType(RegisterPage), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final size in [const Size(390, 780), const Size(412, 864)]) {
     testWidgets('welcome pages leave no large gap above the dots at $size', (
       tester,
@@ -156,23 +219,26 @@ void main() {
     });
   }
 
-  testWidgets('a small phone shows every welcome page without scrolling', (
-    tester,
-  ) async {
-    // 360 x 640 minus a 24 px status bar.
-    await _open(tester, size: const Size(360, 616));
-    for (final (page, lastText) in [
-      (1, 'Kendine iyi gelen küçük'),
-      (2, 'Tek başına da kullanabilirsin.'),
-      (3, 'İstersen bir diyetisyenle birlikte.'),
-    ]) {
-      await _tap(tester, 'onboarding-page-$page');
-      expect(
-        tester.getRect(find.textContaining(lastText)).bottom,
-        lessThanOrEqualTo(tester.getRect(_key('onboarding-page-1')).top),
-      );
-    }
-  });
+  // 360 x 640 minus the status bar, and minus a three-button navigation bar.
+  for (final height in [616.0, 568.0]) {
+    testWidgets('welcome pages need no scrolling at 360 x $height', (
+      tester,
+    ) async {
+      await _open(tester, size: Size(360, height));
+      for (final (page, lastText) in [
+        (1, 'Kendine iyi gelen küçük'),
+        (2, 'Tek başına da kullanabilirsin.'),
+        (3, 'İstersen bir diyetisyenle birlikte.'),
+      ]) {
+        await _tap(tester, 'onboarding-page-$page');
+        expect(
+          tester.getRect(find.textContaining(lastText)).bottom,
+          lessThanOrEqualTo(tester.getRect(_key('onboarding-page-1')).top),
+          reason: 'page $page',
+        );
+      }
+    });
+  }
 
   for (final (size, scale) in [
     (const Size(360, 640), 1.0),
@@ -396,6 +462,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1180));
       await _capture(tester, boundary, '01c-goz-kirpma');
       await tester.pumpAndSettle();
+      await _tap(tester, 'onboarding-dietitian');
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 500)),
+      );
+      await tester.pumpAndSettle();
+      await _capture(tester, boundary, '01d-diyetisyen');
+      await _tap(tester, 'onboarding-back');
       for (final page in [2, 3]) {
         await _tap(tester, 'onboarding-page-$page');
         // Asset decoding needs real time outside the fake test clock.

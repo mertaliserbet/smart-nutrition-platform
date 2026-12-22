@@ -4,13 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'limely_mascot.dart';
+import 'onboarding_controls.dart';
 import 'onboarding_theme.dart';
 
 /// Three optional pages; the start and login actions stay put on all of them.
 class WelcomeView extends StatefulWidget {
-  const WelcomeView({required this.onStart, required this.onLogin, super.key});
+  const WelcomeView({
+    required this.onStart,
+    required this.onLogin,
+    required this.onDietitian,
+    super.key,
+  });
   final VoidCallback onStart;
   final VoidCallback onLogin;
+  final VoidCallback onDietitian;
 
   @override
   State<WelcomeView> createState() => _WelcomeViewState();
@@ -91,7 +98,7 @@ class _WelcomeViewState extends State<WelcomeView> {
   Widget _actions() => SafeArea(
     top: false,
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(
@@ -111,37 +118,33 @@ class _WelcomeViewState extends State<WelcomeView> {
                   textAlign: TextAlign.center,
                 ),
               ),
-              const SizedBox(height: 4),
-              Wrap(
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  const Text(
-                    'Zaten hesabın var mı?',
-                    style: TextStyle(fontSize: 15, color: OnboardingTheme.ink),
-                  ),
-                  TextButton(
-                    key: const ValueKey('onboarding-login'),
-                    onPressed: widget.onLogin,
-                    style: TextButton.styleFrom(
-                      foregroundColor: OnboardingTheme.ink,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 12,
-                      ),
-                      minimumSize: const Size(48, 48),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  key: const ValueKey('onboarding-dietitian'),
+                  onPressed: widget.onDietitian,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: OnboardingTheme.ink,
+                    backgroundColor: Colors.white,
+                    side: const BorderSide(color: OnboardingTheme.border),
+                    minimumSize: const Size(48, 52),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
                     ),
-                    child: const Text(
-                      'Giriş yap',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        decoration: TextDecoration.underline,
-                      ),
+                    textStyle: const TextStyle(
+                      fontFamily: 'Figtree',
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ],
+                  child: const Text(
+                    'Diyetisyen misin?',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               ),
+              OnboardingLoginLink(onLogin: widget.onLogin),
             ],
           ),
         ),
@@ -230,7 +233,7 @@ class _GreetingPage extends StatelessWidget {
       Center(
         child: LimelyMascot(
           key: const ValueKey('onboarding-welcome-mascot'),
-          size: math.min(width * .92, (height - 290).clamp(130, 360)),
+          size: math.min(width * .92, (height - 290).clamp(90, 360)),
           animated: true,
           halo: true,
         ),
@@ -270,14 +273,19 @@ class _FeaturesPage extends StatelessWidget {
       // Cards grow with the page; the mascot takes what they leave.
       final padding = (7 + (height - 452) * .045).clamp(7.0, 18.0);
       final cards = 3 * (44 + 2 * padding) + 16;
+      final spare = height - cards;
+      final mascot = math.min(
+        width * .68,
+        spare < 260
+            ? math.min(80.0, spare - 142)
+            : math.min(260.0, spare - 180),
+      );
       return [
-        Center(
-          child: LimelyMascot(
-            size: math.min(width * .68, (height - cards - 180).clamp(100, 260)),
-            pose: 'su-molasi',
-            halo: true,
+        // Too small to recognise below this; the cards matter more.
+        if (mascot >= 60)
+          Center(
+            child: LimelyMascot(size: mascot, pose: 'su-molasi', halo: true),
           ),
-        ),
         Semantics(
           header: true,
           child: Text(
@@ -289,20 +297,20 @@ class _FeaturesPage extends StatelessWidget {
         Column(
           spacing: 8,
           children: [
-            _Feature(
-              icon: 'beyaz/camera',
+            OnboardingInfoCard(
+              leading: const _FeatureIcon('beyaz/camera'),
               title: 'Öğününü fotoğrafla ekle',
               text: 'Yemekleri ben tanırım, miktarı sen girersin.',
               padding: padding,
             ),
-            _Feature(
-              icon: 'koyu/glass-water',
+            OnboardingInfoCard(
+              leading: const _FeatureIcon('koyu/glass-water'),
               title: 'Gününü tek yerde gör',
               text: 'Öğünlerin, suyun ve ölçümlerin bir arada.',
               padding: padding,
             ),
-            _Feature(
-              icon: 'koyu/user-round',
+            OnboardingInfoCard(
+              leading: const _FeatureIcon('koyu/user-round'),
               title: 'İstersen diyetisyenle ilerle',
               text: 'Tek başına da kullanabilirsin.',
               padding: padding,
@@ -314,71 +322,19 @@ class _FeaturesPage extends StatelessWidget {
   );
 }
 
-class _Feature extends StatelessWidget {
-  const _Feature({
-    required this.icon,
-    required this.title,
-    required this.text,
-    required this.padding,
-  });
-  final String icon;
-  final String title;
-  final String text;
-  final double padding;
+class _FeatureIcon extends StatelessWidget {
+  const _FeatureIcon(this.name);
+  final String name;
 
   @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: OnboardingTheme.border),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 12, vertical: padding),
-        child: Row(
-          children: [
-            DecoratedBox(
-              decoration: const BoxDecoration(
-                color: OnboardingTheme.soft,
-                shape: BoxShape.circle,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(9),
-                child: Image.asset(
-                  'assets/limely/ikonlar/$icon.png',
-                  width: 24,
-                  height: 24,
-                  // The camera only ships in white.
-                  color: OnboardingTheme.ink,
-                  excludeFromSemantics: true,
-                  filterQuality: FilterQuality.high,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      height: 1.25,
-                      fontWeight: FontWeight.w700,
-                      color: OnboardingTheme.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(text, style: OnboardingTheme.hint),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => Image.asset(
+    'assets/limely/ikonlar/$name.png',
+    width: 24,
+    height: 24,
+    // The camera only ships in white.
+    color: OnboardingTheme.ink,
+    excludeFromSemantics: true,
+    filterQuality: FilterQuality.high,
   );
 }
 
@@ -388,10 +344,15 @@ class _PhotoPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      // The photo fills whatever the text below leaves.
+      // The photo fills whatever the text below leaves. Short screens drop the
+      // logo, already seen on the other pages, to keep the photo readable.
+      final short = constraints.maxHeight < 480;
       final photo = math.max(
-        170.0,
-        math.min(constraints.maxHeight * .66, constraints.maxHeight - 285),
+        120.0,
+        math.min(
+          constraints.maxHeight * .66,
+          constraints.maxHeight - (short ? 237 : 285),
+        ),
       );
       final mascot = (constraints.maxHeight * .21).clamp(104.0, 150.0);
       return SingleChildScrollView(
@@ -432,8 +393,10 @@ class _PhotoPage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const _Logo(116),
-                      const SizedBox(height: 12),
+                      if (!short) ...[
+                        const _Logo(116),
+                        const SizedBox(height: 12),
+                      ],
                       Semantics(
                         header: true,
                         child: Text(

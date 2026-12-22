@@ -306,6 +306,13 @@ void main() {
     expect(await _store.read(), isNull);
   });
 
+  testWidgets('a dietitian account keeps no introduction draft', (
+    tester,
+  ) async {
+    await _register(tester, _RegistrationApi(), dietitian: true);
+    expect(await _store.read(), isNull);
+  });
+
   testWidgets('the shell saves the draft and tells the user', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
@@ -375,6 +382,7 @@ Future<void> _register(
   WidgetTester tester,
   RegistrationApi api, {
   bool accept = true,
+  bool dietitian = false,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(390, 844);
@@ -393,14 +401,19 @@ Future<void> _register(
 
   Finder key(String name) => find.byKey(ValueKey('onboarding-$name'));
   await tester.pumpAndSettle();
-  await tap(key('start'));
-  await tap(key('goal-next'));
-  await tester.enterText(key('age'), '28');
-  await tester.enterText(key('height'), '170');
-  await tester.enterText(key('weight'), '72,5');
-  await tap(key('sex-female'));
-  await tap(key('review'));
-  await tap(key(accept ? 'account' : 'skip-suggestion'));
+  if (dietitian) {
+    await tap(key('dietitian'));
+    await tap(key('dietitian-account'));
+  } else {
+    await tap(key('start'));
+    await tap(key('goal-next'));
+    await tester.enterText(key('age'), '28');
+    await tester.enterText(key('height'), '170');
+    await tester.enterText(key('weight'), '72,5');
+    await tap(key('sex-female'));
+    await tap(key('review'));
+    await tap(key(accept ? 'account' : 'skip-suggestion'));
+  }
   expect(find.byType(RegisterPage), findsOneWidget);
   final fields = find.byType(TextFormField);
   await tester.enterText(fields.at(0), 'Sentetik Kişi');

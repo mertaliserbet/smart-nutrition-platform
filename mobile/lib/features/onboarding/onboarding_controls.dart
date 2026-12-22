@@ -330,3 +330,99 @@ class OnboardingNumberField extends StatelessWidget {
     ),
   );
 }
+
+/// A white card with a round leading mark, shared by the welcome pages.
+class OnboardingInfoCard extends StatelessWidget {
+  const OnboardingInfoCard({
+    required this.leading,
+    required this.title,
+    required this.text,
+    required this.padding,
+    super.key,
+  });
+  final Widget leading;
+  final String title;
+  final String text;
+  final double padding;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: OnboardingTheme.border),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 12, vertical: padding),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: OnboardingTheme.soft,
+                shape: BoxShape.circle,
+              ),
+              child: leading,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      height: 1.25,
+                      fontWeight: FontWeight.w700,
+                      color: OnboardingTheme.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(text, style: OnboardingTheme.hint),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class OnboardingLoginLink extends StatelessWidget {
+  const OnboardingLoginLink({required this.onLogin, super.key});
+  final VoidCallback onLogin;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.center,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      const Text(
+        'Zaten hesabın var mı?',
+        style: TextStyle(fontSize: 15, color: OnboardingTheme.ink),
+      ),
+      TextButton(
+        key: const ValueKey('onboarding-login'),
+        onPressed: onLogin,
+        style: TextButton.styleFrom(
+          foregroundColor: OnboardingTheme.ink,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+          minimumSize: const Size(48, 48),
+        ),
+        child: const Text(
+          'Giriş yap',
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            decoration: TextDecoration.underline,
+          ),
+        ),
+      ),
+    ],
+  );
+}

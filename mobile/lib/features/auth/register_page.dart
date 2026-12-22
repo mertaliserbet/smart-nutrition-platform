@@ -15,6 +15,7 @@ class RegisterPage extends StatefulWidget {
     this.onBack,
     this.onLogin,
     this.onRegistered,
+    this.progress = 4,
     super.key,
   });
 
@@ -26,6 +27,9 @@ class RegisterPage extends StatefulWidget {
 
   /// Runs when the account was created, or may have been despite a lost reply.
   final Future<void> Function(String email)? onRegistered;
+
+  /// Introduction step shown above the form; 0 hides the bar.
+  final int progress;
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
@@ -134,7 +138,7 @@ class _RegisterPageState extends State<RegisterPage> {
             ? _back
             : null,
         backKey: const ValueKey('register-back'),
-        progress: 4,
+        progress: widget.progress,
         children: [
           Row(
             children: [

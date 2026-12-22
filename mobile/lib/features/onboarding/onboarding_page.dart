@@ -7,6 +7,7 @@ import '../auth/limely_auth_widgets.dart';
 import '../auth/register_page.dart';
 import '../auth/registration_api.dart';
 
+import 'dietitian_intro_view.dart';
 import 'limely_mascot.dart';
 import 'onboarding_theme.dart';
 import 'onboarding_controls.dart';
@@ -47,6 +48,9 @@ class _OnboardingPageState extends State<OnboardingPage>
     value: 1,
   );
   _Step _step = _Step.welcome;
+
+  /// Dietitians go from their own page straight to the account step.
+  bool _dietitian = false;
   IntroGoal _goal = IntroGoal.balanced;
   IntroActivity _activity = IntroActivity.moderate;
   IntroSex? _sex;
@@ -91,6 +95,11 @@ class _OnboardingPageState extends State<OnboardingPage>
   }
 
   void _back() => _go(_Step.values[_step.index - 1]);
+
+  void _showDietitian(bool value) {
+    _dietitian = value;
+    _go(_Step.welcome);
+  }
 
   void _review() {
     final valid = _form.currentState!.validate();
@@ -159,9 +168,10 @@ class _OnboardingPageState extends State<OnboardingPage>
   Widget build(BuildContext context) {
     if (_step == _Step.account) {
       return RegisterPage(
-        onBack: _back,
+        onBack: _dietitian ? () => _go(_Step.welcome) : _back,
         onLogin: widget.onLogin,
-        onRegistered: _keepForFirstLogin,
+        onRegistered: _dietitian ? null : _keepForFirstLogin,
+        progress: _dietitian ? 0 : 4,
         registrationApi: widget.registrationApi,
       );
     }
@@ -184,10 +194,17 @@ class _OnboardingPageState extends State<OnboardingPage>
         data: OnboardingTheme.data,
         child: FadeTransition(
           opacity: _transition,
-          child: WelcomeView(
-            onStart: () => _go(_Step.goal),
-            onLogin: widget.onLogin,
-          ),
+          child: _dietitian
+              ? DietitianIntroView(
+                  onBack: () => _showDietitian(false),
+                  onCreateAccount: () => _go(_Step.account),
+                  onLogin: widget.onLogin,
+                )
+              : WelcomeView(
+                  onStart: () => _go(_Step.goal),
+                  onLogin: widget.onLogin,
+                  onDietitian: () => _showDietitian(true),
+                ),
         ),
       );
     }
