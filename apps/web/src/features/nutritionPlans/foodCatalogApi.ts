@@ -5,6 +5,7 @@ export type FoodPortion = { id: string; label: string; grams: number }
 export type CatalogFood = {
   id: string; name: string; category: string; basisGrams: number; portions: FoodPortion[]
   kcal: number | null; protein: number | null; carbs: number | null; fat: number | null
+  aliases?: string[]
 }
 export type Nutrition = { kcal: number; protein: number; carbs: number; fat: number }
 
@@ -20,7 +21,8 @@ function food(value: unknown): CatalogFood | null {
       ? [{ id: portion.sourcePortionId, label: portion.label.trim(), grams: portion.gramWeight }] : []
   })
   const category = typeof row.category === 'string' && foodCategories[row.category] ? row.category : ''
-  return { id: row.id, name: row.name, category, basisGrams: row.servingBasisGrams, portions,
+  const aliases = Array.isArray(row.aliases) ? row.aliases.filter(value => typeof value === 'string') : []
+  return { id: row.id, name: row.name, aliases, category, basisGrams: row.servingBasisGrams, portions,
     kcal: row.caloriesKcal as number | null, protein: row.proteinGrams as number | null, carbs: row.carbsGrams as number | null, fat: row.fatGrams as number | null }
 }
 
@@ -41,7 +43,8 @@ export function loadFoodCatalog() {
     const more = await Promise.all(Array.from({ length: Math.max(rest - 1, 0) }, (_, i) => page(i + 2)))
     return [first, ...more].flatMap(result => result.items)
   })()
-  cache.catch(() => { cache = undefined })
+  // A failed or still empty list is asked for again, so a catalog imported meanwhile appears without a page reload.
+  cache.then(rows => { if (!rows.length) cache = undefined }, () => { cache = undefined })
   return cache
 }
 
@@ -82,3 +85,17 @@ export function nutrition(item: CatalogFood, portion: string, servings: number):
 export const targetTone = (value: number, target: number | null) => !target ? '' : Math.abs(value / target - 1) <= .1 ? 'is-on-target' : Math.abs(value / target - 1) <= .2 ? 'is-near-target' : 'is-off-target'
 export const formatNumber = (value: number, digits = 1) => value.toLocaleString('tr-TR', { maximumFractionDigits: digits })
 export const normalize = (value: string) => value.toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i')
+
+/** Finds foods by name or alias, in any word order. When none has every word, the closest ones are returned as similar. */
+export function searchFoods(foods: CatalogFood[], query: string): { rows: CatalogFood[]; similar: boolean } {
+  const words = normalize(query).split(/\s+/).filter(Boolean)
+  if (!words.length) return { rows: foods, similar: false }
+  const scored = foods.map(row => {
+    const text = normalize([row.name, ...row.aliases ?? []].join(' | '))
+    return { row, all: words.every(word => text.includes(word)), hits: words.filter(word => word.length > 2 && text.includes(word)).length }
+  })
+  const exact = scored.filter(value => value.all)
+  if (exact.length) return { rows: exact.map(value => value.row), similar: false }
+  const best = Math.max(0, ...scored.map(value => value.hits))
+  return { rows: best ? scored.filter(value => value.hits === best).map(value => value.row) : [], similar: best > 0 }
+}

@@ -7,7 +7,7 @@ import type { MealType, NutritionPlanResponse, PlanContentRequest } from './nutr
 import { blankItem, copyItems, draftContent, draftSignature, planDays, planDraft, validateDraft } from './planDraft'
 import type { ItemForm, PlanDraft } from './planDraft'
 import { PlanConfirmation } from './PlanConfirmation'
-import { defaultPortion, formatNumber, loadFoodCatalog, loadRetiredFoods, normalize, nutrition, servingLabel, targetTone as tone } from './foodCatalogApi'
+import { defaultPortion, formatNumber, loadFoodCatalog, loadRetiredFoods, nutrition, searchFoods, servingLabel, targetTone as tone } from './foodCatalogApi'
 import { FoodIcon } from './FoodIcon'
 import type { CatalogFood, Nutrition } from './foodCatalogApi'
 import { foodCategories, foodGroups } from './foodCategories'
@@ -167,7 +167,7 @@ export function NutritionPlanEditor({ initial, seed, seedNote, clientName, busy,
   const energy = summary.carbs * 4 + summary.protein * 4 + summary.fat * 9
   const share = (value: number) => energy ? Math.round(value / energy * 100) : 0
   const ring = energy ? `conic-gradient(var(--plan-carbs) 0 ${share(summary.carbs * 4)}%, var(--plan-protein) 0 ${share(summary.carbs * 4) + share(summary.protein * 4)}%, var(--plan-fat) 0 100%)` : undefined
-  const visibleFoods = (foods ?? []).filter(row => (!filter || foodCategories[row.category]?.group === filter) && (!query.trim() || normalize(row.name).includes(normalize(query.trim()))))
+  const { rows: visibleFoods, similar } = searchFoods((foods ?? []).filter(row => !filter || foodCategories[row.category]?.group === filter), query)
 
   function dragPayload(event: DragEvent, value: { food?: string; item?: string }) {
     event.dataTransfer.setData(dragType, JSON.stringify(value)); event.dataTransfer.setData('text/plain', value.food ? byId.get(value.food)?.name ?? '' : '')
@@ -280,6 +280,7 @@ export function NutritionPlanEditor({ initial, seed, seedNote, clientName, busy,
           <div className="plan-selected-cell" aria-live="polite"><Icon name="grid" /><span>Sürükleyip bırakın ya da hücreyi seçip besine tıklayın<strong>Seçili: {planDays[Number(day)]} · {mealLabels[meal]}</strong></span></div>
           {!foods && !foodError && <p className="plan-panel-caption">Besin kataloğu yükleniyor…</p>}
           {foodError && <p className="plan-panel-caption" role="status">{foodError}</p>}
+          {similar && <p className="plan-panel-caption" role="status">“{query.trim()}” listede yok. Buna benzeyenler:</p>}
           {foods && <ul className="plan-food-list" aria-label="Besin kataloğu">{visibleFoods.map(row => {
             const portion = defaultPortion(row); const value = nutrition(row, portion, 1)
             return <li key={row.id}><button type="button" draggable={!busy} aria-label={`${row.name} besinini seçili hücreye ekle`} disabled={draft.items.length >= 100}
@@ -288,7 +289,7 @@ export function NutritionPlanEditor({ initial, seed, seedNote, clientName, busy,
               <span className="plan-food-kcal">{row.kcal === null ? '—' : formatNumber(value.kcal, 0)}<small>kcal</small></span>
             </button></li>
           })}</ul>}
-          {foods && visibleFoods.length === 0 && <p className="plan-panel-caption">Aramaya uygun besin yok.</p>}
+          {foods && visibleFoods.length === 0 && <p className="plan-panel-caption">{foods.length ? 'Aramaya uygun besin yok.' : 'Besin listesi henüz veritabanına yüklenmemiş.'}</p>}
           <button id="plan-add-item" className="button button-secondary" type="button" disabled={draft.items.length >= 100} onClick={() => add([{ ...blankItem(day), meal }])}><Icon name="plus" />Öğün önerisi ekle</button>{error('plan-add-item')}
           <section className="plan-item-form" aria-label="Seçili öneriyi düzenle">
             <h4>{item ? `Öğün ${index} önerisini düzenle` : 'Seçili öneri'}</h4>

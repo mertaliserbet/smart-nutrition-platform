@@ -257,6 +257,71 @@ function Wait-ServiceUrl([string] $Name, [string] $Url, $Child, [int] $TimeoutSe
     throw "$Name hazır olmadı: $Url. Sertifika, User Secrets ve veritabanı erişimini kontrol edin."
 }
 
+# Both developers share the schema (EF migrations) and the food list (project-foods.json)
+# through Git, while each keeps a private local database. This brings that database up to
+# the checked-out code: a verified backup first, then migrations, then the food list.
+function Update-LocalDatabase([string] $Root, [string] $Backend, [string] $Project, [string] $Dotnet, [string] $Docker, $Postgres) {
+    $settings = [Data.Common.DbConnectionStringBuilder]::new()
+    $settings.set_ConnectionString((Get-BackendSetting 'ConnectionStrings:DefaultConnection'))
+    $read = { param($Names, $Default) foreach ($name in $Names) { if ($settings.ContainsKey($name)) { return [string]$settings[$name] } }; $Default }
+    $hostName = & $read @('Host', 'Server') ''
+    $port = & $read @('Port') '5432'
+    $database = & $read @('Database') ''
+    # Only the Compose database is ever changed; any other target stays with its owner.
+    if ($hostName -notin @('localhost', '127.0.0.1') -or $port -notin @($Postgres.ports | ForEach-Object { [string]$_.published }) -or $database -notmatch '^\w+$') {
+        Write-ServiceLog 'Veritabanı' 'Bağlantı yerel Compose veritabanını göstermiyor; otomatik güncelleme atlandı.' Yellow
+        return
+    }
+    $container = $Postgres.container_name
+    $user = $Postgres.environment.POSTGRES_USER
+    $query = { param($Sql) Invoke-ServiceCommand 'Veritabanı' $Docker @('exec', $container, 'psql', '-U', $user, '-d', $database, '-At', '-v', 'ON_ERROR_STOP=1', '-c', $Sql) $Backend -Quiet }
+
+    $migrations = 'backend/src/SmartNutrition.Api/Data/Migrations'
+    $known = @(Get-ChildItem -LiteralPath (Join-Path $Root $migrations) -Filter '*.cs' | Where-Object { $_.Name -match '^\d{14}_\w+\.cs$' } | ForEach-Object BaseName | Sort-Object)
+    $applied = @()
+    if ((& $query "select to_regclass('__ef_migrations_history') is not null") -eq 't') {
+        $applied = @((& $query 'select "MigrationId" from __ef_migrations_history') -split "`n" | Where-Object { $_ })
+    }
+    $pending = @($known | Where-Object { $_ -notin $applied })
+    if (@($applied | Where-Object { $_ -notin $known }).Count -gt 0) {
+        Write-ServiceLog 'Veritabanı' 'Veritabanı bu koddan daha yeni bir sürümde; otomatik güncelleme atlandı. Güncel kodu alıp yeniden başlatın.' Yellow
+        return
+    }
+    if ($pending.Count -gt 0) {
+        # A migration still being written may be regenerated; applying it is its author's decision.
+        $git = Find-Tool 'git'
+        if (Invoke-ServiceCommand 'Git' $git @('status', '--porcelain', '--', $migrations) $Root -Quiet) {
+            Write-ServiceLog 'Veritabanı' "Commit edilmemiş migration var; otomatik güncelleme atlandı. Bekleyen: $($pending -join ', ')" Yellow
+            return
+        }
+        # Backups hold personal data, so they stay outside the repository.
+        $directory = Join-Path $HOME 'smart-nutrition-yedekler'
+        [void](New-Item -ItemType Directory -Force -Path $directory)
+        $name = "$database-$(Get-Date -Format 'yyyyMMdd-HHmmss').dump"
+        $backup = Join-Path $directory $name
+        $temporary = "/tmp/$name"
+        Write-ServiceLog 'Veritabanı' "$($pending.Count) güncelleme bekliyor; önce yedek alınıyor." Cyan
+        try {
+            [void](Invoke-ServiceCommand 'Yedek' $Docker @('exec', $container, 'pg_dump', '-U', $user, '-Fc', '-f', $temporary, $database) $Backend -TimeoutSeconds 300 -Quiet)
+            [void](Invoke-ServiceCommand 'Yedek kontrolü' $Docker @('exec', $container, 'pg_restore', '-f', '/dev/null', $temporary) $Backend -TimeoutSeconds 300 -Quiet)
+            [void](Invoke-ServiceCommand 'Yedek' $Docker @('cp', "${container}:$temporary", $backup) $Backend -TimeoutSeconds 300 -Quiet)
+        } finally {
+            [void](Invoke-ServiceCommand 'Yedek' $Docker @('exec', $container, 'rm', '-f', $temporary) $Backend -Quiet)
+        }
+        if (-not (Test-Path -LiteralPath $backup) -or (Get-Item -LiteralPath $backup).Length -eq 0) { throw 'Veritabanı yedeği alınamadı; güncelleme yapılmadı.' }
+        Write-ServiceLog 'Veritabanı' "Yedek: $backup" Green
+        try {
+            [void](Invoke-ServiceCommand 'EF aracı' $Dotnet @('tool', 'restore') $Backend -TimeoutSeconds 180 -Quiet)
+            [void](Invoke-ServiceCommand 'Veritabanı' $Dotnet @('ef', 'database', 'update', '--project', $Project) $Backend -TimeoutSeconds 600)
+        } catch [OperationCanceledException] { throw }
+          catch { throw "Veritabanı güncellenemedi: $($_.Exception.Message) Yedek duruyor: $backup" }
+    }
+    # Repeating the import is safe: existing records are left as they are.
+    try { [void](Invoke-ServiceCommand 'Yemek listesi' $Dotnet @('run', '--project', $Project, '--launch-profile', 'https', '--', '--import-food-catalog') $Backend -TimeoutSeconds 300) }
+    catch [OperationCanceledException] { throw }
+    catch { Write-ServiceLog 'Yemek listesi' 'Liste yüklenemedi; veritabanındaki önceki liste kullanılacak. Nedeni yukarıda yazıyor.' Yellow }
+}
+
 function Start-Development {
     $root = $PSScriptRoot
     $backend = Join-Path $root 'backend'
@@ -344,6 +409,7 @@ function Start-Development {
         }
         Write-ServiceLog 'Docker' 'Mevcut Compose ile PostgreSQL ve Mailpit başlatılıyor.' Cyan
         [void](Invoke-ServiceCommand 'Docker' $docker @('compose', 'up', '-d', '--no-recreate', '--wait', '--wait-timeout', '60', 'postgres', 'mailpit') $backend -TimeoutSeconds 120)
+        Update-LocalDatabase $root $backend $project $dotnet $docker $compose.services.postgres
         # ClamAV is not awaited: its first start downloads signatures for minutes. Uploads stay
         # quarantined until it answers, then the API's maintenance worker scans them.
         if ('clamav' -notin $running) {
