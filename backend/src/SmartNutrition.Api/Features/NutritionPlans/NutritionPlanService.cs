@@ -100,17 +100,24 @@ public sealed class NutritionPlanService(AppDbContext database, RelationshipAcce
         var version = new NutritionPlanVersion(plan, actor.UserId, clock.GetUtcNow()); database.NutritionPlanVersions.Add(version);
         await database.SaveChangesAsync(token); await transaction.CommitAsync(token); return NutritionPlanResponse.From(plan, version.Id);
     }
-    public async Task<NutritionPlanResponse> ChangeStatusAsync(ProfileIdentity actor, Guid id, NutritionPlanStatus status, CancellationToken token)
+    // An active program is only replaced when the caller names it and owns it; any other active program stays a conflict.
+    public async Task<NutritionPlanResponse> ChangeStatusAsync(ProfileIdentity actor, Guid id, NutritionPlanStatus status, CancellationToken token, Guid? replacePlanId = null)
     {
         var reference = await ReferenceAsync(id, token); await RequireReadAsync(actor, reference.ClientId, token); RequireEdit(actor, reference.DietitianId);
         await using var transaction = await database.Database.BeginTransactionAsync(token);
         await access.LockActorAsync(actor, token); await access.LockClientAsync(reference.ClientId, token); await RequireReadAsync(actor, reference.ClientId, token);
         var plan = await database.NutritionPlans.FromSqlInterpolated($"SELECT * FROM nutrition_plans WHERE id = {id} FOR UPDATE").SingleAsync(token);
         RequireEdit(actor, plan.DietitianId);
-        if (status == NutritionPlanStatus.Active && await database.NutritionPlans.AnyAsync(x => x.ClientId == plan.ClientId && x.Id != id && x.Status == NutritionPlanStatus.Active, token))
+        var current = status == NutritionPlanStatus.Active
+            ? await database.NutritionPlans.SingleOrDefaultAsync(x => x.ClientId == plan.ClientId && x.Id != id && x.Status == NutritionPlanStatus.Active, token) : null;
+        if (current is not null && (current.Id != replacePlanId || current.DietitianId != plan.DietitianId))
             throw new ResourceOperationException(409, "active_nutrition_plan_conflict");
-        plan.SetStatus(status);
-        try { await database.SaveChangesAsync(token); }
+        try
+        {
+            // The unique active index is checked per statement, so the old program must be archived first.
+            if (current is not null) { current.SetStatus(NutritionPlanStatus.Archived); await database.SaveChangesAsync(token); }
+            plan.SetStatus(status); await database.SaveChangesAsync(token);
+        }
         catch (DbUpdateException error) when (error.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ux_nutrition_plans_active_client" })
         { throw new ResourceOperationException(409, "active_nutrition_plan_conflict"); }
         var response = await ResponseAsync(plan, token); await transaction.CommitAsync(token); return response;

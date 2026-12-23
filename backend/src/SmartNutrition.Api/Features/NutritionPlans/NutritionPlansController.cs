@@ -42,13 +42,17 @@ public sealed class NutritionPlansController(NutritionPlanService plans, Relatio
         return Ok(await plans.PatchAsync(await Actor(token), nutritionPlanId, request, token));
     }
     [HttpPost("{nutritionPlanId:guid}/activate"), ProducesResponseType<NutritionPlanResponse>(200)]
-    public Task<IActionResult> Activate(Guid nutritionPlanId, CancellationToken token) => Change(nutritionPlanId, NutritionPlanStatus.Active, token);
+    public async Task<IActionResult> Activate(Guid nutritionPlanId, [FromQuery] Guid? replacePlanId, CancellationToken token)
+    {
+        if (HasBody || Request.Query.Keys.Any(x => x is not "replacePlanId") || (Request.Query.ContainsKey("replacePlanId") && replacePlanId is null) ||
+            !await WebSessionAuthentication.ValidMutationAsync(HttpContext)) return BadRequest(ApiErrors.Create(HttpContext, 400));
+        return Ok(await plans.ChangeStatusAsync(await Actor(token), nutritionPlanId, NutritionPlanStatus.Active, token, replacePlanId));
+    }
     [HttpPost("{nutritionPlanId:guid}/archive"), ProducesResponseType<NutritionPlanResponse>(200)]
-    public Task<IActionResult> Archive(Guid nutritionPlanId, CancellationToken token) => Change(nutritionPlanId, NutritionPlanStatus.Archived, token);
-    private async Task<IActionResult> Change(Guid id, NutritionPlanStatus status, CancellationToken token)
+    public async Task<IActionResult> Archive(Guid nutritionPlanId, CancellationToken token)
     {
         if (!NoInput || !await WebSessionAuthentication.ValidMutationAsync(HttpContext)) return BadRequest(ApiErrors.Create(HttpContext, 400));
-        return Ok(await plans.ChangeStatusAsync(await Actor(token), id, status, token));
+        return Ok(await plans.ChangeStatusAsync(await Actor(token), nutritionPlanId, NutritionPlanStatus.Archived, token));
     }
     [HttpGet("{nutritionPlanId:guid}/versions"), ProducesResponseType<PagedResponse<NutritionPlanVersionInfo>>(200)]
     public async Task<IActionResult> Versions(Guid nutritionPlanId, [FromQuery, BindRequired] int page, [FromQuery, BindRequired] int pageSize, CancellationToken token)

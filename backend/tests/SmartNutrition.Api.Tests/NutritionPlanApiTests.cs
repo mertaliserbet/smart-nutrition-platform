@@ -104,6 +104,35 @@ public sealed class NutritionPlanApiTests
     }
 
     [PostgresFact]
+    public async Task ActivationReplacesOnlyTheNamedActiveProgramOfTheSameOwner()
+    {
+        await using var factory = await RegistrationApiFactory.CreateAsync(); var c = await Seed(factory, UserRole.Client); var d = await Seed(factory, UserRole.Dietitian);
+        using var client = await Client(factory, c); using var expert = await Client(factory, d); await Connect(client, expert, d.ProfileId);
+        var old = await Create(expert, c.ProfileId); var next = await Create(expert, c.ProfileId); var third = await Create(expert, c.ProfileId);
+        async Task<HttpStatusCode> Activate(HttpClient caller, Guid id, string query = "") { using var response = await caller.PostAsync($"{Root}/{id}/activate{query}", null); return response.StatusCode; }
+        async Task<Guid> Active() { using var response = await client.GetAsync(Root + "/active"); return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid(); }
+        async Task<string?> Status(Guid id) { using var response = await client.GetAsync($"{Root}/{id}"); return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString(); }
+
+        Assert.Equal(HttpStatusCode.OK, await Activate(expert, old));
+        Assert.Equal(HttpStatusCode.Conflict, await Activate(expert, next));
+        Assert.Equal(HttpStatusCode.Conflict, await Activate(expert, next, $"?replacePlanId={third}"));
+        Assert.Equal(HttpStatusCode.BadRequest, await Activate(expert, next, "?replacePlanId="));
+        Assert.Equal(HttpStatusCode.BadRequest, await Activate(expert, next, "?replace=true"));
+        Assert.Equal(old, await Active()); Assert.Equal("draft", await Status(next));
+
+        Assert.Equal(HttpStatusCode.OK, await Activate(expert, next, $"?replacePlanId={old}"));
+        Assert.Equal(next, await Active()); Assert.Equal("archived", await Status(old));
+        Assert.Equal(HttpStatusCode.OK, await Activate(expert, next, $"?replacePlanId={old}"));
+
+        // Naming a program does not grant ownership of it, in either direction.
+        var personal = await Create(client);
+        Assert.Equal(HttpStatusCode.Conflict, await Activate(client, personal, $"?replacePlanId={next}")); Assert.Equal(next, await Active());
+        using var archived = await expert.PostAsync($"{Root}/{next}/archive", null); Assert.Equal(HttpStatusCode.OK, archived.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, await Activate(client, personal));
+        Assert.Equal(HttpStatusCode.Conflict, await Activate(expert, third, $"?replacePlanId={personal}")); Assert.Equal(personal, await Active());
+    }
+
+    [PostgresFact]
     public async Task RelationshipEndArchivesOnlyTheAssignedActiveProgramAndKeepsClientHistoryReadable()
     {
         await using var factory = await RegistrationApiFactory.CreateAsync(); var c = await Seed(factory, UserRole.Client); var d = await Seed(factory, UserRole.Dietitian);
