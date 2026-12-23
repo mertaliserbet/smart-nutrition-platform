@@ -144,7 +144,7 @@ export function NutritionPlanEditor({ initial, seed, seedNote, clientName, busy,
     if (showErrors(found)) return
     setTemplateNotice(await onSaveTemplate(draftContent(draft)))
   }
-  function error(id: string) { return errors[id] ? <p id={`${id}-error`} className="error-message" role="alert">{errors[id]}</p> : null }
+  function error(id: string) { return errors[id] ? <p id={`${id}-error`} className="field-error" role="alert">{errors[id]}</p> : null }
   function field(id: string) { return { 'aria-invalid': !!errors[id], 'aria-describedby': errors[id] ? `${id}-error` : undefined } }
 
   // Totals count linked foods only; in an alternative group the first option stands for the choice.
@@ -343,7 +343,7 @@ export function NutritionPlanEditor({ initial, seed, seedNote, clientName, busy,
           <p className="plan-panel-caption">Serbest metin önerilerin miktarı metin olarak kalır. Her gün etiketli kartı düzenlemek tüm günlere uygulanan tek öneriyi değiştirir.</p>
         </section>
       </div>
-      {message && <p className="error-message" role="alert">{message}</p>}
+      {message && <p className="form-message error-message" role="alert">{message}</p>}
     </fieldset>
     {replaceDay && <PlanConfirmation title="Hedef gün dolu" confirmLabel="Hedef günü değiştir" onCancel={() => setReplaceDay(false)} onConfirm={() => copy(true)}><p>{planDays[Number(copyDay)]} önerileri silinip {planDays[Number(day)]} önerileriyle değiştirilecek. Her gün önerileri korunacak.</p></PlanConfirmation>}
   </form>

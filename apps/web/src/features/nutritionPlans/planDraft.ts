@@ -35,22 +35,26 @@ const validDate = (input: string) => /^\d{4}-\d{2}-\d{2}$/.test(input) && input.
 const target = (input: string) => input.trim() === '' ? null : /^\d+(?:[.,]\d+)?$/.test(input.trim()) ? Number(input.trim().replace(',', '.')) : NaN
 export function validateDraft(draft: PlanDraft): Record<string, string> {
   const errors: Record<string, string> = {}
-  if (!draft.title.trim() || Array.from(draft.title.trim()).length > 120) errors['plan-title'] = 'Başlık 1–120 karakter olmalı.'
-  if (!validDate(draft.start)) errors['plan-start'] = 'Geçerli bir başlangıç tarihi seçin.'
-  if (draft.end && (!validDate(draft.end) || draft.end < draft.start)) errors['plan-end'] = 'Bitiş tarihi başlangıçtan önce olamaz.'
+  if (!draft.title.trim()) errors['plan-title'] = 'Program adını yazın.'
+  else if (Array.from(draft.title.trim()).length > 120) errors['plan-title'] = 'Program adı en fazla 120 karakter olabilir.'
+  if (!validDate(draft.start)) errors['plan-start'] = 'Başlangıç tarihini seçin.'
+  if (draft.end && !validDate(draft.end)) errors['plan-end'] = 'Geçerli bir bitiş tarihi seçin.'
+  else if (draft.end && draft.end < draft.start) errors['plan-end'] = 'Bitiş tarihi başlangıç tarihinden önce olamaz.'
   for (const [id, value] of [['plan-kcal', target(draft.calories)], ['plan-water', target(draft.water)]] as const)
-    if (value !== null && (!Number.isFinite(value) || value <= 0)) errors[id] = 'Hedef boş veya pozitif bir sayı olmalı.'
+    if (value !== null && (!Number.isFinite(value) || value <= 0)) errors[id] = 'Sıfırdan büyük bir sayı yazın ya da boş bırakın.'
   const macros = [draft.carbs, draft.protein, draft.fat].map(value => value.trim())
   if (macros.some(Boolean) && (!macros.every(value => /^\d{1,3}$/.test(value)) || macros.reduce((sum, value) => sum + Number(value), 0) !== 100))
-    errors['plan-carbs'] = 'Makro hedefleri boş bırakılmalı ya da toplamı 100 olan tam sayılar olmalı.'
-  if (draft.items.length < 1 || draft.items.length > 100) errors['plan-add-item'] = 'Program 1–100 öğün önerisi içermeli.'
+    errors['plan-carbs'] = 'Üç yüzdeyi de toplamı 100 olacak şekilde tam sayı yazın ya da hepsini boş bırakın.'
+  if (draft.items.length < 1) errors['plan-add-item'] = 'Programa en az bir öğün önerisi ekleyin.'
+  else if (draft.items.length > 100) errors['plan-add-item'] = 'Bir programda en fazla 100 öğün önerisi olabilir.'
   for (const item of draft.items) {
-    if (!item.description.trim() || Array.from(item.description.trim()).length > 2000) errors[`description-${item.key}`] = 'Açıklama 1–2000 karakter olmalı.'
-    if (Array.from(item.quantity.trim()).length > 200) errors[`quantity-${item.key}`] = 'Miktar en fazla 200 karakter olmalı.'
+    if (!item.description.trim()) errors[`description-${item.key}`] = 'Öğün açıklamasını yazın.'
+    else if (Array.from(item.description.trim()).length > 2000) errors[`description-${item.key}`] = 'Açıklama en fazla 2000 karakter olabilir.'
+    if (Array.from(item.quantity.trim()).length > 200) errors[`quantity-${item.key}`] = 'Miktar en fazla 200 karakter olabilir.'
     if (item.group) {
       const members = draft.items.filter(row => row.group === item.group)
       if (members.length < 2 || members.some(row => row.day !== item.day || row.meal !== item.meal))
-        errors[`group-${item.key}`] = 'Alternatif grubunda aynı gün ve öğün türüne ait en az iki öneri bulunmalı.'
+        errors[`group-${item.key}`] = 'Alternatif grubuna aynı gün ve öğünden en az iki öneri ekleyin.'
     }
   }
   return errors

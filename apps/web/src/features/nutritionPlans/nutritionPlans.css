@@ -432,6 +432,9 @@
   .plan-macro-ring::before { inset: 11px; }
   .plan-macro-ring > span { font-size: 10px; max-width: 56px; }
 }
+/* Alan hataları: etiketle aynı ölçüde, alanın hemen altında; hatalı alanın kenarlığı kırmızı. */
+.nutrition-editor.plan-workbench .field-error { margin: 6px 0 0; color: var(--error); font-size: 12px; font-weight: 500; line-height: 1.5; }
+.nutrition-editor.plan-workbench :is(input, textarea, select)[aria-invalid='true'] { border-color: var(--error); }
 /* Aktif program görünümü: özet şeridi, gün seçimi ve Limely besin ikonlu öğün kartları. */
 .plan-status-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .plan-status-badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.4; }
