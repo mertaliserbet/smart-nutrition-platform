@@ -22,8 +22,7 @@ export const labHistoryTime = (row: LabResultHistoryItem) => row.dateAt ? Date.p
 export const isPlottedLabRow = (row: LabResultHistoryItem) => row.comparator === 'equal' && row.value !== null && labHistoryTime(row) !== null
 export const plottedLabRows = (rows: LabResultHistoryItem[]) => rows.filter(isPlottedLabRow).sort((a, b) => labHistoryTime(a)! - labHistoryTime(b)!)
 
-export function formatLabNumber(value: number) {
-  const digits = Math.abs(value) >= 100 ? 0 : Math.abs(value) >= 10 ? 1 : 2
-  return new Intl.NumberFormat('tr-TR', { maximumFractionDigits: digits }).format(value)
-}
+// Shows the value as recorded: rounding could print a flagged 100,4 as "100" or a TSH of 0,008 as "0,01".
+// Six digits only drop the floating point noise of computed differences and axis ticks.
+export const formatLabNumber = (value: number) => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 6 }).format(value)
 

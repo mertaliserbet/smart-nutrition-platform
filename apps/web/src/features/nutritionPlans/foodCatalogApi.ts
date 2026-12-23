@@ -45,6 +45,24 @@ export function loadFoodCatalog() {
   return cache
 }
 
+const retired = new Map<string, Promise<CatalogFood | null>>()
+/** The catalog lists active foods only; older programs can link retired ones, which stay readable by id. Foods that cannot be read are left out. */
+export async function loadRetiredFoods(ids: string[]) {
+  const rows = await Promise.all(ids.map(id => {
+    const known = retired.get(id)
+    if (known) return known
+    const request = (async () => {
+      const response = await fetch(`/api/v1/food-items/${encodeURIComponent(id)}`, { credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+        headers: { 'X-Profile-Context': 'dietitian' } })
+      return response.status === 200 ? food(await response.json()) : null
+    })().catch(() => null)
+    retired.set(id, request)
+    void request.then(row => { if (!row) retired.delete(id) })
+    return request
+  }))
+  return rows.filter(row => row !== null)
+}
+
 /** Grams of one serving: the chosen portion, else the catalog's own basis (100 g). */
 export function servingGrams(item: CatalogFood, portion: string) {
   return item.portions.find(row => row.id === portion)?.grams ?? item.basisGrams

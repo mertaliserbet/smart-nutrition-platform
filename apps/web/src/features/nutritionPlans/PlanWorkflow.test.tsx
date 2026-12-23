@@ -134,6 +134,19 @@ describe('weekly plan editing', () => {
     expect(screen.getByText('Veri yok')).toBeVisible()
     expect(screen.getByText(/serbest metin öneri toplama katılmaz/)).toBeVisible()
   })
+  it('counts a retired food of an older program in the totals without offering it in the catalog list', async () => {
+    const retired = '88888888-8888-4888-8888-888888888883'
+    const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ id: retired, name: 'Eski katalog pilavı', servingBasisGrams: 100, caloriesKcal: 130,
+      proteinGrams: 2.7, carbsGrams: 28, fatGrams: .3, category: null, isActive: false, portions: [] }))
+    const row = plan().items[0]!
+    const items = [{ ...row, description: 'Eski katalog pilavı', alternativeGroupId: null, foodItemId: retired, servings: 2 },
+      { ...row, id: '77777777-7777-4777-8777-777777777779', description: 'Yulaf ezmesi', alternativeGroupId: null, foodItemId: foods[0]!.id, foodPortionId: 'p-oat', servings: 1, sortOrder: 1 }]
+    render(<NutritionPlanEditor initial={plan({ items })} busy={false} onSave={async () => {}} onCancel={() => {}} loadFoods={async () => foods} />)
+    expect(await screen.findByText('260 kcal')).toBeVisible()
+    expect(screen.getAllByText(/^374/).length).toBeGreaterThan(0)
+    expect(within(screen.getByRole('list', { name: 'Besin kataloğu' })).queryByRole('button', { name: /Eski katalog/ })).not.toBeInTheDocument()
+    expect(request.mock.calls.map(([url]) => url)).toEqual([`/api/v1/food-items/${retired}`])
+  })
   it('adds catalog foods by click and drag, steps servings, moves cards and totals linked foods only', async () => {
     const save = vi.fn(async (_value: PlanContentRequest) => {})
     const user = userEvent.setup()

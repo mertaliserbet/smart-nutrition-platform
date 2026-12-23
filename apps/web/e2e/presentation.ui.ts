@@ -179,7 +179,7 @@ for (const width of [1440, 1280, 768, 390]) {
     await expect(editor.getByLabel('Program başlığı', { exact: true })).toHaveValue('Sentetik düzenlenmiş haftalık program')
     await editor.getByRole('button', { name: 'Yeni sürüm kaydet', exact: true }).click()
     await expect(page.getByText('Yeni program sürümü kaydedildi.', { exact: true })).toBeVisible()
-    await expect(page.getByText('Taslak · Sürüm 2', { exact: true })).toBeVisible()
+    await expect(page.locator('.plan-status-line').filter({ hasText: 'Sürüm 2' }).getByText('Taslak', { exact: true })).toBeVisible()
     expect(writes).toHaveLength(1)
     expect(writes[0]!.items.filter(item => item.dayOfWeek === null)).toHaveLength(1)
     expect(writes[0]!.items.find(item => item.description === 'Sentetik ek akşam önerisi')?.recommendedQuantity).toBe('½ kase veya ihtiyaca göre')
