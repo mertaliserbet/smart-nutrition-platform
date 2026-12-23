@@ -180,6 +180,20 @@ describe('weekly plan editing', () => {
     await user.click(screen.getByRole('button', { name: 'Elma kaldır' }))
     expect(screen.queryByRole('button', { name: 'Elma önerisini düzenle' })).not.toBeInTheDocument()
   })
+  it('keeps the summary bars filled without targets and compares with the target once one is entered', async () => {
+    const items = [{ ...plan().items[0]!, description: 'Yulaf ezmesi', alternativeGroupId: null, foodItemId: foods[0]!.id, foodPortionId: 'p-oat', servings: 1 }]
+    const { container } = render(<NutritionPlanEditor initial={plan({ items, dailyCaloriesTargetKcal: null })} busy={false} onSave={async () => {}} onCancel={() => {}} loadFoods={async () => foods} />)
+    const widths = () => [...container.querySelectorAll<HTMLElement>('.plan-track > i')].map(bar => bar.style.width)
+    await waitFor(() => expect(widths()).toEqual(['100%', '70%', '14%', '16%']))
+    expect(container.querySelectorAll('.plan-track > b, .plan-summary-metrics em')).toHaveLength(0)
+    expect(screen.getByText(/Hedefi olmayan barlar/)).toBeVisible()
+    fireEvent.change(screen.getByLabelText('Günlük enerji hedefi (kcal, isteğe bağlı)'), { target: { value: '228' } })
+    expect(parseFloat(widths()[0]!)).toBeCloseTo(41.67, 1); expect(widths().slice(1)).toEqual(['70%', '14%', '16%'])
+    expect(container.querySelectorAll('.plan-track > b')).toHaveLength(1); expect(screen.getByText('%50')).toBeVisible()
+    for (const [label, value] of [['Karbonhidrat (%)', '50'], ['Protein (%)', '20'], ['Yağ (%)', '30']] as const) fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    expect(container.querySelectorAll('.plan-track > b')).toHaveLength(4)
+    expect(screen.queryByText(/Hedefi olmayan barlar/)).not.toBeInTheDocument()
+  })
   it('keeps macro targets all-or-none and summing to 100', async () => {
     const save = vi.fn(async (_value: PlanContentRequest) => {})
     const user = userEvent.setup()
