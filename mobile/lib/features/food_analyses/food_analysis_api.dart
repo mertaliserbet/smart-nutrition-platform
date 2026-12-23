@@ -24,25 +24,25 @@ class FoodApiException implements Exception {
 
 String foodFailureMessage(String? code) => switch (code) {
   'gemini_rate_limited' || 'food_analysis_capacity_exceeded' =>
-    'Analiz kotası veya kapasitesi dolu. Bir süre sonra yeniden deneyin.',
+    'Şu an çok fazla fotoğraf inceleniyor. Biraz sonra yeniden dene.',
   'gemini_timeout' =>
-    'Yemek analizi zaman aşımına uğradı. Yeni analiz başlatabilir veya manuel kaydedebilirsiniz.',
+    'Fotoğrafı incelemek çok uzun sürdü. Yeniden deneyebilir ya da öğününü kendin yazabilirsin.',
   'gemini_unavailable' || 'gemini_unreachable' || 'gemini_service_error' =>
-    'Analiz servisine şu anda ulaşılamıyor. Daha sonra yeniden deneyin.',
+    'Fotoğraf incelemeye şu an ulaşamıyoruz. Biraz sonra yeniden dene.',
   'gemini_content_blocked' =>
-    'Görüntü analiz edilemedi. Yalnız yemek içeren başka bir fotoğraf seçin.',
+    'Bu fotoğrafı inceleyemedik. Yalnız yemeğin göründüğü başka bir fotoğraf seç.',
   'gemini_request_rejected' =>
-    'Analiz servisi isteği kabul etmedi. Daha sonra yeniden deneyin veya manuel kaydedin.',
+    'Fotoğraf şu an incelenemedi. Biraz sonra yeniden dene ya da öğününü kendin yaz.',
   'food_components_overlap' =>
-    'Bütün yemek ve içindeki bileşenler birlikte seçilemez. Yemeklerden birini çıkarın.',
+    'Bir yemek ve onun içindeki malzeme birlikte eklenemez. İkisinden birini çıkar.',
   'invalid_food_reference' =>
-    'Seçilen besin veya porsiyon artık kullanılamıyor. Katalogdan yeniden seçin.',
+    'Seçtiğin yemek veya porsiyon artık listemizde yok. Yeniden seç.',
   'food_analysis_not_ready' =>
-    'Bu analiz öğün oluşturmaya uygun değil. Kullanılabilir bir yemek fotoğrafı seçin.',
+    'Bu fotoğrafla öğün eklenemiyor. Başka bir yemek fotoğrafı seç.',
   'food_analysis_already_confirmed' =>
-    'Bu analizle daha önce öğün kaydedilmiş. Kayıt kontrol ediliyor.',
+    'Bu fotoğrafla daha önce öğün kaydedilmiş.',
   _ =>
-    'Analiz sonucu güvenilir biçimde doğrulanamadı. Başka bir fotoğraf veya manuel kayıt kullanın.',
+    'Bu fotoğraftan emin olamadık. Başka bir fotoğraf dene ya da öğününü kendin yaz.',
 };
 
 class FoodAnalysisApi {
@@ -62,7 +62,7 @@ class FoodAnalysisApi {
           !session.isAuthenticated ||
           session.user?.id != owner) {
         throw FoodApiException(
-          'Oturum değişti. Yeniden giriş yapın.',
+          'Oturumun değişti. Yeniden giriş yap.',
           status: 401,
           uncertain: mutation,
         );
@@ -71,25 +71,24 @@ class FoodAnalysisApi {
         final code = apiErrorCode(response.body);
         throw FoodApiException(
           switch (response.statusCode) {
-            401 => 'Oturumunuz doğrulanamadı. Yeniden giriş yapın.',
-            403 => 'Bu işleme erişim izniniz bulunmuyor.',
-            404 => 'Analiz veya besin bulunamadı.',
+            401 => 'Oturumun doğrulanamadı. Yeniden giriş yap.',
+            403 => 'Bu işlem için iznin yok.',
+            404 => 'Aradığın kayıt bulunamadı.',
             409 =>
               code == 'food_analysis_not_ready'
                   ? foodFailureMessage(code)
-                  : 'İstek mevcut kayıtla çakışıyor. Analiz veya öğün durumunu kontrol edin.',
-            413 =>
-              'Görsel en fazla 4 MiB olabilir. Daha küçük bir fotoğraf seçin.',
-            415 => 'Yalnız JPEG veya PNG fotoğrafları kullanılabilir.',
+                  : 'Bu işlem zaten yapılmış olabilir. Durumu yeniden kontrol et.',
+            413 => 'Fotoğraf çok büyük. En fazla 4 MB olabilir.',
+            415 => 'Yalnız JPEG veya PNG fotoğraf kullanılabilir.',
             422 =>
               code == null
-                  ? 'Görsel veya öğün bilgileri kabul edilmedi. Seçimleri kontrol edin.'
+                  ? 'Bu bilgiler kabul edilmedi. Yemekleri ve miktarları kontrol et.'
                   : foodFailureMessage(code),
             429 =>
-              'Analiz kotası dolu veya devam eden bir analiz var. Bir süre sonra yeniden deneyin.',
+              'Şimdilik fotoğraf hakkın doldu ya da önceki fotoğraf hâlâ inceleniyor. Biraz sonra yeniden dene.',
             503 =>
-              'Fotoğraf analizi şu anda kullanılamıyor. Daha sonra deneyebilir veya manuel öğün ekleyebilirsiniz.',
-            _ => 'İşlem tamamlanamadı. Bağlantınızı ve durumu kontrol edin.',
+              'Fotoğraf inceleme şu an kapalı. Öğününü kendin yazabilirsin.',
+            _ => 'İşlem tamamlanamadı. Biraz sonra yeniden dene.',
           },
           status: response.statusCode,
           code: code,
@@ -102,7 +101,7 @@ class FoodAnalysisApi {
       rethrow;
     } on LoginApiException {
       throw FoodApiException(
-        'Oturumunuz doğrulanamadı. Yeniden giriş yapın.',
+        'Oturumun doğrulanamadı. Yeniden giriş yap.',
         status: 401,
         uncertain: mutation,
       );
@@ -113,17 +112,17 @@ class FoodAnalysisApi {
       );
     } on TimeoutException {
       throw FoodApiException(
-        'İstek zaman aşımına uğradı. Durumu kontrol edin.',
+        'Yanıt gelmesi çok uzun sürdü. Yeniden dene.',
         uncertain: mutation,
       );
     } on IOException {
       throw FoodApiException(
-        'Bağlantı kurulamadı veya kesildi.',
+        'Bağlantı kurulamadı. İnternetini kontrol et.',
         uncertain: mutation,
       );
     } on FormatException {
       throw FoodApiException(
-        'Sunucu yanıtı doğrulanamadı.',
+        'Gelen yanıt okunamadı. Biraz sonra yeniden dene.',
         uncertain: mutation,
       );
     }

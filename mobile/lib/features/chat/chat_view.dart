@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../appearance/limely_palette.dart';
+import '../notifications/notification_center.dart';
 import '../onboarding/limely_mascot.dart';
 import '../onboarding/onboarding_theme.dart';
 
@@ -72,7 +74,7 @@ class ChatView extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _header(),
+                        _header(context),
                         const SizedBox(height: 21),
                         _hero(context),
                         const SizedBox(height: 17),
@@ -91,7 +93,7 @@ class ChatView extends StatelessWidget {
                         else if (connected) ...[
                           _expert(),
                           if (transcript.isEmpty)
-                            _empty()
+                            _empty(context)
                           else ...[
                             const SizedBox(height: 20),
                             if (dayLabel != null)
@@ -135,14 +137,14 @@ class ChatView extends StatelessWidget {
                 ),
               ),
             ),
-            _composer(ready),
+            _composer(context, ready),
           ],
         ),
       ),
     );
   }
 
-  Widget _header() => Row(
+  Widget _header(BuildContext context) => Row(
     children: [
       Expanded(
         child: Align(
@@ -157,19 +159,13 @@ class ChatView extends StatelessWidget {
           ),
         ),
       ),
-      const Tooltip(
-        message: 'Bildirimler henüz kullanıma açık değil',
-        child: SizedBox.square(
-          dimension: 44,
-          child: Center(child: OnboardingIcon('bell', size: 25)),
-        ),
-      ),
-      const SizedBox(width: 12),
+      const NotificationBell(),
+      const SizedBox(width: 8),
       Semantics(
         label: 'Hesabım',
         button: onProfile != null,
         child: Material(
-          color: const Color(0xFFE1EDD3),
+          color: LimelyPalette.of(context).avatar,
           shape: const CircleBorder(),
           child: InkWell(
             onTap: onProfile,
@@ -313,7 +309,7 @@ class ChatView extends StatelessWidget {
             ),
           ),
   );
-  Widget _empty() => Padding(
+  Widget _empty(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 28, 16, 20),
     child: Column(
       children: [
@@ -323,9 +319,9 @@ class ChatView extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: OnboardingTheme.soft,
+                  color: LimelyPalette.of(context).soft,
                 ),
                 alignment: Alignment.center,
                 child: const LimelyMascot(size: 146),
@@ -429,7 +425,7 @@ class ChatView extends StatelessWidget {
           ],
         ),
       );
-  Widget _composer(bool ready) => Container(
+  Widget _composer(BuildContext context, bool ready) => Container(
     padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
     decoration: const BoxDecoration(
       color: OnboardingTheme.background,
@@ -454,7 +450,7 @@ class ChatView extends StatelessWidget {
               onPressed: ready ? onAttach : null,
               tooltip: 'Dosya ekle',
               style: IconButton.styleFrom(
-                backgroundColor: OnboardingTheme.soft,
+                backgroundColor: LimelyPalette.of(context).soft,
                 minimumSize: const Size(42, 44),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -558,7 +554,7 @@ class ChatBubble extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 20),
               child: CircleAvatar(
                 radius: 12.5,
-                backgroundColor: const Color(0xFFE1EDD3),
+                backgroundColor: LimelyPalette.of(context).avatar,
                 child: Text(
                   chatInitials(author),
                   style: const TextStyle(
@@ -662,7 +658,7 @@ class ChatFileCard extends StatelessWidget {
                 height: 42,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: OnboardingTheme.soft,
+                  color: LimelyPalette.of(context).soft,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const OnboardingIcon('file', size: 21),

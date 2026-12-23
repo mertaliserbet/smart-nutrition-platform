@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../appearance/limely_palette.dart';
 import '../onboarding/onboarding_theme.dart';
 import 'nutrition_plan_api.dart';
 
@@ -128,7 +129,9 @@ class PlanSheetHeader extends StatelessWidget {
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
             tooltip: 'Kapat',
-            style: IconButton.styleFrom(backgroundColor: OnboardingTheme.soft),
+            style: IconButton.styleFrom(
+              backgroundColor: LimelyPalette.of(context).soft,
+            ),
             icon: const OnboardingIcon('x', size: 19),
           ),
         ],

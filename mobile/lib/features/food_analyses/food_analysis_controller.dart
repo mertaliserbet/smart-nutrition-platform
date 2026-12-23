@@ -12,6 +12,7 @@ class FoodAnalysisController extends ChangeNotifier {
     this.meals, {
     this.pollInterval = const Duration(milliseconds: 1500),
     this.maxPolls = 60,
+    this.calculateDelay = const Duration(milliseconds: 350),
   }) : session = api.session,
        owner = api.session.user?.id,
        _continuity = api.session.accountContinuity {
@@ -22,7 +23,7 @@ class FoodAnalysisController extends ChangeNotifier {
   final AuthSession session;
   final String? owner;
   final Object? _continuity;
-  final Duration pollInterval;
+  final Duration pollInterval, calculateDelay;
   final int maxPolls;
   FoodImage? image;
   String? requestId, analysisId, error;
@@ -35,13 +36,14 @@ class FoodAnalysisController extends ChangeNotifier {
   bool busy = false,
       confirmed = false,
       confirmationUncertain = false,
-      saving = false;
+      saving = false,
+      calculating = false;
   bool _disposed = false, _active = true, _ownerChanged = false;
   bool _authenticationPaused = false, _resumePending = false;
   bool get authenticationPaused => _authenticationPaused && !_ownerChanged;
   int _generation = 0, _draft = 0, _polls = 0;
-  Timer? _timer;
-  String mealType = 'lunch', note = '';
+  Timer? _timer, _calculation;
+  String mealType = mealTypeAt(DateTime.now()), note = '';
   DateTime consumedAt = DateTime.now();
   bool get authorized =>
       !_ownerChanged &&
@@ -69,7 +71,27 @@ class FoodAnalysisController extends ChangeNotifier {
       generation == _generation &&
       (_sameVerifiedSession || authorized);
   void _emit() {
+    _planCalculation();
     if (!_disposed) notifyListeners();
+  }
+
+  /// Keeps the server's values up to date without a separate button. A failed
+  /// calculation waits for an edit or an explicit retry.
+  void _planCalculation() {
+    if (_disposed ||
+        !_active ||
+        !canEdit ||
+        !usable ||
+        preview != null ||
+        calculating ||
+        error != null ||
+        _items.isEmpty ||
+        !_items.every((v) => v.valid)) {
+      _calculation?.cancel();
+      _calculation = null;
+      return;
+    }
+    _calculation ??= Timer(calculateDelay, () => unawaited(calculate()));
   }
 
   void _sessionChanged() {
@@ -95,7 +117,7 @@ class FoodAnalysisController extends ChangeNotifier {
       requestId = null;
       analysisId = null;
       confirmationUncertain = false;
-      error = 'Oturum değişti. Yeniden giriş yapın.';
+      error = 'Oturumun değişti. Yeniden giriş yap.';
       _emit();
     } else if (_authenticationPaused) {
       _authenticationPaused = false;
@@ -122,6 +144,7 @@ class FoodAnalysisController extends ChangeNotifier {
     _active = active;
     _timer?.cancel();
     if (active) _resumeAfterAuthentication();
+    _planCalculation();
     if (active &&
         authorized &&
         !busy &&
@@ -181,7 +204,7 @@ class FoodAnalysisController extends ChangeNotifier {
     }
     if (_polls >= maxPolls) {
       error =
-          'Analiz beklenenden uzun sürdü. Durumu yeniden kontrol edebilirsiniz.';
+          'Bu iş beklediğimizden uzun sürdü. Birazdan yeniden bakabilirsin.';
       _emit();
       return;
     }
@@ -227,7 +250,8 @@ class FoodAnalysisController extends ChangeNotifier {
           matches = m;
           if (m.mealId != null) {
             confirmationUncertain = true;
-            error = 'Bu analizle öğün kaydedilmiş. Kaydı kontrol edin.';
+            error =
+                'Bu fotoğrafla daha önce öğün kaydedilmiş. Kaydı kontrol et.';
           }
         }
       }
@@ -245,6 +269,8 @@ class FoodAnalysisController extends ChangeNotifier {
 
   void _invalidate() {
     ++_draft;
+    _calculation?.cancel();
+    _calculation = null;
     preview = null;
     confirmed = false;
   }
@@ -254,7 +280,8 @@ class FoodAnalysisController extends ChangeNotifier {
     if (type != null) mealType = type;
     if (time != null) consumedAt = time;
     if (text != null) note = text;
-    _invalidate();
+    // The values do not depend on these, but they were not confirmed yet.
+    confirmed = false;
     _emit();
   }
 
@@ -310,7 +337,10 @@ class FoodAnalysisController extends ChangeNotifier {
   }
 
   Future<void> calculate() async {
+    _calculation?.cancel();
+    _calculation = null;
     if (!canEdit ||
+        calculating ||
         !_active ||
         !usable ||
         _items.isEmpty ||
@@ -321,7 +351,7 @@ class FoodAnalysisController extends ChangeNotifier {
     final choices = List<FoodSelection>.of(_items);
     preview = null;
     confirmed = false;
-    busy = true;
+    calculating = true;
     error = null;
     _emit();
     try {
@@ -330,11 +360,8 @@ class FoodAnalysisController extends ChangeNotifier {
     } catch (e) {
       if (_current(g) && d == _draft) error = _message(e);
     } finally {
-      if (_belongs(g)) {
-        busy = false;
-        _emit();
-        _resumeAfterAuthentication();
-      }
+      calculating = false;
+      if (_belongs(g)) _emit();
     }
   }
 
@@ -369,7 +396,7 @@ class FoodAnalysisController extends ChangeNotifier {
             !authorized ||
             e is MealLogApiException && (e.uncertain || e.statusCode == 409);
         error = confirmationUncertain
-            ? 'Kaydın sonucu kesinleşmedi. Yeniden onay göndermeden kaydı kontrol edin.'
+            ? 'Öğünün kaydedildi mi, emin olamadık. Yeniden kaydetmeden önce kontrol et.'
             : _message(e);
       }
     } finally {
@@ -398,7 +425,7 @@ class FoodAnalysisController extends ChangeNotifier {
       if (!_current(g)) return;
       if (m.mealId == null) {
         error =
-            'Henüz kayıt bulunamadı. Bir süre sonra tekrar kontrol edin veya öğün geçmişine bakın.';
+            'Kayıt henüz görünmüyor. Biraz sonra yeniden kontrol et ya da öğün geçmişine bak.';
       } else {
         final meal = await meals.get(m.mealId!);
         if (_current(g)) {
@@ -425,12 +452,13 @@ class FoodAnalysisController extends ChangeNotifier {
       ? e.message
       : e is MealLogApiException
       ? e.message
-      : 'İşlem tamamlanamadı. Bağlantınızı kontrol edip yeniden deneyin.';
+      : 'İşlem tamamlanamadı. Bağlantını kontrol edip yeniden dene.';
   @override
   void dispose() {
     _disposed = true;
     ++_generation;
     _timer?.cancel();
+    _calculation?.cancel();
     session.removeListener(_sessionChanged);
     image = null;
     _items = [];

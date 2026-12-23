@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../appearance/limely_palette.dart';
 import '../nutrition/nutrition_plan_api.dart';
 import '../onboarding/onboarding_theme.dart';
 import '../personal_nutrition_targets/personal_nutrition_target_api.dart';
@@ -12,8 +13,12 @@ class DayProgress extends StatelessWidget {
     required this.target,
     required this.label,
     this.height = 7,
+    this.energy = false,
     super.key,
   });
+
+  /// Energy may have its own color; the other nutrients share one.
+  final bool energy;
   final NutrientTotal? total;
   final EffectiveNutritionTarget target;
   final String label;
@@ -32,6 +37,7 @@ class DayProgress extends StatelessWidget {
     final ratio = valid
         ? (total!.value / target.value!).clamp(0, 1).toDouble()
         : 0.0;
+    final palette = LimelyPalette.of(context);
     return Semantics(
       label: label,
       value: valid
@@ -43,16 +49,18 @@ class DayProgress extends StatelessWidget {
           height: height,
           child: Stack(
             children: [
-              const Positioned.fill(
-                child: ColoredBox(color: OnboardingTheme.border),
+              Positioned.fill(
+                child: ColoredBox(
+                  color: energy ? palette.energyTrack : palette.macroTrack,
+                ),
               ),
               FractionallySizedBox(
                 widthFactor: ratio,
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF83B977), OnboardingTheme.lime],
+                    gradient: LinearGradient(
+                      colors: energy ? palette.energy : palette.macro,
                     ),
                   ),
                 ),
@@ -73,12 +81,14 @@ class DayEnergyCard extends StatelessWidget {
     required this.onRetryMeals,
     required this.onRetryTargets,
     required this.onTargets,
+    required this.day,
     super.key,
   });
   final AsyncSnapshot<DashboardMeals> meals;
   final AsyncSnapshot<NutritionPlanResponse?> plan;
   final AsyncSnapshot<PersonalNutritionTargetResponse> targets;
   final VoidCallback onRetryMeals, onRetryTargets, onTargets;
+  final DateTime day;
 
   String _amount(
     NutrientTotal total,
@@ -99,6 +109,7 @@ class DayEnergyCard extends StatelessWidget {
       'dailyCaloriesTargetKcal',
       targets,
       plan: plan,
+      day: day,
     );
     final macroTargets = [
       for (final key in [
@@ -109,6 +120,19 @@ class DayEnergyCard extends StatelessWidget {
         EffectiveNutritionTarget.resolve(key, targets),
     ];
     final data = meals.data;
+    final allTargets = [energyTarget, ...macroTargets];
+    final noTargets = allTargets.every(
+      (target) => !target.loading && !target.failed && target.value == null,
+    );
+    // Unknown calories would make any remaining amount wrong.
+    final remaining =
+        data == null ||
+            data.calories.missing > 0 ||
+            energyTarget.value == null ||
+            energyTarget.loading ||
+            energyTarget.failed
+        ? null
+        : (energyTarget.value! - data.calories.value).round();
     return DaySurface(
       label: 'Günlük hedeflerim',
       onTap: onTargets,
@@ -167,20 +191,38 @@ class DayEnergyCard extends StatelessWidget {
               target: energyTarget,
               label: 'Günlük enerji ilerlemesi',
               height: 12,
+              energy: true,
             ),
-            const SizedBox(height: 17),
-            for (final (index, entry) in [
-              (name: 'Protein', value: data.protein),
-              (name: 'Karbonhidrat', value: data.carbs),
-              (name: 'Yağ', value: data.fat),
-            ].indexed) ...[
-              _MacroRow(
-                name: entry.name,
-                amount: _amount(entry.value, macroTargets[index], 'g'),
-                total: entry.value,
-                target: macroTargets[index],
+            if (remaining != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                remaining > 0
+                    ? '${dayNumber(remaining)} kcal kaldı'
+                    : remaining == 0
+                    ? 'Günlük hedefine ulaştın'
+                    : 'Hedefinin ${dayNumber(-remaining)} kcal üzerindesin',
+                key: const ValueKey('day-remaining'),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              if (index < 2) const SizedBox(height: 12),
+            ],
+            if (!noTargets || data.records.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              for (final (index, entry) in [
+                (name: 'Protein', value: data.protein),
+                (name: 'Karbonhidrat', value: data.carbs),
+                (name: 'Yağ', value: data.fat),
+              ].indexed) ...[
+                _MacroRow(
+                  name: entry.name,
+                  amount: _amount(entry.value, macroTargets[index], 'g'),
+                  total: entry.value,
+                  target: macroTargets[index],
+                ),
+                if (index < 2) const SizedBox(height: 12),
+              ],
             ],
             if (data.calories.missing > 0)
               Padding(
@@ -205,14 +247,6 @@ class DayEnergyCard extends StatelessWidget {
                   style: TextStyle(fontSize: 13, color: OnboardingTheme.muted),
                 ),
               ),
-            if (data.records.isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 12),
-                child: Text(
-                  'Bugün henüz öğün kaydın yok.',
-                  style: TextStyle(fontSize: 13, color: OnboardingTheme.muted),
-                ),
-              ),
           ],
           if (energyTarget.loading ||
               macroTargets.any((value) => value.loading))
@@ -231,21 +265,25 @@ class DayEnergyCard extends StatelessWidget {
                 onPressed: onRetryTargets,
                 child: const Text('Hedefleri yenile'),
               ),
-          ] else if (energyTarget.value == null &&
-              macroTargets.every((value) => value.value == null))
-            const Padding(
-              padding: EdgeInsets.only(top: 10),
-              child: Text(
-                'Henüz hedef belirlenmedi',
-                style: TextStyle(fontSize: 13, color: OnboardingTheme.muted),
+          ] else if (noTargets) ...[
+            const SizedBox(height: 10),
+            const Text(
+              'Hedef koyarsan gün içinde ne kadar kaldığını burada görürsün.',
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.4,
+                color: OnboardingTheme.muted,
               ),
-            )
-          else
+            ),
+            const SizedBox(height: 12),
+            DayTargetButton(onPressed: onTargets),
+          ] else
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(
-                energyTarget.source == 'Diyetisyen programı'
-                    ? 'Enerji: Diyetisyen programı${macroTargets.any((target) => target.value != null) ? ' · Makrolar: Kişisel hedefler' : ' · Makro hedefi belirlenmedi'}'
+                energyTarget.source != null &&
+                        energyTarget.source != 'Kişisel hedef'
+                    ? 'Enerji: ${energyTarget.source}${macroTargets.any((target) => target.value != null) ? ' · Makrolar: Kişisel hedefler' : ' · Makro hedefi belirlenmedi'}'
                     : 'Kişisel hedefler',
                 style: const TextStyle(
                   fontSize: 12,

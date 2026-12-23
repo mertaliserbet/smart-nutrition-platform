@@ -27,11 +27,13 @@ class WaterSummaryCard extends StatefulWidget {
     this.showHistory = false,
     this.target,
     this.limely = false,
+    this.onTarget,
     super.key,
   });
   final WaterLogApi? api;
   final EffectiveNutritionTarget? target;
   final bool limely;
+  final VoidCallback? onTarget;
   final DateTime Function() now;
   final bool active, showHistory;
   final int refreshRevision;
@@ -312,6 +314,7 @@ class _WaterSummaryCardState extends State<WaterSummaryCard>
             ? () => _open(WaterHistoryPage(api: _api, now: widget.now))
             : null,
         onRetry: _load,
+        onTarget: widget.onTarget,
       );
     }
     final day = _day?.from ?? widget.now().toLocal();

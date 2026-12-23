@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../appearance/limely_palette.dart';
+import '../notifications/notification_center.dart';
 import '../onboarding/limely_mascot.dart';
 import '../onboarding/onboarding_theme.dart';
 import 'body_measurement_api.dart';
@@ -254,7 +256,7 @@ class _MeasurementOverviewState extends State<MeasurementOverview> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: OnboardingTheme.soft,
+                    color: LimelyPalette.of(context).soft,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: const Row(
@@ -336,20 +338,13 @@ class _MeasurementOverviewState extends State<MeasurementOverview> {
             ),
           ),
         ),
-        const Tooltip(
-          message: 'Bildirimler henüz kullanıma açık değil',
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Center(child: OnboardingIcon('bell', size: 25)),
-          ),
-        ),
-        const SizedBox(width: 12),
+        const NotificationBell(),
+        const SizedBox(width: 8),
         Semantics(
           label: 'Hesabım',
           button: widget.onProfile != null,
           child: Material(
-            color: const Color(0xFFE1EDD3),
+            color: LimelyPalette.of(context).avatar,
             shape: const CircleBorder(),
             child: InkWell(
               onTap: widget.onProfile,
@@ -716,7 +711,7 @@ class _MeasurementOverviewState extends State<MeasurementOverview> {
                     decoration: BoxDecoration(
                       color: field == 'bodyFatPercent'
                           ? const Color(0xFFFBF1C9)
-                          : OnboardingTheme.soft,
+                          : LimelyPalette.of(context).soft,
                       borderRadius: BorderRadius.circular(9),
                     ),
                     child: Center(
@@ -877,7 +872,7 @@ class _MeasurementOverviewState extends State<MeasurementOverview> {
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       decoration: BoxDecoration(
                         color: first
-                            ? OnboardingTheme.soft
+                            ? LimelyPalette.of(context).soft
                             : const Color(0xFFF1F5EB),
                         borderRadius: BorderRadius.circular(12),
                       ),

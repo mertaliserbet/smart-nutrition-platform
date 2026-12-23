@@ -241,7 +241,7 @@ class _ClientTaskDetailPageState extends State<ClientTaskDetailPage>
                   subtitle: Text(
                     _task!.dueAt == null
                         ? 'Son tarih belirlenmeden açılamaz.'
-                        : 'Yalnız tercih kaydedilir; bildirim gönderimi henüz desteklenmiyor.',
+                        : 'Son tarihten bir gün önce Bildirimler bölümünde görünür. Uygulama kapalıyken bildirim gelmez.',
                   ),
                   value: _task!.isReminderEnabled,
                   onChanged: _saving || _task!.dueAt == null

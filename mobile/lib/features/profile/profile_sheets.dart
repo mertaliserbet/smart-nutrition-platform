@@ -1,11 +1,20 @@
 import 'package:flutter/material.dart';
+import '../appearance/appearance_picker.dart';
+import '../appearance/limely_palette.dart';
 import '../auth/auth_session.dart';
 import '../auth/login_api.dart';
 import '../dietitians/dietitian_api.dart';
 import '../onboarding/onboarding_theme.dart';
 import 'profile_widgets.dart';
 
-enum ProfileSheetKind { details, security, professional, about, logout }
+enum ProfileSheetKind {
+  details,
+  security,
+  appearance,
+  professional,
+  about,
+  logout,
+}
 
 enum ProfileAction { resetPassword, applyExpert, expertWeb, signOut, refresh }
 
@@ -143,6 +152,7 @@ class _ProfileSheetState extends State<ProfileSheet> {
                   title: switch (widget.kind) {
                     ProfileSheetKind.details => 'Kişisel bilgilerim',
                     ProfileSheetKind.security => 'Hesap güvenliği',
+                    ProfileSheetKind.appearance => 'Görünüm',
                     ProfileSheetKind.professional =>
                       widget.professional?.isVerified == true
                           ? 'Diyetisyen profilin'
@@ -153,6 +163,7 @@ class _ProfileSheetState extends State<ProfileSheet> {
                   closeLabel: switch (widget.kind) {
                     ProfileSheetKind.details => 'Kişisel bilgileri kapat',
                     ProfileSheetKind.security => 'Hesap güvenliğini kapat',
+                    ProfileSheetKind.appearance => 'Görünüm seçimini kapat',
                     ProfileSheetKind.professional =>
                       'Diyetisyen başvuru bilgisini kapat',
                     ProfileSheetKind.about => 'Limely bilgisini kapat',
@@ -163,6 +174,7 @@ class _ProfileSheetState extends State<ProfileSheet> {
                 ...switch (widget.kind) {
                   ProfileSheetKind.details => _details(),
                   ProfileSheetKind.security => _security(),
+                  ProfileSheetKind.appearance => _appearance(),
                   ProfileSheetKind.professional => _professional(),
                   ProfileSheetKind.about => _about(),
                   ProfileSheetKind.logout => _logout(),
@@ -189,7 +201,7 @@ class _ProfileSheetState extends State<ProfileSheet> {
     ),
     const SizedBox(height: 18),
     ProfileSurface(
-      color: OnboardingTheme.soft,
+      color: LimelyPalette.of(context).soft,
       padding: const EdgeInsets.all(16),
       radius: 18,
       child: Row(
@@ -229,6 +241,15 @@ class _ProfileSheetState extends State<ProfileSheet> {
       'E-posta durumu',
       ProfileVerification(verified: widget.user.isEmailVerified),
     ),
+    _back(),
+  ];
+  List<Widget> _appearance() => [
+    const Text(
+      'Uygulamanın renklerini seç. Seçimin yalnız bu cihazda, senin hesabında geçerli olur.',
+      style: OnboardingTheme.hint,
+    ),
+    const SizedBox(height: 18),
+    const AppearancePicker(),
     _back(),
   ];
   List<Widget> _security() => [
@@ -355,7 +376,7 @@ class _ProfileSheetState extends State<ProfileSheet> {
                 height: 28,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: OnboardingTheme.soft,
+                  color: LimelyPalette.of(context).soft,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -433,8 +454,8 @@ class _ProfileSheetState extends State<ProfileSheet> {
       style: OnboardingTheme.hint,
     ),
     const SizedBox(height: 15),
-    const ProfileSurface(
-      color: OnboardingTheme.soft,
+    ProfileSurface(
+      color: LimelyPalette.of(context).soft,
       padding: EdgeInsets.all(14),
       radius: 16,
       child: Row(

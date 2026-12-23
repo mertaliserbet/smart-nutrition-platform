@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_nutrition_mobile/core/theme/app_theme.dart';
 import 'package:smart_nutrition_mobile/features/auth/auth_session.dart';
+import 'package:smart_nutrition_mobile/features/food_analyses/food_analysis_api.dart';
 import 'package:smart_nutrition_mobile/features/nutrition/manual_meal_log_page.dart';
 import 'package:smart_nutrition_mobile/features/nutrition/meal_log_api.dart';
 import 'package:smart_nutrition_mobile/features/nutrition/meal_log_history_page.dart';
 import 'package:smart_nutrition_mobile/features/nutrition/meal_log_detail_page.dart';
+import 'food_analysis_test_support.dart';
 import 'meal_log_test_support.dart';
 
 void main() {
@@ -49,56 +51,103 @@ void main() {
   }
 
   testWidgets(
-    'validates type/name, gram positivity and nonnegative nutrient numbers',
+    'typed food needs a name, positive grams and nonnegative values',
     (tester) async {
       await open(tester, ManualMealLogPage(api: api));
-      await tapVisible(tester, find.text('Kaydet'));
-      expect(find.text('Bir öğün türü seçin.'), findsOneWidget);
-      expect(find.text('Yemek adını girin.'), findsOneWidget);
-      await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Öğle'));
+      expect(saveButton(tester).onPressed, isNull);
+      await tapVisible(tester, find.text(typedFood));
+      await tapVisible(tester, find.text('Listeye ekle'));
+      expect(find.text('Yemek adını gir.'), findsOneWidget);
       await tester.enterText(mealField('Yemek adı'), 'Sentetik öğün');
       for (final bad in ['0', '-1', 'NaN', 'Infinity', '1e3', '12,3,4']) {
         await tester.enterText(mealField('Miktar (gram)'), bad);
-        await tapVisible(tester, find.text('Kaydet'));
+        await tapVisible(tester, find.text('Listeye ekle'));
         expect(find.textContaining('Sıfırdan büyük'), findsOneWidget);
       }
       await tester.enterText(mealField('Miktar (gram)'), '');
       await tester.enterText(mealField('Protein (g)'), '-1');
-      await tapVisible(tester, find.text('Kaydet'));
-      expect(
-        find.text('Sıfır veya daha büyük bir sayı girin.'),
-        findsOneWidget,
-      );
+      await tapVisible(tester, find.text('Listeye ekle'));
+      expect(find.text('Sıfır veya daha büyük bir sayı gir.'), findsOneWidget);
       expect(api.creates, 0);
     },
   );
+  testWidgets('a searched food fills its values and follows the amount', (
+    tester,
+  ) async {
+    final foods = FoodTestApi(session);
+    await open(tester, ManualMealLogPage(api: api, foodApi: foods));
+    await tester.enterText(find.byType(TextField).first, 'muz');
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.enterText(find.byType(TextField).first, 'muz o');
+    await tester.pumpAndSettle();
+    expect(foods.searches, 1);
+    // 97 kcal per 100 g and one banana of 115 g.
+    expect(find.text('112 kcal'), findsOneWidget);
+    await tapVisible(tester, find.text('Muz, olgun'));
+    expect(find.text('1 muz'), findsOneWidget);
+    await tapVisible(tester, find.byTooltip('Muz, olgun artır'));
+    expect(find.text('1,5 muz'), findsOneWidget);
+    expect(find.text('167 kcal'), findsNWidgets(2));
+    await tapVisible(tester, find.text('Öğünü kaydet'));
+    final item = (api.lastBody!['items'] as List).single as Map;
+    expect(item, {
+      'displayName': 'Muz, olgun',
+      'quantityGrams': 172.5,
+      'caloriesKcal': 167.32,
+      'proteinGrams': 1.28,
+      'carbsGrams': null,
+      'fatGrams': 0,
+      'isEstimated': true,
+    });
+    expect(api.lastBody!['source'], 'manual');
+  });
+  testWidgets('grams replace the portion and a failed search can be retried', (
+    tester,
+  ) async {
+    final foods = FoodTestApi(session)
+      ..searchError = const FoodApiException('Bağlantı kurulamadı.');
+    await open(tester, ManualMealLogPage(api: api, foodApi: foods));
+    await tester.enterText(find.byType(TextField).first, 'muz');
+    await tester.pumpAndSettle();
+    expect(find.text('Bağlantı kurulamadı.'), findsOneWidget);
+    foods.searchError = null;
+    await tapVisible(tester, find.text('Yeniden dene'));
+    await tapVisible(tester, find.text('Muz, olgun'));
+    await tapVisible(tester, find.text('Düzenle'));
+    await tester.enterText(find.byType(TextField).last, '0');
+    await tapVisible(tester, find.text('Uygula'));
+    expect(find.textContaining('Sıfırdan büyük'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '200');
+    await tapVisible(tester, find.text('Uygula'));
+    expect(find.text('194 kcal'), findsNWidgets(2));
+    expect(find.text('200 g · pişmeden önce'), findsOneWidget);
+    await tapVisible(tester, find.text('Çıkar'));
+    expect(saveButton(tester).onPressed, isNull);
+  });
   testWidgets('creates once with comma numbers, nulls, UTC and no clientId', (
     tester,
   ) async {
     final pending = Completer<MealLog>();
     api.pendingCreate = pending.future;
     await open(tester, ManualMealLogPage(api: api));
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Öğle'));
+    await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Öğle'));
+    await tapVisible(tester, find.text(typedFood));
     await tester.enterText(mealField('Yemek adı'), 'Sentetik öğün');
     await tester.enterText(mealField('Miktar (gram)'), '125,5');
     await tester.enterText(mealField('Kalori (kcal)'), '0');
     await tester.enterText(mealField('Protein (g)'), '12,5');
+    await tapVisible(tester, find.text('Listeye ekle'));
+    await tapVisible(tester, find.text('Not ekle'));
     await tester.enterText(mealField('Not'), 'Sentetik not');
-    await tester.ensureVisible(find.text('Kaydet'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Kaydet'));
+    await tester.tap(find.text('Öğünü kaydet'));
     await tester.pump();
     expect(api.creates, 1);
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
-    expect(
-      tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Kaydet'))
-          .onPressed,
-      isNull,
-    );
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(saveButton(tester).onPressed, isNull);
     final body = api.lastBody!;
     expect(body.containsKey('clientId'), isFalse);
     expect(body['source'], 'manual');
+    expect(body['mealType'], 'lunch');
     expect(DateTime.parse(body['consumedAt'] as String).isUtc, isTrue);
     final item = (body['items'] as List).single as Map<String, Object?>;
     expect(item['quantityGrams'], 125.5);
@@ -115,23 +164,74 @@ void main() {
     (tester) async {
       await open(tester, ManualMealLogPage(api: api, initial: sampleMeal()));
       expect(find.text('Sentetik çorba'), findsOneWidget);
+      await tapVisible(tester, find.text('Not ekle'));
       await tester.enterText(mealField('Not'), 'Düzeltilen not');
-      await tapVisible(tester, find.text('Kaydet'));
+      await tapVisible(tester, find.text('Öğünü kaydet'));
       expect(api.updates, 1);
       expect(api.lastBody!.containsKey('items'), isFalse);
       expect(api.lastBody!.containsKey('source'), isFalse);
       expect(api.lastBody!['note'], 'Düzeltilen not');
     },
   );
+  testWidgets('a new amount scales saved values until they are typed over', (
+    tester,
+  ) async {
+    final saved = sampleMeal();
+    final meal = MealLog(
+      id: saved.id,
+      clientId: saved.clientId,
+      mealType: saved.mealType,
+      consumedAt: saved.consumedAt,
+      createdAt: saved.createdAt,
+      source: 'manual',
+      items: [
+        MealLogItem(
+          id: saved.items.single.id,
+          mealLogId: saved.id,
+          displayName: 'Pilav',
+          isEstimated: true,
+          quantityGrams: 200,
+          caloriesKcal: 343.28,
+          proteinGrams: 5,
+        ),
+      ],
+    );
+    await open(tester, ManualMealLogPage(api: api, initial: meal));
+    await tapVisible(tester, find.text('Düzenle'));
+    await tester.enterText(mealField('Protein (g)'), '9');
+    await tester.enterText(mealField('Miktar (gram)'), '100');
+    await tapVisible(tester, find.text('Uygula'));
+    await tapVisible(tester, find.text('Öğünü kaydet'));
+    final item = (api.lastBody!['items'] as List).single as Map;
+    expect(item['quantityGrams'], 100);
+    expect(item['caloriesKcal'], 171.64);
+    expect(item['proteinGrams'], 9);
+    expect(item['carbsGrams'], isNull);
+  });
+  testWidgets('editing one saved food sends the complete new list', (
+    tester,
+  ) async {
+    await open(tester, ManualMealLogPage(api: api, initial: sampleMeal()));
+    await tapVisible(tester, find.text('Düzenle'));
+    expect(find.text('12,5'), findsOneWidget);
+    await tester.enterText(mealField('Kalori (kcal)'), '90');
+    await tapVisible(tester, find.text('Uygula'));
+    await tapVisible(tester, find.text('Öğünü kaydet'));
+    final item = (api.lastBody!['items'] as List).single as Map;
+    expect(item['caloriesKcal'], 90);
+    expect(item['proteinGrams'], 12.5);
+    expect(item['carbsGrams'], isNull);
+    expect(item['isEstimated'], isTrue);
+  });
   testWidgets(
     'supports multiple items without dropping fields or unknown values',
     (tester) async {
       await open(tester, ManualMealLogPage(api: api));
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Diğer'));
-      await tester.enterText(mealField('Yemek adı'), 'İlk besin');
-      await tapVisible(tester, find.text('Besin ekle'));
-      await tester.enterText(mealField('Yemek adı').last, 'İkinci besin');
-      await tapVisible(tester, find.text('Kaydet'));
+      await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Diğer'));
+      await addTyped(tester, 'İlk besin');
+      await addTyped(tester, 'İkinci besin');
+      expect(find.text('Kalori henüz yok'), findsOneWidget);
+      await tapVisible(tester, find.text('Öğünü kaydet'));
       expect((api.lastBody!['items'] as List).length, 2);
       expect(api.lastBody!['mealType'], 'other');
       expect(
@@ -148,15 +248,10 @@ void main() {
         uncertain: true,
       );
       await open(tester, ManualMealLogPage(api: api, initial: sampleMeal()));
-      await tapVisible(tester, find.text('Kaydet'));
+      await tapVisible(tester, find.text('Öğünü kaydet'));
       expect(api.updates, 1);
-      expect(find.textContaining('İşlemin sonucu belirsiz'), findsOneWidget);
-      expect(
-        tester
-            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Kaydet'))
-            .onPressed,
-        isNull,
-      );
+      expect(find.textContaining('emin olamadık'), findsOneWidget);
+      expect(saveButton(tester).onPressed, isNull);
       expect(find.text('Sentetik çorba'), findsOneWidget);
     },
   );
@@ -166,17 +261,8 @@ void main() {
       final pending = Completer<MealLog>();
       api.pendingCreate = pending.future;
       await open(tester, ManualMealLogPage(api: api));
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Öğle'));
-      await tester.enterText(mealField('Yemek adı'), 'Sentetik öğün');
-      FocusManager.instance.primaryFocus?.unfocus();
-      await tester.pumpAndSettle();
-      await Scrollable.ensureVisible(
-        tester.element(find.text('Kaydet')),
-        alignment: 0.5,
-      );
-      await tester.ensureVisible(find.text('Kaydet'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Kaydet'));
+      await addTyped(tester, 'Sentetik öğün');
+      await tester.tap(find.text('Öğünü kaydet'));
       await tester.pump();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       await tester.pump();
@@ -185,13 +271,8 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
       expect(api.creates, 1);
-      expect(find.textContaining('Öğün kaydedildi.'), findsOneWidget);
-      expect(
-        tester
-            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Kaydet'))
-            .onPressed,
-        isNull,
-      );
+      expect(find.text('Öğünün kaydedildi.'), findsOneWidget);
+      expect(saveButton(tester).onPressed, isNull);
     },
   );
   testWidgets(
@@ -302,23 +383,33 @@ void main() {
             tester.platformDispatcher.clearPlatformBrightnessTestValue,
           );
           await open(tester, ManualMealLogPage(api: api));
-          for (final label in [
-            'Yemek adı',
-            'Miktar (gram)',
-            'Protein (g)',
-            'Not',
-          ]) {
+          await tapVisible(tester, find.text(typedFood));
+          for (final label in ['Yemek adı', 'Miktar (gram)', 'Protein (g)']) {
             await tester.ensureVisible(mealField(label));
             await tester.pumpAndSettle();
             expect(mealField(label).hitTestable(), findsOneWidget);
             expect(tester.takeException(), isNull);
           }
-          await tapVisible(tester, find.text('Kaydet'));
+          await tester.enterText(mealField('Yemek adı'), 'Sentetik öğün');
+          await tapVisible(tester, find.text('Listeye ekle'));
+          await tapVisible(tester, find.text('Not ekle'));
+          expect(tester.takeException(), isNull);
+          await tapVisible(tester, find.text('Öğünü kaydet'));
+          expect(api.creates, 1);
           expect(tester.takeException(), isNull);
         },
       );
     }
   }
+}
+
+const typedFood = 'Listede yok, değerini ben gireyim';
+FilledButton saveButton(WidgetTester tester) =>
+    tester.widget(find.byType(FilledButton).last);
+Future<void> addTyped(WidgetTester tester, String name) async {
+  await tapVisible(tester, find.text(typedFood));
+  await tester.enterText(mealField('Yemek adı'), name);
+  await tapVisible(tester, find.text('Listeye ekle'));
 }
 
 Finder mealField(String label) => find.ancestor(

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../appearance/limely_palette.dart';
+import '../notifications/notification_center.dart';
 import '../home/day_plan_cards.dart' show dayPlanMeals;
 import '../home/day_widgets.dart' show dayNumber;
 import '../onboarding/limely_mascot.dart';
@@ -50,7 +52,7 @@ class NutritionPlanView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _header(),
+              _header(context),
               const SizedBox(height: 24),
               _hero(context),
               const SizedBox(height: 20),
@@ -97,7 +99,7 @@ class NutritionPlanView extends StatelessWidget {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: OnboardingTheme.soft,
+                        color: LimelyPalette.of(context).soft,
                         borderRadius: BorderRadius.circular(9),
                       ),
                       child: Text(
@@ -167,7 +169,7 @@ class NutritionPlanView extends StatelessWidget {
                     ],
                   ),
                 const SizedBox(height: 8),
-                if (p.dietitianId != null && inPeriod) _review(),
+                if (p.dietitianId != null && inPeriod) _review(context),
                 const SizedBox(height: 18),
                 const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -222,7 +224,7 @@ class NutritionPlanView extends StatelessWidget {
     );
   }
 
-  Widget _header() => Row(
+  Widget _header(BuildContext context) => Row(
     children: [
       Expanded(
         child: Align(
@@ -236,19 +238,13 @@ class NutritionPlanView extends StatelessWidget {
           ),
         ),
       ),
-      const Tooltip(
-        message: 'Bildirimler henüz kullanıma açık değil',
-        child: SizedBox.square(
-          dimension: 44,
-          child: Center(child: OnboardingIcon('bell', size: 25)),
-        ),
-      ),
-      const SizedBox(width: 12),
+      const NotificationBell(),
+      const SizedBox(width: 8),
       Semantics(
         label: 'Hesabım',
         button: onProfile != null,
         child: Material(
-          color: const Color(0xFFE1EDD3),
+          color: LimelyPalette.of(context).avatar,
           shape: const CircleBorder(),
           child: InkWell(
             onTap: onProfile,
@@ -736,8 +732,8 @@ class NutritionPlanView extends StatelessWidget {
     );
   }
 
-  Widget _review() => PlanSurface(
-    color: OnboardingTheme.soft,
+  Widget _review(BuildContext context) => PlanSurface(
+    color: LimelyPalette.of(context).soft,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

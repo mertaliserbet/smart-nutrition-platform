@@ -235,6 +235,13 @@ class FoodAnalysis {
   bool get usable => assessment == 'food' && quality == 'usable';
 }
 
+const foodPreparationLabels = {
+  'raw': 'pişmeden önce',
+  'cooked': 'pişmiş',
+  'ready': 'hazır',
+  'unknown': 'hazırlanışı belirsiz',
+};
+
 class FoodPortion {
   FoodPortion(Object? v) {
     final j = FoodJson.object(v, [
@@ -336,6 +343,7 @@ class FoodItem {
       kind;
   late final bool isActive;
   late final List<String> aliases;
+  String get preparationLabel => foodPreparationLabels[preparation]!;
 
   /// Where the values come from, as the client sees it.
   String get sourceLabel => dataSource != 'project'
@@ -345,6 +353,11 @@ class FoodItem {
       : 'Besin veritabanı';
   late final List<num?> nutrients;
   late final List<FoodPortion> portions;
+
+  /// The household measure offered first, chosen the same way as on the web.
+  FoodPortion? get usualPortion =>
+      portions.where((p) => p.grams >= 15 && p.grams <= 300).firstOrNull ??
+      portions.firstOrNull;
 }
 
 class FoodMatch {
@@ -414,12 +427,46 @@ class FoodSelection {
     this.grams,
     this.portion,
     this.portionAmount,
-  }) : key = newFoodRequestId();
+    String? key,
+  }) : key = key ?? newFoodRequestId();
   final String key, name;
   final int? suggestionIndex;
   final FoodItem? food;
   final num? grams, portionAmount;
   final FoodPortion? portion;
+
+  /// The same row after the person chose a food and how much of it they ate.
+  FoodSelection choose(
+    FoodItem food, {
+    num? grams,
+    FoodPortion? portion,
+    num? portionAmount,
+  }) => FoodSelection(
+    key: key,
+    name: food.name,
+    suggestionIndex: suggestionIndex,
+    food: food,
+    grams: grams,
+    portion: portion,
+    portionAmount: portion == null ? null : portionAmount ?? 1,
+  );
+
+  bool get hasAmount => grams != null || portion != null;
+  num? get totalGrams => portion == null
+      ? grams
+      : portion!.grams * portionAmount! / portion!.amount;
+
+  /// Energy, protein, carbohydrate and fat for the chosen amount.
+  List<num?> get nutrients {
+    final total = totalGrams;
+    return [
+      for (var i = 0; i < 4; i++)
+        food?.nutrients[i] == null || total == null
+            ? null
+            : food!.nutrients[i]! * total / 100,
+    ];
+  }
+
   Map<String, Object?> toJson() => {
     'displayName': name,
     'isEstimated': true,

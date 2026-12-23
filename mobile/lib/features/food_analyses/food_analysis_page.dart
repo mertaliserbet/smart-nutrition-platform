@@ -1,14 +1,16 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../core/theme/app_tokens.dart';
 import '../auth/auth_session.dart';
 import '../nutrition/manual_meal_log_page.dart';
+import '../nutrition/meal_form_widgets.dart';
 import '../nutrition/meal_log_api.dart';
+import '../onboarding/onboarding_theme.dart';
+import 'food_amount_sheet.dart';
 import 'food_analysis_api.dart';
 import 'food_analysis_controller.dart';
 import 'food_analysis_models.dart';
 import 'food_image_picker.dart';
-import 'food_selection_editor.dart';
+import 'food_search.dart';
 
 class FoodAnalysisPage extends StatefulWidget {
   const FoodAnalysisPage({
@@ -100,7 +102,7 @@ class _FoodAnalysisPageState extends State<FoodAnalysisPage>
         setState(
           () => _imageError = e is FoodImageException
               ? e.message
-              : 'Önceki fotoğraf alınamadı. Yeniden seçin.',
+              : 'Önceki fotoğraf alınamadı. Yeniden seç.',
         );
       }
     }
@@ -143,7 +145,7 @@ class _FoodAnalysisPageState extends State<FoodAnalysisPage>
         setState(
           () => _imageError = e is FoodImageException
               ? e.message
-              : 'Fotoğraf seçilemedi. Yeniden deneyin.',
+              : 'Fotoğraf seçilemedi. Yeniden dene.',
         );
       }
     } finally {
@@ -151,59 +153,104 @@ class _FoodAnalysisPageState extends State<FoodAnalysisPage>
     }
   }
 
-  Future<void> _edit(int? index) async {
+  List<FoodItem> _candidates(FoodSelection item) {
+    final index = item.suggestionIndex;
+    final match = index == null ? null : _controller?.matches?.matches[index];
+    // Parts split from a dish keep its index but are not that dish.
+    return match == null || match.name != item.name
+        ? const []
+        : match.candidates;
+  }
+
+  Future<void> _choose(
+    FoodSelection? original,
+    Future<FoodSelection?> Function() ask,
+  ) async {
     final c = _controller!;
     if (!c.canEdit) return;
-    final original = index == null ? FoodSelection(name: '') : c.items[index];
-    final candidates = original.suggestionIndex == null
-        ? const <FoodItem>[]
-        : c.matches?.matches[original.suggestionIndex!].candidates ??
-              const <FoodItem>[];
-    final updated = await editFoodSelection(
-      context,
-      c.api,
-      original,
-      candidates: candidates,
-    );
+    final updated = await ask();
     if (!mounted || !c.canEdit || updated == null) return;
-    if (index == null) {
-      c.add(updated);
-    } else if (index < c.items.length && c.items[index].key == original.key) {
-      c.replace(index, updated);
-    }
+    _put(original, updated);
   }
 
-  Future<void> _date() async {
+  void _put(FoodSelection? original, FoodSelection updated) {
     final c = _controller!;
-    final date = await showDatePicker(
-      context: context,
-      initialDate: c.consumedAt,
-      firstDate: DateTime(1900),
-      lastDate: DateTime(2100),
-    );
-    if (!mounted || date == null || !c.canEdit) return;
-    c.setMetadata(
-      time: DateTime(
-        date.year,
-        date.month,
-        date.day,
-        c.consumedAt.hour,
-        c.consumedAt.minute,
+    String plain(String name) => name.trim().toLowerCase();
+    if (c.items.any(
+      (item) =>
+          item.key != original?.key &&
+          (updated.food != null && item.food?.id == updated.food!.id ||
+              plain(item.name) == plain(updated.name)),
+    )) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${updated.name} zaten listede. Miktarını artırabilirsin.',
+          ),
+        ),
+      );
+      return;
+    }
+    if (original == null) {
+      c.add(updated);
+      return;
+    }
+    final index = c.items.indexWhere((item) => item.key == original.key);
+    if (index >= 0) c.replace(index, updated);
+  }
+
+  Future<void> _search(FoodSelection? item) => _choose(
+    item,
+    () => pickFood(
+      context,
+      _controller!.api,
+      replacing: item,
+      candidates: item == null ? const [] : _candidates(item),
+      allowName: true,
+    ),
+  );
+
+  Future<void> _amount(FoodSelection item, FoodItem food) => _choose(
+    item,
+    () => editFoodAmount(
+      context,
+      _controller!.api,
+      item,
+      food,
+      candidates: _candidates(item),
+    ),
+  );
+
+  Future<void> _changeImage() async {
+    final source = await showMealSheet<FoodImageSource>(
+      context,
+      Builder(
+        builder: (context) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 10,
+          children: [
+            Text('Fotoğrafı değiştir', style: OnboardingTheme.heading(24)),
+            const Text(
+              'Yeni fotoğraf seçersen bu sonuçlar silinir.',
+              style: OnboardingTheme.hint,
+            ),
+            _CameraButton(
+              label: 'Yeniden çek',
+              onPressed: () => Navigator.pop(context, FoodImageSource.camera),
+            ),
+            _GalleryButton(
+              onPressed: () => Navigator.pop(context, FoodImageSource.gallery),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Vazgeç'),
+            ),
+          ],
+        ),
       ),
     );
-  }
-
-  Future<void> _time() async {
-    final c = _controller!;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(c.consumedAt),
-    );
-    if (!mounted || time == null || !c.canEdit) return;
-    final d = c.consumedAt;
-    c.setMetadata(
-      time: DateTime(d.year, d.month, d.day, time.hour, time.minute),
-    );
+    if (mounted && source != null) await _pick(source);
   }
 
   Future<void> _manual() async {
@@ -223,355 +270,418 @@ class _FoodAnalysisPageState extends State<FoodAnalysisPage>
     ModalRoute.isCurrentOf(context);
     _updateActive();
     final c = _controller;
-    final colors = Theme.of(context).colorScheme;
-    final enabled = c?.canEdit == true && !_picking;
-    return PopScope(
+    final visible = c != null && _foreground && c.authorized;
+    final result = visible && c.usable;
+    return MealFormPage(
+      title: 'Fotoğrafla ekle',
       canPop: c?.saving != true,
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Fotoğrafla öğün ekle')),
-        body: c == null
-            ? const Center(child: Text('Devam etmek için giriş yapın.'))
-            : !_foreground || !c.authorized
-            ? const Center(
-                child: Text(
-                  'Fotoğraf ve öğün bilgileri gizlendi. Oturumunuzu kontrol edin.',
-                ),
-              )
-            : Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: AppTokens.contentMaxWidth,
-                  ),
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      const Text(
-                        'Yalnız yemek fotoğrafı seçin. Kişi, belge veya kişisel bilgi içeren görselleri göndermeyin. Fotoğraf, analiz için backend üzerinden Google Gemini’ye iletilir.',
-                      ),
-                      const SizedBox(height: 16),
-                      if (c.image != null && c.authorized)
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: Image.memory(
-                            c.image!.bytes,
-                            height: 210,
-                            fit: BoxFit.contain,
-                            cacheWidth: 1600,
-                            semanticLabel: 'Seçilen yemek fotoğrafı',
-                            errorBuilder: (_, e, s) =>
-                                const Text('Fotoğraf önizlenemiyor.'),
-                          ),
-                        ),
-                      Wrap(
-                        spacing: 12,
-                        children: [
-                          OutlinedButton.icon(
-                            onPressed: enabled
-                                ? () => _pick(FoodImageSource.camera)
-                                : null,
-                            icon: const Icon(Icons.camera_alt_outlined),
-                            label: Text(
-                              c.image == null ? 'Fotoğraf çek' : 'Yeniden çek',
-                            ),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: enabled
-                                ? () => _pick(FoodImageSource.gallery)
-                                : null,
-                            icon: const Icon(Icons.photo_library_outlined),
-                            label: Text(
-                              c.image == null
-                                  ? 'Galeriden seç'
-                                  : 'Fotoğrafı değiştir',
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (_picking) const LinearProgressIndicator(),
-                      if (_imageError != null)
-                        Text(
-                          _imageError!,
-                          style: TextStyle(color: colors.error),
-                        ),
-                      if (c.image != null && c.analysisId == null) ...[
-                        const Text(
-                          'Göndermeden önce fotoğrafı kontrol edin. Analiz sonucu otomatik öğün oluşturmaz.',
-                        ),
-                        FilledButton(
-                          onPressed: enabled ? c.upload : null,
-                          child: Text(
-                            c.busy ? 'Yükleniyor…' : 'Fotoğrafı analize gönder',
-                          ),
-                        ),
-                      ],
-                      if (c.busy)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 12),
-                          child: LinearProgressIndicator(),
-                        ),
-                      if (c.analysisId != null &&
-                          c.analysis?.terminal != true) ...[
-                        Text(
-                          c.analysis?.status == 'processing'
-                              ? 'Yemekler analiz ediliyor…'
-                              : 'Analiz sırada bekliyor…',
-                          semanticsLabel: 'Analiz devam ediyor',
-                        ),
-                      ],
-                      if (c.error != null)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Text(
-                            c.error!,
-                            style: TextStyle(color: colors.error),
-                          ),
-                        ),
-                      if (c.analysisId != null &&
-                          !c.busy &&
-                          c.error != null &&
-                          !c.confirmationUncertain)
-                        OutlinedButton(
-                          onPressed: c.refresh,
-                          child: const Text('Analiz durumunu kontrol et'),
-                        ),
-                      if (c.analysis?.status == 'completed' && !c.usable)
-                        Text(
-                          c.analysis!.assessment == 'non_food'
-                              ? 'Bu görselde yemek bulunamadı. Başka bir yemek fotoğrafı seçin.'
-                              : c.analysis!.quality != 'usable'
-                              ? 'Görüntü kalitesi analiz için yeterli değil. Daha net ve aydınlık bir fotoğraf çekin.'
-                              : 'Görselin yemek içerdiği doğrulanamadı. Başka bir fotoğraf seçin.',
-                        ),
-                      if (c.analysis != null) ...[
-                        for (final limitation in c.analysis!.limitations)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: Text(limitation),
-                          ),
-                        if (c.analysis!.warnings.contains(
-                          'unverified_portion_estimate_discarded',
-                        ))
-                          const Text(
-                            'Modelin doğrulanmamış miktar tahmini kullanılmadı.',
-                          ),
-                      ],
-                      if (c.usable) ...[
-                        const SizedBox(height: 20),
-                        Text(
-                          'Yemekleri kontrol edin',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        const Text(
-                          'Gramaj fotoğraftan doğrulanamaz. Katalog eşleşmesini ve bildiğiniz miktarı seçin; bilinmeyenleri boş bırakabilirsiniz.',
-                        ),
-                        for (final e in c.items.indexed)
-                          _item(c, e.$1, e.$2, enabled),
-                        OutlinedButton.icon(
-                          onPressed: enabled && c.items.length < 100
-                              ? () => _edit(null)
-                              : null,
-                          icon: const Icon(Icons.add),
-                          label: const Text('Yemek ekle'),
-                        ),
-                        const SizedBox(height: 16),
-                        DropdownButtonFormField<String>(
-                          initialValue: c.mealType,
-                          decoration: const InputDecoration(
-                            labelText: 'Öğün türü',
-                          ),
-                          items: mealTypeLabels.entries
-                              .map(
-                                (e) => DropdownMenuItem(
-                                  value: e.key,
-                                  child: Text(e.value),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: enabled
-                              ? (v) => c.setMetadata(type: v)
-                              : null,
-                        ),
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            TextButton.icon(
-                              onPressed: enabled ? _date : null,
-                              icon: const Icon(Icons.calendar_today),
-                              label: Text(
-                                '${c.consumedAt.day}.${c.consumedAt.month}.${c.consumedAt.year}',
-                              ),
-                            ),
-                            TextButton.icon(
-                              onPressed: enabled ? _time : null,
-                              icon: const Icon(Icons.schedule),
-                              label: Text(
-                                TimeOfDay.fromDateTime(
-                                  c.consumedAt,
-                                ).format(context),
-                              ),
-                            ),
-                          ],
-                        ),
-                        TextField(
-                          controller: _note,
-                          enabled: enabled,
-                          maxLength: 2000,
-                          maxLines: 2,
-                          decoration: const InputDecoration(
-                            labelText: 'Not (isteğe bağlı)',
-                          ),
-                          onChanged: (v) => c.setMetadata(text: v),
-                        ),
-                        FilledButton.tonal(
-                          onPressed:
-                              enabled &&
-                                  c.items.isNotEmpty &&
-                                  c.items.every((v) => v.valid)
-                              ? c.calculate
-                              : null,
-                          child: const Text('Besin değerlerini hesapla'),
-                        ),
-                        if (c.preview != null) ...[
-                          const SizedBox(height: 16),
-                          _preview(c.preview!),
-                          CheckboxListTile(
-                            contentPadding: EdgeInsets.zero,
-                            value: c.confirmed,
-                            onChanged: enabled
-                                ? (v) => c.setConfirmed(v ?? false)
-                                : null,
-                            title: const Text(
-                              'Yemekleri, katalog seçimlerini ve miktarları kontrol ettim. Bu öğünün kaydedilmesini onaylıyorum.',
-                            ),
-                          ),
-                          FilledButton(
-                            onPressed: c.canConfirm ? c.confirm : null,
-                            child: const Text('Onayla ve öğünü kaydet'),
-                          ),
-                        ],
-                      ],
-                      if (c.confirmationUncertain)
-                        OutlinedButton(
-                          onPressed: c.busy ? null : c.checkConfirmation,
-                          child: const Text('Kaydı kontrol et'),
-                        ),
-                      const SizedBox(height: 12),
-                      TextButton(
-                        onPressed: c.busy || _picking || c.confirmationUncertain
-                            ? null
-                            : _manual,
-                        child: const Text('Manuel öğün ekle'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-      ),
+      footer: result ? _footer(c) : null,
+      children: [
+        if (c == null)
+          const Text('Devam etmek için giriş yap.', style: OnboardingTheme.body)
+        else if (!visible)
+          const Text(
+            'Fotoğraf ve öğün bilgileri gizlendi. Oturumunu kontrol et.',
+            style: OnboardingTheme.body,
+          )
+        else if (result)
+          ..._result(c)
+        else if (c.image == null)
+          ..._start(c)
+        else if (c.analysis?.terminal == true)
+          ..._unusable(c)
+        else if (c.busy || c.analysisId != null)
+          ..._waiting(c)
+        else
+          ..._ready(c),
+      ],
     );
   }
 
-  Widget _item(
-    FoodAnalysisController c,
-    int index,
-    FoodSelection item,
-    bool enabled,
-  ) {
+  bool get _enabled => _controller!.canEdit && !_picking;
+
+  List<Widget> _sources({required bool again}) => [
+    _CameraButton(
+      label: again ? 'Yeniden çek' : 'Fotoğraf çek',
+      onPressed: _enabled ? () => _pick(FoodImageSource.camera) : null,
+    ),
+    _GalleryButton(
+      onPressed: _enabled ? () => _pick(FoodImageSource.gallery) : null,
+    ),
+  ];
+
+  Widget _manualLink(String label) => MealLink(
+    label,
+    onPressed: _controller!.busy || _picking ? null : _manual,
+  );
+
+  List<Widget> _start(FoodAnalysisController c) => [
+    Center(
+      child: Image.asset(
+        'assets/limely/maskotlar/limely-maskot-merhaba.png',
+        height: 190,
+        excludeFromSemantics: true,
+      ),
+    ),
+    const MealHeading(
+      'Tabağını göster, gerisine birlikte bakalım.',
+      text:
+          'Yemekleri tanırız, sen ne kadar yediğini seçersin. Onaylamadan hiçbir şey kaydedilmez.',
+      centered: true,
+    ),
+    if (_imageError != null) MealNotice(_imageError!, error: true),
+    ..._sources(again: false),
+    const _PrivacyNote(),
+    _manualLink('Fotoğrafsız, kendin yaz'),
+  ];
+
+  List<Widget> _ready(FoodAnalysisController c) => [
+    _Photo(c.image!, height: 320),
+    MealHeading(
+      c.error == null ? 'Fotoğrafın hazır.' : 'Fotoğraf gönderilemedi.',
+      text: c.error == null ? 'Net görünüyorsa yemekleri bulalım.' : null,
+      centered: true,
+    ),
+    if (c.error != null) MealNotice(c.error!, error: true),
+    if (_imageError != null) MealNotice(_imageError!, error: true),
+    FilledButton(
+      onPressed: _enabled ? c.upload : null,
+      child: const Text('Yemekleri bul'),
+    ),
+    OutlinedButton(
+      style: mealOutlineStyle(),
+      onPressed: _enabled ? _changeImage : null,
+      child: const Text('Fotoğrafı değiştir'),
+    ),
+    const _PrivacyNote(),
+    _manualLink('Fotoğrafsız, kendin yaz'),
+  ];
+
+  List<Widget> _waiting(FoodAnalysisController c) => [
+    _Photo(c.image!, height: 320, scanning: c.error == null),
+    MealHeading(
+      c.error == null ? 'Tabağına bakıyoruz…' : 'Henüz sonuç alamadık.',
+      text: c.error == null ? 'Bu genelde birkaç saniye sürer.' : null,
+      centered: true,
+    ),
+    if (c.error == null)
+      ClipRRect(
+        borderRadius: BorderRadius.circular(9),
+        child: const LinearProgressIndicator(
+          minHeight: 12,
+          color: OnboardingTheme.lime,
+          backgroundColor: OnboardingTheme.border,
+          semanticsLabel: 'Fotoğraf inceleniyor',
+        ),
+      )
+    else ...[
+      MealNotice(c.error!, error: true),
+      FilledButton(
+        onPressed: c.busy ? null : c.refresh,
+        child: const Text('Yeniden kontrol et'),
+      ),
+    ],
+    _manualLink('Beklemeden kendin yaz'),
+  ];
+
+  List<Widget> _unusable(FoodAnalysisController c) {
+    final a = c.analysis!;
+    final (title, text) = a.status == 'failed'
+        ? (
+            'Bu fotoğrafa bakamadık.',
+            c.error ?? foodFailureMessage(a.errorCode),
+          )
+        : a.assessment == 'non_food'
+        ? (
+            'Burada yemek göremedik.',
+            'Tabağının göründüğü başka bir fotoğraf seç.',
+          )
+        : a.quality != 'usable'
+        ? (
+            'Bu fotoğraf net çıkmamış.',
+            'Tabağını yukarıdan ve aydınlık bir yerde çekersen yemekleri daha kolay tanırız.',
+          )
+        : (
+            'Bu fotoğraftan emin olamadık.',
+            'Tabağının daha net göründüğü başka bir fotoğraf seç.',
+          );
+    return [
+      _Photo(c.image!, height: 260),
+      MealHeading(title, text: text, centered: true),
+      if (_imageError != null) MealNotice(_imageError!, error: true),
+      ..._sources(again: true),
+      _manualLink('Kendin yaz'),
+    ];
+  }
+
+  List<Widget> _result(FoodAnalysisController c) => [
+    if (c.image != null)
+      _Photo(c.image!, height: 168, onChange: _enabled ? _changeImage : null),
+    if (_picking) const LinearProgressIndicator(),
+    if (_imageError != null) MealNotice(_imageError!, error: true),
+    const MealHeading(
+      'Tabağında bunları gördük',
+      text:
+          'Miktarı fotoğraftan bilemeyiz. Yediğin kadarını seç, kalorisi hemen gelsin.',
+    ),
+    if (c.matches == null && c.busy)
+      const LinearProgressIndicator(semanticsLabel: 'Yemekler listede aranıyor')
+    else
+      for (final (index, item) in c.items.indexed) _item(c, index, item),
+    OutlinedButton.icon(
+      style: mealOutlineStyle(),
+      onPressed: _enabled && c.items.length < 100 ? () => _search(null) : null,
+      icon: const Icon(Icons.add, size: 22),
+      label: const Text('Yemek ekle'),
+    ),
+    MealDetails(
+      type: c.mealType,
+      time: c.consumedAt,
+      note: _note,
+      enabled: _enabled,
+      onType: (type) => c.setMetadata(type: type),
+      onTime: (time) => c.setMetadata(time: time),
+      onNote: (text) => c.setMetadata(text: text),
+    ),
+    if (!c.confirmationUncertain) _manualLink('Bunun yerine kendin yaz'),
+  ];
+
+  List<num?>? _serverValues(FoodAnalysisController c, int index) {
+    final row = c.preview?.items.elementAtOrNull(index);
+    return row == null
+        ? null
+        : [
+            for (final key in const [
+              'caloriesKcal',
+              'proteinGrams',
+              'carbsGrams',
+              'fatGrams',
+            ])
+              row[key] as num?,
+          ];
+  }
+
+  Widget _item(FoodAnalysisController c, int index, FoodSelection item) {
     final s = item.suggestionIndex == null
         ? null
         : c.analysis!.suggestions[item.suggestionIndex!];
-    final match = item.suggestionIndex == null
+    final own = s != null && s.name == item.name;
+    final hint = !own
         ? null
-        : c.matches?.matches[item.suggestionIndex!];
-    return Card(
+        : s.alternatives.isNotEmpty
+        ? 'Şu da olabilir: ${s.alternatives.map((a) => a.name).join(', ')}'
+        : s.uncertainties.isNotEmpty
+        ? s.uncertainties.join(' ')
+        : null;
+    return MealSelectionCard(
       key: ValueKey(item.key),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              item.name.isEmpty ? 'Bileşen adını girin' : item.name,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            if (s != null) Text('Tanınan: ${s.name}'),
-            Text(
-              item.food == null
-                  ? 'Katalog seçilmedi'
-                  : 'Katalog: ${item.food!.name}',
-            ),
-            Text(switch (match?.status) {
-              'exact' => 'Tek katalog adayı',
-              'ambiguous' => 'Birden fazla olası eşleşme; seçim yapın',
-              'unmatched' => 'Katalog eşleşmesi bulunamadı',
-              _ => 'Katalog adayları henüz alınmadı',
-            }),
-            Text(
-              item.portion != null
-                  ? '${item.portion!.label} × ${item.portionAmount}'
-                  : item.grams == null
-                  ? 'Miktar: Bilinmiyor'
-                  : 'Doğruladığınız miktar: ${foodValue(item.grams)}',
-            ),
-            if (s != null) ...[
-              for (final a in s.alternatives)
-                Text('Alternatif: ${a.name} — ${a.reason}'),
-              for (final u in s.uncertainties) Text('Belirsizlik: $u'),
-            ],
-            Wrap(
-              spacing: 8,
-              children: [
-                TextButton.icon(
-                  onPressed: enabled ? () => _edit(index) : null,
-                  icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Besin / miktar düzenle'),
-                ),
-                TextButton(
-                  onPressed: enabled ? () => c.remove(index) : null,
-                  child: const Text('Çıkar'),
-                ),
-                if (s != null && s.components.isNotEmpty)
-                  TextButton(
-                    onPressed: enabled ? () => c.split(index) : null,
-                    child: const Text('Bileşenlerine ayır'),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
+      selection: item,
+      nutrients: _serverValues(c, index),
+      candidates: _candidates(item),
+      hint: hint,
+      onChanged: _enabled ? (value) => _put(item, value) : null,
+      onAmount: _enabled ? (food) => _amount(item, food) : null,
+      onSearch: _enabled ? () => _search(item) : null,
+      onRemove: _enabled ? () => c.remove(c.items.indexOf(item)) : null,
+      onSplit: _enabled && own && s.components.isNotEmpty
+          ? () => c.split(c.items.indexOf(item))
+          : null,
     );
   }
 
-  Widget _preview(FoodPreview p) {
-    const labels = ['Kalori', 'Protein', 'Karbonhidrat', 'Yağ'];
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Sunucu hesaplaması',
-              style: Theme.of(context).textTheme.titleMedium,
+  Widget _footer(FoodAnalysisController c) => MealFooter(
+    items: [
+      for (final (index, item) in c.items.indexed)
+        _serverValues(c, index) ?? item.nutrients,
+    ],
+    busy: c.saving,
+    calculating: c.calculating,
+    error: c.error,
+    errorAction: c.confirmationUncertain
+        ? MealLink(
+            'Kaydı kontrol et',
+            onPressed: c.busy ? null : c.checkConfirmation,
+          )
+        : c.preview != null
+        ? null
+        : MealLink(
+            'Yeniden dene',
+            onPressed: c.busy || c.calculating
+                ? null
+                : c.matches == null
+                ? c.refresh
+                : c.calculate,
+          ),
+    hint: 'Kaydedince yemekleri ve miktarları onaylamış olursun.',
+    onSave: c.canEdit && c.preview != null && !_picking
+        ? () {
+            c.setConfirmed(true);
+            unawaited(c.confirm());
+          }
+        : null,
+  );
+}
+
+class _PrivacyNote extends StatelessWidget {
+  const _PrivacyNote();
+
+  @override
+  Widget build(BuildContext context) => const MealNotice(
+    'Fotoğraf incelenmek için Google Gemini’ye gönderilir. Yüzler, belgeler ve kişisel bilgiler görünmesin.',
+  );
+}
+
+class _CameraButton extends StatelessWidget {
+  const _CameraButton({required this.label, required this.onPressed});
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+    style: FilledButton.styleFrom(
+      backgroundColor: OnboardingTheme.ink,
+      foregroundColor: OnboardingTheme.background,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
+    ),
+    onPressed: onPressed,
+    child: Row(
+      children: [
+        Image.asset(
+          'assets/limely/ikonlar/beyaz/camera.png',
+          width: 26,
+          height: 26,
+          excludeFromSemantics: true,
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Text(label)),
+      ],
+    ),
+  );
+}
+
+class _GalleryButton extends StatelessWidget {
+  const _GalleryButton({required this.onPressed});
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    style: mealOutlineStyle(),
+    onPressed: onPressed,
+    icon: const OnboardingIcon('image', size: 24),
+    label: const Text('Galeriden seç'),
+  );
+}
+
+class _Photo extends StatefulWidget {
+  const _Photo(
+    this.image, {
+    required this.height,
+    this.scanning = false,
+    this.onChange,
+  });
+  final FoodImage image;
+  final double height;
+  final bool scanning;
+  final VoidCallback? onChange;
+  @override
+  State<_Photo> createState() => _PhotoState();
+}
+
+class _PhotoState extends State<_Photo> with SingleTickerProviderStateMixin {
+  late final _scan = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  );
+
+  void _sync() {
+    if (widget.scanning && !MediaQuery.disableAnimationsOf(context)) {
+      if (!_scan.isAnimating) _scan.repeat(reverse: true);
+    } else {
+      _scan.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_Photo old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _scan.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(22),
+    child: SizedBox(
+      height: widget.height,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.memory(
+            widget.image.bytes,
+            fit: BoxFit.cover,
+            cacheWidth: 1600,
+            semanticLabel: 'Seçilen yemek fotoğrafı',
+            errorBuilder: (_, _, _) => const Center(
+              child: Text(
+                'Fotoğraf gösterilemiyor.',
+                style: OnboardingTheme.hint,
+              ),
             ),
-            if (p.partial)
-              const Text(
-                'Kısmi toplam: bilinmeyen değerler toplama dahil değil. Bu öğünün tam besin değeri değildir.',
-              ),
-            for (final e in p.totals.indexed)
-              Text(
-                '${labels[e.$1]}: ${e.$2.missing == p.items.length ? 'Bilinmiyor' : foodValue(e.$2.known, unit: e.$1 == 0 ? 'kcal' : 'g')}${e.$2.missing > 0 ? ' (${e.$2.missing} kalemde bilinmiyor)' : ''}',
-              ),
-            for (final item in p.items)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  '${item['displayName']}: ${foodValue(item['caloriesKcal'] as num?, unit: 'kcal')} · Protein ${foodValue(item['proteinGrams'] as num?)} · Karbonhidrat ${foodValue(item['carbsGrams'] as num?)} · Yağ ${foodValue(item['fatGrams'] as num?)}',
+          ),
+          if (widget.scanning)
+            AlignTransition(
+              alignment:
+                  Tween(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ).animate(
+                    CurvedAnimation(parent: _scan, curve: Curves.easeInOut),
+                  ),
+              child: Container(
+                height: 60,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x00C9E879), Color(0xAAC9E879)],
+                  ),
+                  border: Border(
+                    bottom: BorderSide(color: OnboardingTheme.lime, width: 3),
+                  ),
                 ),
               ),
-          ],
-        ),
+            ),
+          if (widget.onChange != null)
+            Positioned(
+              right: 10,
+              bottom: 10,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  backgroundColor: OnboardingTheme.background,
+                  foregroundColor: OnboardingTheme.ink,
+                  minimumSize: const Size(48, 46),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                onPressed: widget.onChange,
+                icon: const OnboardingIcon('rotate-ccw', size: 17),
+                label: const Text('Değiştir'),
+              ),
+            ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }

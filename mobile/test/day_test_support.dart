@@ -5,6 +5,7 @@ import 'water_test_support.dart';
 
 class DayTestSession extends WaterTestSession {
   bool hasPlan = true, assigned = true, hasMeals = true, hasTargets = true;
+  String? planEnd;
   num water = 750;
   int waterCreates = 0;
   final requests = <String>[];
@@ -46,7 +47,7 @@ class DayTestSession extends WaterTestSession {
         'title': 'Dengeli gün planı',
         'status': 'active',
         'startDate': '2026-11-01',
-        'endDate': null,
+        'endDate': planEnd,
         'dailyCaloriesTargetKcal': 1700,
         'dailyWaterTargetMl': 2000,
         'createdAt': instant,

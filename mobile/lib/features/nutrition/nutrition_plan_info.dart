@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../appearance/limely_palette.dart';
 import '../auth/auth_session.dart';
 import '../home/day_widgets.dart' show dayNumber;
 import '../onboarding/onboarding_theme.dart';
@@ -74,7 +75,7 @@ class _NutritionPlanInfoState extends State<NutritionPlanInfo>
                     ),
                     const SizedBox(height: 20),
                     PlanSurface(
-                      color: OnboardingTheme.soft,
+                      color: LimelyPalette.of(context).soft,
                       child: Row(
                         children: [
                           CircleAvatar(

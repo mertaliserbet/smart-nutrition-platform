@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../appearance/appearance_picker.dart';
+import '../appearance/limely_palette.dart';
+import '../notifications/notification_center.dart';
 import '../auth/login_api.dart';
 import '../dietitians/dietitian_api.dart';
 import '../onboarding/limely_mascot.dart';
@@ -50,16 +53,16 @@ class ProfileOverview extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _header(),
+            _header(context),
             const SizedBox(height: 22),
             _hero(context),
             const SizedBox(height: 20),
             if (!authorized)
               const Text('Hesabını görüntülemek için oturumun doğrulanmalıdır.')
             else ...[
-              _identity(),
+              _identity(context),
               const SizedBox(height: 13),
-              _connection(),
+              _connection(context),
               const SizedBox(height: 24),
               _title('Takibim'),
               const SizedBox(height: 12),
@@ -110,6 +113,16 @@ class ProfileOverview extends StatelessWidget {
                       subtitle: 'E-posta doğrulaması ve şifren.',
                       divider: true,
                       onTap: () => onSheet(ProfileSheetKind.security),
+                    ),
+                    ProfileMenuRow(
+                      leading: PaletteSwatch(
+                        LimelyPalette.of(context),
+                        size: 13,
+                      ),
+                      title: 'Görünüm',
+                      subtitle: 'Renklerin: ${LimelyPalette.of(context).label}',
+                      divider: true,
+                      onTap: () => onSheet(ProfileSheetKind.appearance),
                     ),
                     ProfileMenuRow(
                       icon: 'info',
@@ -181,7 +194,7 @@ class ProfileOverview extends StatelessWidget {
     text,
     style: OnboardingTheme.heading(20).copyWith(fontWeight: FontWeight.w700),
   );
-  Widget _header() => Row(
+  Widget _header(BuildContext context) => Row(
     children: [
       Expanded(
         child: Align(
@@ -196,19 +209,13 @@ class ProfileOverview extends StatelessWidget {
           ),
         ),
       ),
-      const Tooltip(
-        message: 'Bildirimler henüz kullanıma açık değil',
-        child: SizedBox.square(
-          dimension: 44,
-          child: Center(child: OnboardingIcon('bell', size: 25)),
-        ),
-      ),
-      const SizedBox(width: 12),
+      const NotificationBell(),
+      const SizedBox(width: 8),
       Semantics(
         label: 'Kişisel bilgilerim',
         button: authorized,
         child: Material(
-          color: const Color(0xFFE1EDD3),
+          color: LimelyPalette.of(context).avatar,
           shape: const CircleBorder(),
           child: InkWell(
             onTap: authorized ? () => onSheet(ProfileSheetKind.details) : null,
@@ -296,7 +303,7 @@ class ProfileOverview extends StatelessWidget {
           );
   }
 
-  Widget _identity() => ProfileSurface(
+  Widget _identity(BuildContext context) => ProfileSurface(
     radius: 22,
     padding: const EdgeInsets.fromLTRB(17, 17, 17, 10),
     child: Column(
@@ -343,7 +350,7 @@ class ProfileOverview extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
               decoration: BoxDecoration(
-                color: OnboardingTheme.soft,
+                color: LimelyPalette.of(context).soft,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Row(
@@ -389,7 +396,7 @@ class ProfileOverview extends StatelessWidget {
       ],
     ),
   );
-  Widget _connection() {
+  Widget _connection(BuildContext context) {
     if (loadingConnection) {
       return const LinearProgressIndicator(
         semanticsLabel: 'Diyetisyen bağlantın yükleniyor',
@@ -420,7 +427,7 @@ class ProfileOverview extends StatelessWidget {
     if (!connectionLoaded) return const SizedBox.shrink();
     if (!connected) {
       return ProfileSurface(
-        color: OnboardingTheme.soft,
+        color: LimelyPalette.of(context).soft,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -452,7 +459,7 @@ class ProfileOverview extends StatelessWidget {
       );
     }
     return ProfileSurface(
-      color: OnboardingTheme.soft,
+      color: LimelyPalette.of(context).soft,
       accentRing: const Color(0xFFDCE8CE),
       padding: const EdgeInsets.fromLTRB(16, 15, 16, 9),
       child: Column(

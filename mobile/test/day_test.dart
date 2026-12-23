@@ -7,7 +7,9 @@ import 'package:smart_nutrition_mobile/features/home/day_plan_cards.dart';
 import 'package:smart_nutrition_mobile/features/home/day_widgets.dart';
 import 'package:smart_nutrition_mobile/features/navigation/main_shell.dart';
 import 'package:smart_nutrition_mobile/features/nutrition/manual_meal_log_page.dart';
+import 'package:smart_nutrition_mobile/features/nutrition/meal_log_detail_page.dart';
 import 'package:smart_nutrition_mobile/features/nutrition/nutrition_plan_api.dart';
+import 'package:smart_nutrition_mobile/features/personal_nutrition_targets/personal_nutrition_target_page.dart';
 import 'package:smart_nutrition_mobile/features/water/water_log_api.dart';
 import 'package:smart_nutrition_mobile/features/water/water_summary_card.dart';
 import 'day_test_support.dart';
@@ -126,7 +128,10 @@ void main() {
       expect(find.byType(DayPlannedMeal), findsOneWidget);
       expect(find.text('Kayıt var'), findsOneWidget);
       expect(find.text('Saat belirtilmedi'), findsOneWidget);
-      expect(find.text('Görüşme bilgisi bulunmuyor.'), findsOneWidget);
+      expect(find.text('Görüşmelerim'), findsNothing);
+      expect(find.text('720 kcal kaldı'), findsOneWidget);
+      expect(find.text('Bugün yediklerim'), findsOneWidget);
+      expect(find.text('Sentetik kahvaltı'), findsOneWidget);
       expect(find.textContaining('18:30'), findsNothing);
       expect(find.textContaining('Uğur'), findsNothing);
       expect(find.text('Tamamlandı'), findsNothing);
@@ -167,13 +172,63 @@ void main() {
     );
   });
 
+  test('displayed numbers carry no floating point leftovers', () {
+    expect(dayNumber(1700 - 1040.1), '659,9');
+    expect(dayNumber(2.25), '2,25');
+    expect(dayNumber(1700), '1.700');
+    expect(dayNumber(1), '1');
+  });
+
+  testWidgets('a user without targets is led to set them', (tester) async {
+    final session = DayTestSession()
+      ..hasPlan = false
+      ..hasTargets = false
+      ..hasMeals = false
+      ..water = 0;
+    addTearDown(session.dispose);
+    await pump(tester, session);
+    expect(find.text('Protein'), findsNothing);
+    expect(find.byKey(const ValueKey('day-remaining')), findsNothing);
+    expect(find.textContaining('Bugün henüz öğün kaydın yok.'), findsOneWidget);
+    final buttons = find.text('Hedef belirle');
+    expect(buttons, findsNWidgets(2));
+    for (final index in [0, 1]) {
+      await tap(tester, buttons.at(index));
+      expect(find.byType(PersonalNutritionTargetPage), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('today\'s meal opens its own record', (tester) async {
+    final session = DayTestSession();
+    addTearDown(session.dispose);
+    await pump(tester, session);
+    await tap(tester, find.text('Sentetik kahvaltı'));
+    expect(find.byType(MealLogDetailPage), findsOneWidget);
+  });
+
+  testWidgets('an expired program is named and its source is not hidden', (
+    tester,
+  ) async {
+    final session = DayTestSession()..planEnd = '2026-11-04';
+    addTearDown(session.dispose);
+    await pump(tester, session);
+    expect(find.text('Programın 4 Kasım’da sona erdi.'), findsOneWidget);
+    expect(find.textContaining('Enerji: Süresi dolan program'), findsOneWidget);
+    expect(find.text('Süresi dolan program'), findsOneWidget);
+    expect(find.byType(DayPlannedMeal), findsNothing);
+  });
+
   testWidgets('manual meal and avatar actions reach existing flows', (
     tester,
   ) async {
     final session = DayTestSession();
     addTearDown(session.dispose);
     await pump(tester, session);
-    await tap(tester, find.text('Manuel'));
+    expect(find.text('Manuel'), findsNothing);
+    await tap(tester, find.text('Öğün ekle'));
+    await tap(tester, find.text('Kendin yaz'));
     expect(find.byType(ManualMealLogPage), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();

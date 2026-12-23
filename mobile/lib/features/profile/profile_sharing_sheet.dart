@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../appearance/limely_palette.dart';
 import '../auth/auth_session.dart';
 import '../dietitians/dietitian_api.dart';
 import '../lab_reports/lab_reports_api.dart';
@@ -325,7 +326,7 @@ class _ProfileSharingSheetState extends State<ProfileSharingSheet>
                   const SizedBox(height: 19),
 
                   ProfileSurface(
-                    color: OnboardingTheme.soft,
+                    color: LimelyPalette.of(context).soft,
                     radius: 16,
                     padding: const EdgeInsets.all(13),
                     child: Row(

@@ -141,16 +141,17 @@ void main() {
     (tester) async {
       await pump(tester);
       expect(find.text('0 kcal'), findsOneWidget);
-      expect(find.text('Protein'), findsOneWidget);
-      expect(find.text('Karbonhidrat'), findsOneWidget);
-      expect(find.text('Yağ'), findsOneWidget);
+      expect(find.text('Protein'), findsNothing);
       expect(find.text('0 ml'), findsOneWidget);
-      expect(find.text('Henüz hedef belirlenmedi'), findsWidgets);
+      expect(find.text('Hedef belirle'), findsNWidgets(2));
       expect(
         find.text('Henüz aktif bir beslenme programın bulunmuyor.'),
         findsOneWidget,
       );
-      expect(find.text('Bugün henüz öğün kaydın yok.'), findsOneWidget);
+      expect(
+        find.textContaining('Bugün henüz öğün kaydın yok.'),
+        findsOneWidget,
+      );
       for (final fake in [
         '1680',
         '2200',
@@ -175,7 +176,11 @@ void main() {
       water.total = 750;
       await pump(tester);
       // The known total is always shown; the unknown item is counted, never zero.
-      expect(find.text('125 kcal'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('day-calories'))).data,
+        '125 kcal',
+      );
+      expect(find.text('Kalori bilinmiyor'), findsOneWidget);
       expect(find.text('10 g'), findsNWidgets(2));
       expect(find.text('40 g'), findsOneWidget);
       expect(find.text('750 ml'), findsOneWidget);
@@ -200,7 +205,7 @@ void main() {
       await pump(tester, settle: false);
       expect(find.text('0 kcal'), findsNothing);
       expect(find.text('0 ml'), findsNothing);
-      expect(find.text('Henüz hedef belirlenmedi'), findsNothing);
+      expect(find.text('Hedef belirle'), findsNothing);
       expect(find.textContaining('Henüz öğün kaydı yok'), findsNothing);
       expect(find.byType(LinearProgressIndicator), findsWidgets);
       mealResponse.completeError(
@@ -215,7 +220,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('0 kcal'), findsNothing);
       expect(find.text('0 ml'), findsNothing);
-      expect(find.text('Henüz hedef belirlenmedi'), findsNothing);
+      expect(find.text('Hedef belirle'), findsNothing);
       expect(find.text('Hedef bilgisi alınamadı.'), findsWidgets);
       meals.result = null;
       plans.result = null;
@@ -223,7 +228,7 @@ void main() {
       await tap(tester, 'Öğünleri yenile');
       await tap(tester, 'Programı yenile');
       expect(find.text('0 kcal'), findsOneWidget);
-      expect(find.text('Henüz hedef belirlenmedi'), findsWidgets);
+      expect(find.text('Hedef belirle'), findsNWidgets(2));
     },
   );
   testWidgets(
@@ -303,7 +308,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
-      expect(find.text('321 kcal'), findsOneWidget);
+      expect(find.text('321 kcal'), findsNWidgets(2));
       session.end();
       await tester.pumpAndSettle();
       expect(find.textContaining('321'), findsNothing);
@@ -414,7 +419,10 @@ void main() {
       meals.rows = [meal()];
       water.total = 250;
       await pump(tester);
-      expect(find.text('125 kcal'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('day-calories'))).data,
+        '125 kcal',
+      );
       now = DateTime(2026, 11, 18);
       meals.rows = [];
       water.total = 0;

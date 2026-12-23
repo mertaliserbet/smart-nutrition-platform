@@ -98,8 +98,8 @@ Future<void> main() async {
       flow.image != null && flow.analysisId == null,
       'preview_before_upload',
     );
-    await see(find.text('Fotoğrafı analize gönder'));
-    await driver.tap(find.text('Fotoğrafı analize gönder'));
+    await see(find.text('Yemekleri bul'));
+    await driver.tap(find.text('Yemekleri bul'));
     for (var i = 0; i < 90 && flow.analysis?.terminal != true; i++) {
       await driver.pump(const Duration(milliseconds: 500));
       await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -112,27 +112,17 @@ Future<void> main() async {
     );
     check(flow.items.single.food == null, 'no_automatic_candidate');
     check((await meals.list()).totalCount == 0, 'no_automatic_meal');
-    await see(find.text('Besin / miktar düzenle'));
-    await driver.tap(find.text('Besin / miktar düzenle'));
-    await driver.pumpAndSettle();
-    await driver.tap(find.text('Katalogdan seç / değiştir'));
-    await driver.pumpAndSettle();
+    await see(find.text('Muz, olgun veya az olgun'));
     await driver.tap(find.text('Muz, olgun veya az olgun'));
     await driver.pumpAndSettle();
-    await driver.tap(find.text('Miktar bilinmiyor'));
+    await see(find.text('Gram yaz'));
+    await driver.tap(find.text('Gram yaz'));
     await driver.pumpAndSettle();
-    await driver.tap(find.text('Doğruladığım gramaj').last);
+    driver.widget<TextField>(find.byType(TextField).last).controller!.text =
+        '100';
+    await driver.ensureVisible(find.text('Uygula'));
+    await driver.tap(find.text('Uygula'));
     await driver.pumpAndSettle();
-    final quantity = find.widgetWithText(
-      TextFormField,
-      'Doğruladığım miktar (g)',
-    );
-    driver.widget<TextFormField>(quantity).controller!.text = '100';
-    await driver.ensureVisible(find.text('Seçimi uygula'));
-    await driver.tap(find.text('Seçimi uygula'));
-    await driver.pumpAndSettle();
-    await see(find.text('Besin değerlerini hesapla'));
-    await driver.tap(find.text('Besin değerlerini hesapla'));
     for (var i = 0; i < 30 && flow.preview == null; i++) {
       await driver.pump(const Duration(milliseconds: 200));
       await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -142,21 +132,8 @@ Future<void> main() async {
     check(flow.preview?.partial == false, 'complete_preview');
     final analysisId = flow.analysisId!;
     final inputs = flow.items.map((i) => i.toJson()).toList();
-    await see(find.text('Onayla ve öğünü kaydet'));
-    check(
-      driver
-              .widget<FilledButton>(
-                find.widgetWithText(FilledButton, 'Onayla ve öğünü kaydet'),
-              )
-              .onPressed ==
-          null,
-      'explicit_consent_required',
-    );
-    await driver.ensureVisible(find.byType(CheckboxListTile));
-    await driver.tap(find.byType(CheckboxListTile));
-    await driver.pumpAndSettle();
-    await see(find.text('Onayla ve öğünü kaydet'));
-    await driver.tap(find.text('Onayla ve öğünü kaydet'));
+    check((await meals.list()).totalCount == 0, 'explicit_consent_required');
+    await driver.tap(find.text('Öğünü kaydet'));
     for (var i = 0; i < 50 && !saved; i++) {
       await driver.pump(const Duration(milliseconds: 200));
       await Future<void>.delayed(const Duration(milliseconds: 100));

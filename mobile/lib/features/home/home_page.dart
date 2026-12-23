@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../nutrition/meal_entry.dart';
 import '../auth/auth_session.dart';
 import '../nutrition/meal_log_api.dart';
+import '../nutrition/meal_log_detail_page.dart';
+import '../notifications/notification_center.dart';
 import '../nutrition/nutrition_plan_api.dart';
 import '../water/water_log_api.dart';
 import '../water/water_summary_card.dart';
@@ -13,6 +15,7 @@ import '../personal_nutrition_targets/target_progress.dart';
 import 'dashboard_data.dart';
 import '../onboarding/onboarding_theme.dart';
 import 'day_widgets.dart';
+import 'day_meals_card.dart';
 import 'day_nutrition_card.dart';
 import 'day_plan_cards.dart';
 
@@ -277,6 +280,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (mounted && _canRead && owner == _owner) await _refresh();
   }
 
+  Future<void> _openMeal(MealLog meal) async {
+    final owner = _owner;
+    if (!_canRead) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => MealLogDetailPage(id: meal.id, api: _mealApi),
+      ),
+    );
+    if (mounted && _canRead && owner == _owner) await _refresh();
+  }
+
+  Future<void> _pullToRefresh() async {
+    unawaited(NotificationScope.maybeOf(context)?.load(force: true));
+    await _refresh();
+  }
+
   Future<void> _refresh() async {
     setState(() {
       _clear();
@@ -285,10 +304,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     await Future.wait([_loadMeals(), _loadPlan(), _loadTargets()]);
   }
 
-  Future<void> _addMeal({bool? photo}) async {
+  Future<void> _addMeal() async {
     final owner = _owner;
     if (!_canRead) return;
-    final saved = await openMealEntry(context, api: _mealApi, usePhoto: photo);
+    final saved = await openMealEntry(context, api: _mealApi);
     if (!mounted || !_canRead || owner != _owner) return;
     if (saved == true) {
       widget.onMealsChanged?.call();
@@ -316,10 +335,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         : <List<NutritionPlanItem>>[];
     return Theme(
       data: OnboardingTheme.data,
-      child: ColoredBox(
+      // Material also gives plain text the Limely font.
+      child: Material(
         color: OnboardingTheme.background,
         child: RefreshIndicator(
-          onRefresh: _refresh,
+          onRefresh: _pullToRefresh,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             primary: false,
@@ -333,7 +353,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     }
                     final inset = constraints.maxWidth <= 410 ? 17.0 : 20.0;
                     return Padding(
-                      padding: EdgeInsets.fromLTRB(inset, 26, inset, 24),
+                      padding: EdgeInsets.fromLTRB(inset, 12, inset, 24),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -342,13 +362,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             name: _session?.user?.displayName,
                             onProfile: widget.onViewProfile,
                           ),
-                          DayMealActions(
-                            onAdd: _addMeal,
-                            onManual: () => _addMeal(photo: false),
-                            onPhoto: _canRead
-                                ? () => _addMeal(photo: true)
-                                : null,
-                          ),
+                          DayMealActions(onAdd: _addMeal),
                           const SizedBox(height: 16),
                           DayEnergyCard(
                             meals: _meals,
@@ -357,6 +371,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             onRetryMeals: _loadMeals,
                             onRetryTargets: _loadTargets,
                             onTargets: _openTargets,
+                            day: day,
                           ),
                           const SizedBox(height: 17),
                           WaterSummaryCard(
@@ -365,10 +380,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             active: widget.active,
                             refreshRevision: _waterRevision,
                             limely: true,
+                            onTarget: _openTargets,
                             target: EffectiveNutritionTarget.resolve(
                               'dailyWaterTargetMl',
                               _targets,
                               plan: _plan,
+                              day: day,
                             ),
                           ),
                           if (assigned && unrecorded.isNotEmpty) ...[
@@ -378,10 +395,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                               onSave: _addMeal,
                             ),
                           ],
-                          const Padding(
-                            padding: EdgeInsets.only(top: 24, bottom: 21),
-                            child: DayAppointment(),
-                          ),
+                          const SizedBox(height: 16),
+                          DayMealsCard(meals: _meals, onOpen: _openMeal),
+                          const SizedBox(height: 16),
                           DayPlanCard(
                             plan: _plan,
                             meals: _meals,

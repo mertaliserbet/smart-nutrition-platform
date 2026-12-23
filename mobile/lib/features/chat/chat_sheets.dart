@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../appearance/limely_palette.dart';
 import '../auth/auth_session.dart';
 import '../onboarding/onboarding_theme.dart';
 import 'chat_view.dart' show chatGivenName, chatInitials;
@@ -87,7 +88,7 @@ class _ChatSheetState extends State<ChatSheet> with WidgetsBindingObserver {
                           ? 'Dosya paylaşımını kapat'
                           : 'Sohbet bilgisini kapat',
                       style: IconButton.styleFrom(
-                        backgroundColor: OnboardingTheme.soft,
+                        backgroundColor: LimelyPalette.of(context).soft,
                       ),
                       icon: const OnboardingIcon('x', size: 20),
                     ),
@@ -122,7 +123,7 @@ class _ChatSheetState extends State<ChatSheet> with WidgetsBindingObserver {
                     padding: const EdgeInsets.all(16),
                     margin: const EdgeInsets.only(top: 8, bottom: 16),
                     decoration: BoxDecoration(
-                      color: OnboardingTheme.soft,
+                      color: LimelyPalette.of(context).soft,
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: Row(

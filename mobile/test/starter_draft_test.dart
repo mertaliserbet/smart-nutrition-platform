@@ -337,7 +337,7 @@ void main() {
     });
     // Günüm reloaded after the save instead of keeping the empty state.
     expect(find.textContaining('2.100 kcal'), findsOneWidget);
-    expect(find.text('Henüz hedef belirlenmedi'), findsNothing);
+    expect(find.text('Hedef belirle'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

@@ -1,8 +1,30 @@
 import 'package:flutter/material.dart';
+import '../appearance/limely_palette.dart';
 import '../nutrition/nutrition_plan_api.dart';
 import '../onboarding/onboarding_theme.dart';
 import 'dashboard_data.dart';
 import 'day_widgets.dart';
+
+const _endedMonths = [
+  'Ocak’ta',
+  'Şubat’ta',
+  'Mart’ta',
+  'Nisan’da',
+  'Mayıs’ta',
+  'Haziran’da',
+  'Temmuz’da',
+  'Ağustos’ta',
+  'Eylül’de',
+  'Ekim’de',
+  'Kasım’da',
+  'Aralık’ta',
+];
+
+/// For example "Programın 4 Aralık’ta sona erdi."
+String planEndedText(String endDate) {
+  final date = DateTime.parse(endDate);
+  return 'Programın ${date.day} ${_endedMonths[date.month - 1]} sona erdi.';
+}
 
 /// Groups recommendations without turning alternatives into extra required meals.
 List<List<NutritionPlanItem>> dayPlanMeals(
@@ -115,7 +137,9 @@ class DayPlanCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            if (groups.isEmpty)
+            if (plan.data!.endedBefore(day))
+              _PlanEnded(plan: plan.data!)
+            else if (groups.isEmpty)
               const Text('Bugün için planlanmış öğün bulunmuyor.'),
             for (final (index, group) in groups.indexed)
               _PlanRow(
@@ -128,6 +152,46 @@ class DayPlanCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PlanEnded extends StatelessWidget {
+  const _PlanEnded({required this.plan});
+  final NutritionPlanResponse plan;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: LimelyPalette.of(context).soft,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const OnboardingIcon('info', size: 21),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                planEndedText(plan.endDate!),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (plan.dietitianId != null)
+                const Text(
+                  'Yeni program için diyetisyeninle konuşabilirsin.',
+                  style: TextStyle(fontSize: 14, height: 1.4),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _PlanRow extends StatelessWidget {
@@ -221,7 +285,7 @@ class _PlanRow extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: OnboardingTheme.soft,
+                          color: LimelyPalette.of(context).soft,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Text(

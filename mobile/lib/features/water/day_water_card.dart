@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../appearance/limely_palette.dart';
 import '../home/day_widgets.dart';
 import '../onboarding/limely_mascot.dart';
 import '../onboarding/onboarding_theme.dart';
@@ -17,26 +18,30 @@ class DayWaterCard extends StatelessWidget {
     required this.onAdd,
     required this.onHistory,
     required this.onRetry,
+    this.onTarget,
     super.key,
   });
   final bool authorized, loading, saving;
   final num? total;
   final EffectiveNutritionTarget? target;
   final String? error;
-  final VoidCallback? onAdd, onHistory;
+  final VoidCallback? onAdd, onHistory, onTarget;
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
+    final palette = LimelyPalette.of(context);
     final goal = target?.value;
     final knownGoal =
         target != null && !target!.loading && !target!.failed && goal != null;
     final ratio = knownGoal && total != null ? total! / goal : 0;
-    final bottle = ratio >= 1
-        ? 'dolu'
-        : ratio >= .5
-        ? 'yari'
-        : 'az';
+    final bottle = ratio <= 0
+        ? 'bos'
+        : '${ratio >= 1
+              ? 'dolu'
+              : ratio >= .5
+              ? 'yari'
+              : 'az'}${palette.bottleSuffix}';
     final copy = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -76,9 +81,9 @@ class DayWaterCard extends StatelessWidget {
             !target!.loading &&
             !target!.failed &&
             goal == null)
-          const Text(
-            'Henüz hedef belirlenmedi',
-            style: TextStyle(fontSize: 12, color: OnboardingTheme.muted),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: DayTargetButton(onPressed: onTarget, compact: true),
           ),
         if (knownGoal)
           Text(
@@ -111,7 +116,7 @@ class DayWaterCard extends StatelessWidget {
             ),
     );
     return Material(
-      color: OnboardingTheme.soft,
+      color: palette.water,
       borderRadius: BorderRadius.circular(21),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -179,9 +184,9 @@ class DayWaterCard extends StatelessWidget {
                       Expanded(
                         child: Container(
                           padding: const EdgeInsets.only(left: 10),
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             border: Border(
-                              left: BorderSide(color: Color(0xFFCCDDC0)),
+                              left: BorderSide(color: palette.waterDivider),
                             ),
                           ),
                           child: copy,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../appearance/limely_palette.dart';
 import '../home/day_widgets.dart' show dayNumber;
 import '../onboarding/onboarding_theme.dart';
 import 'meal_comparison_api.dart';
@@ -55,7 +56,7 @@ class PlanReviewView extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: OnboardingTheme.soft,
+                  color: LimelyPalette.of(context).soft,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(

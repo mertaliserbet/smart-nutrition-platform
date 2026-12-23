@@ -17,6 +17,7 @@ class EffectiveNutritionTarget {
     String key,
     AsyncSnapshot<PersonalNutritionTargetResponse> personal, {
     AsyncSnapshot<NutritionPlanResponse?>? plan,
+    DateTime? day,
   }) {
     if (plan != null) {
       if (plan.hasError) return const EffectiveNutritionTarget(failed: true);
@@ -30,7 +31,9 @@ class EffectiveNutritionTarget {
       if (assigned && value != null) {
         return EffectiveNutritionTarget(
           value: value,
-          source: 'Diyetisyen programı',
+          source: day != null && plan.data!.endedBefore(day)
+              ? 'Süresi dolan program'
+              : 'Diyetisyen programı',
         );
       }
     }

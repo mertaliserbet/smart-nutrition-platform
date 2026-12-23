@@ -64,6 +64,13 @@ class NutritionPlanResponse {
   final List<NutritionPlanItem> items;
   // All three or none; when present they sum to 100.
   final int? carbsTargetPercent, proteinTargetPercent, fatTargetPercent;
+
+  /// The server keeps an expired program active until it is replaced.
+  bool endedBefore(DateTime day) {
+    final date =
+        '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+    return endDate != null && date.compareTo(endDate!) > 0;
+  }
 }
 
 class NutritionPlanApi {

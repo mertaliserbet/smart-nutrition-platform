@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../appearance/limely_palette.dart';
 import '../onboarding/onboarding_theme.dart';
 
 String profileInitials(String? name) => name == null || name.trim().isEmpty
@@ -22,13 +23,13 @@ class ProfileSurface extends StatelessWidget {
     this.color = Colors.white,
     this.padding = const EdgeInsets.all(17),
     this.radius = 21,
-    this.borderColor = OnboardingTheme.border,
+    this.borderColor,
     this.accentRing,
     super.key,
   });
   final Widget child;
   final Color color;
-  final Color borderColor;
+  final Color? borderColor;
   final Color? accentRing;
   final EdgeInsets padding;
   final double radius;
@@ -38,7 +39,7 @@ class ProfileSurface extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
-      side: BorderSide(color: borderColor),
+      side: BorderSide(color: borderColor ?? LimelyPalette.of(context).border),
     ),
     child: Stack(
       children: [
@@ -98,15 +99,18 @@ class ProfileAvatar extends StatelessWidget {
 
 class ProfileMenuRow extends StatelessWidget {
   const ProfileMenuRow({
-    required this.icon,
+    this.icon,
+    this.leading,
     required this.title,
     required this.subtitle,
     this.onTap,
     this.yellow = false,
     this.divider = false,
     super.key,
-  });
-  final String icon, title, subtitle;
+  }) : assert((icon == null) != (leading == null));
+  final String? icon;
+  final Widget? leading;
+  final String title, subtitle;
   final VoidCallback? onTap;
   final bool yellow, divider;
   @override
@@ -131,7 +135,7 @@ class ProfileMenuRow extends StatelessWidget {
                         : const Color(0xFFF0F5E8),
                     borderRadius: BorderRadius.circular(11),
                   ),
-                  child: OnboardingIcon(icon, size: 22),
+                  child: leading ?? OnboardingIcon(icon!, size: 22),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -206,7 +210,9 @@ class ProfileSheetHeader extends StatelessWidget {
           IconButton(
             onPressed: onClose,
             tooltip: closeLabel,
-            style: IconButton.styleFrom(backgroundColor: OnboardingTheme.soft),
+            style: IconButton.styleFrom(
+              backgroundColor: LimelyPalette.of(context).soft,
+            ),
             icon: const OnboardingIcon('x', size: 20),
           ),
         ],
@@ -284,7 +290,7 @@ class ProfileVerification extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
     decoration: BoxDecoration(
-      color: OnboardingTheme.soft,
+      color: LimelyPalette.of(context).soft,
       borderRadius: BorderRadius.circular(7),
     ),
     child: Row(

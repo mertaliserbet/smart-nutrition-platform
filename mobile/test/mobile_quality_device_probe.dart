@@ -129,17 +129,18 @@ Future<void> main() async {
     await text('Öğün ekle');
     await wait(() => find.byType(ManualMealLogPage).evaluate().isNotEmpty);
     await text('Kahvaltı');
+    await text('Listede yok, değerini ben gireyim');
     for (final entry in {
-      'displayName': 'Synthetic M6 device meal',
-      'quantityGrams': '100',
-      'caloriesKcal': '150',
-      'proteinGrams': '10',
-      'carbsGrams': '20',
-      'fatGrams': '3',
+      'Yemek adı': 'Synthetic M6 device meal',
+      'Miktar (gram)': '100',
+      'Kalori (kcal)': '150',
+      'Protein (g)': '10',
+      'Karbonhidrat (g)': '20',
+      'Yağ (g)': '3',
     }.entries) {
       await fill(
         find.descendant(
-          of: find.byKey(ValueKey('item-0-${entry.key}')),
+          of: find.widgetWithText(TextFormField, entry.key),
           matching: find.byType(EditableText),
         ),
         entry.value,
@@ -147,7 +148,8 @@ Future<void> main() async {
     }
     FocusManager.instance.primaryFocus?.unfocus();
     await pump(2);
-    await text('Kaydet');
+    await text('Listeye ekle');
+    await text('Öğünü kaydet');
     await wait(() => find.byType(ManualMealLogPage).evaluate().isEmpty);
     await text('Öğün geçmişi');
     await wait(

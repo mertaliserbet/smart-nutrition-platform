@@ -15,6 +15,15 @@ const mealTypeLabels = {
   'other': 'Diğer',
 };
 
+/// The meal people usually have at this hour; only a starting point to change.
+String mealTypeAt(DateTime time) => switch (time.hour) {
+  >= 5 && < 11 => 'breakfast',
+  >= 11 && < 15 => 'lunch',
+  >= 15 && < 18 => 'afternoon_snack',
+  >= 18 && < 22 => 'dinner',
+  _ => 'late_snack',
+};
+
 class MealLogItem {
   const MealLogItem({
     required this.id,

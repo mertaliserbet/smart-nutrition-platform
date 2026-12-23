@@ -151,6 +151,7 @@ void main() {
         api,
         meals,
         pollInterval: const Duration(milliseconds: 5),
+        calculateDelay: const Duration(milliseconds: 20),
         maxPolls: 3,
       );
       c.setImage(FoodImage(Uint8List.fromList([1]), 'image/jpeg'));
@@ -253,13 +254,46 @@ void main() {
       c.setConfirmed(true);
       c.setMetadata(text: 'Yeni not');
       expect(c.canConfirm, isFalse);
+      expect(c.preview, isNotNull);
+    });
+    test('values follow every edit without a separate button', () async {
+      await c.upload();
+      await Future<void>.delayed(c.calculateDelay * 2);
+      expect(api.previews, 1);
+      expect(c.preview, isNotNull);
+      final food = FoodItem(foodJson());
+      for (final amount in [1, 1.5, 2]) {
+        c.replace(
+          0,
+          c.items.single.choose(
+            food,
+            portion: food.portions.single,
+            portionAmount: amount,
+          ),
+        );
+      }
+      expect(c.preview, isNull);
+      await Future<void>.delayed(c.calculateDelay * 2);
+      expect(api.previews, 2);
+      expect(api.lastPreview!.single.portionAmount, 2);
+      expect(meals.creates, 0);
+    });
+    test('a food picked after failed matches is still calculated', () async {
+      api.matchError = const FoodApiException('Bağlantı');
+      await c.upload();
+      expect(c.error, 'Bağlantı');
+      await Future<void>.delayed(c.calculateDelay * 2);
+      expect(api.previews, 0);
+      final food = FoodItem(foodJson());
+      c.replace(0, c.items.single.choose(food, portion: food.portions.single));
+      await Future<void>.delayed(c.calculateDelay * 2);
+      expect(c.preview, isNotNull);
     });
     test('late preview for older choices is discarded', () async {
       await c.upload();
       final pending = Completer<FoodPreview>();
       api.pendingPreview = pending.future;
       final calculating = c.calculate();
-      c.busy = false;
       c.replace(0, FoodSelection(name: 'Başka yemek'));
       pending.complete(FoodPreview(previewJson([FoodSelection(name: 'Muz')])));
       await calculating;

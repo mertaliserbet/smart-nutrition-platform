@@ -54,11 +54,11 @@ class FoodImagePicker {
     } on PlatformException catch (e) {
       throw FoodImageException(switch (e.code) {
         'camera_access_denied' || 'camera_access_restricted' =>
-          'Kamera izni verilmedi. Ayarlardan izin verebilir veya galeriden seçebilirsiniz.',
+          'Kamera izni verilmedi. Ayarlardan izin verebilir ya da galeriden seçebilirsin.',
         'photo_access_denied' || 'photo_access_restricted' =>
-          'Fotoğraf erişim izni verilmedi. Ayarlardan izni kontrol edin.',
+          'Fotoğraf erişim izni verilmedi. Ayarlardan izni kontrol et.',
         'already_active' => 'Fotoğraf seçimi zaten açık.',
-        _ => 'Fotoğraf seçilemedi. Kamera veya galeriyi yeniden deneyin.',
+        _ => 'Fotoğraf seçilemedi. Kamera veya galeriyi yeniden dene.',
       });
     } on MissingPluginException {
       throw const FoodImageException(
@@ -66,7 +66,7 @@ class FoodImagePicker {
       );
     } on IOException {
       throw const FoodImageException(
-        'Fotoğraf okunamadı. Başka bir fotoğraf seçin.',
+        'Fotoğraf okunamadı. Başka bir fotoğraf seç.',
       );
     } finally {
       await lease?.finish();
@@ -86,17 +86,17 @@ class FoodImagePicker {
       }
       if (lost.exception != null) {
         throw const FoodImageException(
-          'Önceki fotoğraf seçimi tamamlanamadı. Yeniden seçin.',
+          'Önceki fotoğraf seçimi tamamlanamadı. Yeniden seç.',
         );
       }
       final files = lost.files ?? [];
       if (files.isEmpty) return null;
       throw const FoodImageException(
-        'Uygulama kapandığı için önceki fotoğraf seçimi iptal edildi. Yeniden seçin.',
+        'Uygulama kapandığı için önceki fotoğraf seçimi iptal edildi. Yeniden seç.',
       );
     } on PlatformException {
       throw const FoodImageException(
-        'Önceki fotoğraf geri alınamadı. Yeniden seçin.',
+        'Önceki fotoğraf geri alınamadı. Yeniden seç.',
       );
     } finally {
       await lease.finish();
@@ -106,13 +106,13 @@ class FoodImagePicker {
   Future<FoodImage> _read(XFile file) async {
     if (await file.length() > 4 * 1024 * 1024) {
       throw const FoodImageException(
-        'Görsel en fazla 4 MiB olabilir. Daha küçük bir fotoğraf seçin.',
+        'Görsel en fazla 4 MB olabilir. Daha küçük bir fotoğraf seç.',
       );
     }
     final bytes = BytesBuilder(copy: false);
     await for (final chunk in file.openRead()) {
       if (bytes.length + chunk.length > 4 * 1024 * 1024) {
-        throw const FoodImageException('Görsel en fazla 4 MiB olabilir.');
+        throw const FoodImageException('Görsel en fazla 4 MB olabilir.');
       }
       bytes.add(chunk);
     }
@@ -121,7 +121,7 @@ class FoodImagePicker {
 
   static Future<FoodImage> validate(Uint8List bytes) async {
     if (bytes.isEmpty || bytes.length > 4 * 1024 * 1024) {
-      throw const FoodImageException('Görsel en fazla 4 MiB olabilir.');
+      throw const FoodImageException('Görsel en fazla 4 MB olabilir.');
     }
     final png =
         bytes.length >= 8 &&
@@ -172,7 +172,7 @@ class FoodImagePicker {
       rethrow;
     } catch (_) {
       throw const FoodImageException(
-        'Görsel bozuk veya okunamıyor. Başka bir fotoğraf seçin.',
+        'Görsel bozuk veya okunamıyor. Başka bir fotoğraf seç.',
       );
     } finally {
       codec?.dispose();

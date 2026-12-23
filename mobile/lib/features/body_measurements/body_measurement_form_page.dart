@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../appearance/limely_palette.dart';
 import '../auth/auth_session.dart';
 import '../onboarding/onboarding_theme.dart';
 import 'body_measurement_api.dart';
@@ -420,7 +421,7 @@ class _BodyMeasurementFormPageState extends State<BodyMeasurementFormPage>
                             Navigator.of(context).pop(_completed ? true : null),
                   tooltip: 'Ölçüm formunu kapat',
                   style: IconButton.styleFrom(
-                    backgroundColor: OnboardingTheme.soft,
+                    backgroundColor: LimelyPalette.of(context).soft,
                     minimumSize: const Size(36, 36),
                     padding: const EdgeInsets.all(8),
                   ),

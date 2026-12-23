@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../appearance/limely_palette.dart';
 import '../onboarding/onboarding_theme.dart';
 import 'nutrition_plan_api.dart';
 import 'nutrition_plan_widgets.dart';
@@ -56,7 +57,7 @@ class _PlanMealCardState extends State<PlanMealCard> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                 decoration: BoxDecoration(
-                  color: OnboardingTheme.soft,
+                  color: LimelyPalette.of(context).soft,
                   borderRadius: BorderRadius.circular(7),
                 ),
                 child: const Row(
@@ -142,7 +143,7 @@ class _PlanMealCardState extends State<PlanMealCard> {
                             _ => ColoredBox(
                               color: type.endsWith('snack')
                                   ? const Color(0xFFFFF7D6)
-                                  : OnboardingTheme.soft,
+                                  : LimelyPalette.of(context).soft,
                               child: Center(
                                 child: OnboardingIcon(
                                   type.endsWith('snack') ? 'leaf' : 'salad',

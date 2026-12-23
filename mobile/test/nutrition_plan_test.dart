@@ -299,7 +299,7 @@ void main() {
       await see(tester, find.text('Öğün ekle'));
       await tester.tap(find.text('Öğün ekle'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Manuel öğün ekle'));
+      await tester.tap(find.text('Kendin yaz'));
       await tester.pumpAndSettle();
       expect(find.byType(ManualMealLogPage), findsOneWidget);
       api.value = null;
@@ -314,25 +314,13 @@ void main() {
     (tester) async {
       await tester.pumpWidget(SmartNutritionApp(session: session));
       await tester.pumpAndSettle();
+      // One of the program reads belongs to the notification bell.
       expect(
         session.requests.where(
           (path) => path.startsWith('/api/v1/water-logs/daily-total'),
         ),
         hasLength(1),
       );
-      expect(
-        session.requests.where(
-          (path) => path == '/api/v1/nutrition-plans/active',
-        ),
-        hasLength(1),
-      );
-      await tester.tap(
-        find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text('Planım'),
-        ),
-      );
-      await tester.pumpAndSettle();
       expect(
         session.requests.where(
           (path) => path == '/api/v1/nutrition-plans/active',
@@ -352,8 +340,6 @@ void main() {
         ),
         hasLength(3),
       );
-      await tester.tap(find.text('Hesabım'));
-      await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
           of: find.byType(NavigationBar),
@@ -367,6 +353,21 @@ void main() {
         ),
         hasLength(4),
       );
+      await tester.tap(find.text('Hesabım'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Planım'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        session.requests.where(
+          (path) => path == '/api/v1/nutrition-plans/active',
+        ),
+        hasLength(5),
+      );
       await see(tester, find.text('Plan bilgisi ve işlemler'));
       await tester.tap(find.text('Plan bilgisi ve işlemler'));
       await tester.pumpAndSettle();
@@ -379,7 +380,7 @@ void main() {
         session.requests
             .where((path) => path == '/api/v1/nutrition-plans/active')
             .length,
-        5,
+        6,
       );
       await session.signOut();
       await tester.pumpAndSettle();

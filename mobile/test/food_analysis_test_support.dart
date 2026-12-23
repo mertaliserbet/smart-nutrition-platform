@@ -148,8 +148,11 @@ MealLog aiMeal() => MealLog(
 class FoodTestApi extends FoodAnalysisApi {
   FoodTestApi(super.session);
   int uploads = 0, reads = 0, matchReads = 0, previews = 0, searches = 0;
-  final keys = <String>[];
-  FoodApiException? uploadError;
+  final keys = <String>[], queries = <String>[];
+
+  /// When set, only these queries find the food.
+  Set<String>? listed;
+  FoodApiException? uploadError, searchError, matchError;
   FoodAnalysis current = FoodAnalysis(analysisJson());
   FoodMatches candidates = FoodMatches(matchesJson());
   Future<FoodAnalysis>? pendingRead;
@@ -172,6 +175,7 @@ class FoodTestApi extends FoodAnalysisApi {
   @override
   Future<FoodMatches> matches(String id) async {
     matchReads++;
+    if (matchError != null) throw matchError!;
     return candidates;
   }
 
@@ -189,6 +193,9 @@ class FoodTestApi extends FoodAnalysisApi {
     int page = 1,
   }) async {
     searches++;
+    queries.add(q);
+    if (searchError != null) throw searchError!;
+    if (listed?.contains(q) == false) return (items: <FoodItem>[], total: 0);
     return (items: [FoodItem(foodJson())], total: 1);
   }
 }

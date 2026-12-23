@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_tokens.dart';
 import '../auth/auth_session.dart';
+import '../food_analyses/food_amount_sheet.dart';
+import '../food_analyses/food_analysis_api.dart';
+import '../food_analyses/food_analysis_models.dart';
+import '../food_analyses/food_search.dart';
+import '../onboarding/onboarding_theme.dart';
+import 'manual_food.dart';
+import 'meal_form_widgets.dart';
 import 'meal_log_api.dart';
 
 class ManualMealLogPage extends StatefulWidget {
-  const ManualMealLogPage({this.api, this.initial, super.key});
+  const ManualMealLogPage({this.api, this.foodApi, this.initial, super.key});
   final MealLogApi? api;
+  final FoodAnalysisApi? foodApi;
   final MealLog? initial;
   @override
   State<ManualMealLogPage> createState() => _ManualMealLogPageState();
@@ -14,16 +21,17 @@ class ManualMealLogPage extends StatefulWidget {
 
 class _ManualMealLogPageState extends State<ManualMealLogPage>
     with WidgetsBindingObserver {
-  final _formKey = GlobalKey<FormState>();
   late final _note = TextEditingController(text: widget.initial?.note);
-  late final _items =
-      widget.initial?.items.map(_ItemFields.new).toList() ??
-      [_ItemFields(null)];
+  late final _items = [
+    for (final item in widget.initial?.items ?? const <MealLogItem>[])
+      ManualFood.saved(item),
+  ];
   late DateTime _consumedAt =
       widget.initial?.consumedAt.toLocal() ?? DateTime.now();
-  late String? _mealType = widget.initial?.mealType;
+  late String _mealType = widget.initial?.mealType ?? mealTypeAt(_consumedAt);
   AuthSession? _session;
   MealLogApi? _api;
+  FoodAnalysisApi? _foodApi;
   String? _owner, _error;
   bool _busy = false,
       _uncertain = false,
@@ -50,15 +58,13 @@ class _ManualMealLogPageState extends State<ManualMealLogPage>
         (session?.user?.id != _owner || !identical(session, _session))) {
       _ownerChanged = true;
       _note.clear();
-      for (final item in _items) {
-        for (final field in item.fields.values) {
-          field.clear();
-        }
-      }
+      _items.clear();
     }
     _session = session;
     _owner ??= session?.user?.id;
     _api = widget.api ?? (session == null ? null : MealLogApi(session));
+    _foodApi ??=
+        widget.foodApi ?? (session == null ? null : FoodAnalysisApi(session));
   }
 
   @override
@@ -68,27 +74,15 @@ class _ManualMealLogPageState extends State<ManualMealLogPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _note.dispose();
-    for (final item in _items) {
-      item.dispose();
-    }
     super.dispose();
   }
 
   Future<void> _save() async {
-    if (_busy || _uncertain || _completed) return;
+    if (!_editable || _items.isEmpty) return;
     FocusScope.of(context).unfocus();
-    final invalid = _formKey.currentState!.validateGranularly();
-    if (invalid.isNotEmpty) {
-      await Scrollable.ensureVisible(
-        invalid.first.context,
-        alignment: 0.2,
-        duration: const Duration(milliseconds: 150),
-      );
-      return;
-    }
     if (!_authorized || _api == null) {
       setState(
-        () => _error = 'Öğün kaydetmek için oturumunuz doğrulanmalıdır.',
+        () => _error = 'Öğününü kaydetmek için yeniden giriş yapmalısın.',
       );
       return;
     }
@@ -110,7 +104,8 @@ class _ManualMealLogPageState extends State<ManualMealLogPage>
       } else {
         if (_items.length == widget.initial!.items.length &&
             _items.indexed.every(
-              (entry) => entry.$2.unchanged(widget.initial!.items[entry.$1]),
+              (entry) =>
+                  identical(entry.$2.original, widget.initial!.items[entry.$1]),
             )) {
           body.remove('items');
         }
@@ -137,372 +132,137 @@ class _ManualMealLogPageState extends State<ManualMealLogPage>
     }
   }
 
-  Future<void> _pickDate() async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: _consumedAt,
-      firstDate: DateTime(1),
-      lastDate: DateTime(9999, 12, 31),
-      helpText: 'Tüketim tarihi',
-    );
-    if (mounted && date != null && !_busy) {
-      setState(
-        () => _consumedAt = DateTime(
-          date.year,
-          date.month,
-          date.day,
-          _consumedAt.hour,
-          _consumedAt.minute,
-        ),
-      );
-    }
+  bool get _editable => !_busy && !_uncertain && !_completed && !_ownerChanged;
+
+  void _replace(ManualFood old, ManualFood? value) {
+    final index = _items.indexOf(old);
+    if (!mounted || !_editable || value == null || index < 0) return;
+    setState(() => _items[index] = value);
   }
 
-  Future<void> _pickTime() async {
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(_consumedAt),
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
-      ),
-    );
-    if (mounted && time != null && !_busy) {
-      setState(
-        () => _consumedAt = DateTime(
-          _consumedAt.year,
-          _consumedAt.month,
-          _consumedAt.day,
-          time.hour,
-          time.minute,
-        ),
-      );
+  Future<void> _type([ManualFood? food]) async {
+    final value = await editTypedFood(context, food);
+    if (!mounted || !_editable || value == null) return;
+    if (food != null) {
+      _replace(food, value);
+    } else if (_items.length < 100) {
+      setState(() => _items.add(value));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final editing = widget.initial != null;
-    return PopScope(
+    final hidden = !_foreground || _ownerChanged;
+    return MealFormPage(
+      title: widget.initial == null ? 'Kendin yaz' : 'Öğünü düzenle',
       canPop: !_busy,
-      child: Scaffold(
-        appBar: AppBar(title: Text(editing ? 'Öğünü düzenle' : 'Öğün ekle')),
-        body: !_foreground || _ownerChanged
-            ? const Center(
-                child: Text(
-                  'Öğün bilgileri gizlendi. Oturumunuzu kontrol edin.',
+      footer: hidden
+          ? null
+          : MealFooter(
+              items: [for (final item in _items) item.nutrients],
+              busy: _busy,
+              error: _uncertain
+                  ? '${_error ?? ''} Öğünün kaydedildi mi, emin olamadık. Yeniden kaydetmeden önce geri dönüp öğün geçmişine bak.'
+                        .trim()
+                  : _error,
+              onSave: _editable && _items.isNotEmpty ? _save : null,
+            ),
+      children: hidden
+          ? const [
+              Text(
+                'Öğün bilgileri gizlendi. Oturumunu kontrol et.',
+                style: OnboardingTheme.body,
+              ),
+            ]
+          : [
+              if (_completed) ...[
+                const MealNotice('Öğünün kaydedildi.'),
+                OutlinedButton(
+                  style: mealOutlineStyle(),
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: const Text('Geri dön'),
                 ),
-              )
-            : SafeArea(
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.all(AppTokens.spacingMedium),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 600),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const Text(
-                              'Tükettiğiniz besinleri ve bildiğiniz değerleri girin. Bilmediğiniz miktar veya besin değerlerini boş bırakabilirsiniz.',
-                            ),
-                            const SizedBox(height: 16),
-                            FormField<String>(
-                              initialValue: _mealType,
-                              validator: (value) =>
-                                  value == null ? 'Bir öğün türü seçin.' : null,
-                              builder: (field) => Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text('Öğün türü'),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 4,
-                                    children: [
-                                      for (final entry
-                                          in mealTypeLabels.entries)
-                                        ChoiceChip(
-                                          label: Text(entry.value),
-                                          selected: field.value == entry.key,
-                                          onSelected:
-                                              _busy || _uncertain || _completed
-                                              ? null
-                                              : (_) {
-                                                  field.didChange(entry.key);
-                                                  _mealType = entry.key;
-                                                },
-                                        ),
-                                    ],
-                                  ),
-                                  if (field.hasError)
-                                    Text(
-                                      field.errorText!,
-                                      style: TextStyle(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.error,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                OutlinedButton.icon(
-                                  onPressed: _busy || _uncertain || _completed
-                                      ? null
-                                      : _pickDate,
-                                  icon: const Icon(Icons.calendar_today),
-                                  label: Text(
-                                    'Tüketim tarihi: ${_consumedAt.day}.${_consumedAt.month}.${_consumedAt.year}',
-                                  ),
-                                ),
-                                OutlinedButton.icon(
-                                  onPressed: _busy || _uncertain || _completed
-                                      ? null
-                                      : _pickTime,
-                                  icon: const Icon(Icons.schedule),
-                                  label: Text(
-                                    'Tüketim saati: ${_consumedAt.hour.toString().padLeft(2, '0')}:${_consumedAt.minute.toString().padLeft(2, '0')}',
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const Text(
-                              'Tarih ve saat cihazınızın yerel saatine göredir.',
-                            ),
-                            for (final (index, item) in _items.indexed)
-                              Card(
-                                key: ObjectKey(item),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(16),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      Text(
-                                        'Besin ${index + 1}',
-                                        style: Theme.of(
-                                          context,
-                                        ).textTheme.titleMedium,
-                                      ),
-                                      for (final entry
-                                          in _ItemFields.labels.entries)
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 8,
-                                          ),
-                                          child: TextFormField(
-                                            key: ValueKey(
-                                              'item-$index-${entry.key}',
-                                            ),
-                                            controller: item.fields[entry.key],
-                                            enabled:
-                                                !_busy &&
-                                                !_uncertain &&
-                                                !_completed,
-                                            decoration: InputDecoration(
-                                              labelText: entry.value,
-                                              border:
-                                                  const OutlineInputBorder(),
-                                              errorMaxLines: 3,
-                                            ),
-                                            keyboardType:
-                                                entry.key == 'displayName'
-                                                ? TextInputType.text
-                                                : const TextInputType.numberWithOptions(
-                                                    decimal: true,
-                                                  ),
-                                            validator: (value) =>
-                                                entry.key == 'displayName'
-                                                ? _textError(
-                                                    value,
-                                                    required: true,
-                                                  )
-                                                : _numberError(
-                                                    value,
-                                                    quantity:
-                                                        entry.key ==
-                                                        'quantityGrams',
-                                                  ),
-                                          ),
-                                        ),
-                                      CheckboxListTile(
-                                        contentPadding: EdgeInsets.zero,
-                                        title: const Text(
-                                          'Besin değerleri tahminidir',
-                                        ),
-                                        value: item.isEstimated,
-                                        onChanged:
-                                            _busy || _uncertain || _completed
-                                            ? null
-                                            : (value) => setState(
-                                                () => item.isEstimated = value!,
-                                              ),
-                                      ),
-                                      if (_items.length > 1)
-                                        TextButton.icon(
-                                          onPressed:
-                                              _busy || _uncertain || _completed
-                                              ? null
-                                              : () {
-                                                  setState(
-                                                    () =>
-                                                        _items.removeAt(index),
-                                                  );
-                                                  WidgetsBinding.instance
-                                                      .addPostFrameCallback(
-                                                        (_) => item.dispose(),
-                                                      );
-                                                },
-                                          icon: const Icon(
-                                            Icons.remove_circle_outline,
-                                          ),
-                                          label: const Text('Besini kaldır'),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            if (_items.length < 100)
-                              OutlinedButton.icon(
-                                onPressed: _busy || _uncertain || _completed
-                                    ? null
-                                    : () => setState(
-                                        () => _items.add(_ItemFields(null)),
-                                      ),
-                                icon: const Icon(Icons.add),
-                                label: const Text('Besin ekle'),
-                              ),
-                            const SizedBox(height: 16),
-                            TextFormField(
-                              controller: _note,
-                              enabled: !_busy && !_uncertain && !_completed,
-                              minLines: 2,
-                              maxLines: 4,
-                              decoration: const InputDecoration(
-                                labelText: 'Not',
-                                border: OutlineInputBorder(),
-                              ),
-                              validator: _textError,
-                            ),
-                            const SizedBox(height: 16),
-                            if (_error != null)
-                              Semantics(
-                                liveRegion: true,
-                                child: Text(
-                                  _error!,
-                                  style: TextStyle(
-                                    color: Theme.of(context).colorScheme.error,
-                                  ),
-                                ),
-                              ),
-                            if (_uncertain)
-                              const Text(
-                                'İşlemin sonucu belirsiz. Yeniden kaydetmeden önce geri dönüp öğün geçmişini kontrol edin.',
-                              ),
-                            if (_completed) ...[
-                              const Text(
-                                'Öğün kaydedildi. Geçmişinizi kontrol etmek için geri dönün.',
-                              ),
-                              TextButton(
-                                onPressed: () =>
-                                    Navigator.of(context).pop(true),
-                                child: const Text('Geri dön'),
-                              ),
-                            ],
-                            if (_busy)
-                              const LinearProgressIndicator(
-                                semanticsLabel: 'Öğün kaydediliyor',
-                              ),
-                            FilledButton.icon(
-                              onPressed: _busy || _uncertain || _completed
-                                  ? null
-                                  : _save,
-                              icon: const Icon(Icons.save_outlined),
-                              label: const Text('Kaydet'),
-                            ),
-                          ],
-                        ),
+              ],
+              const MealHeading('Ne yedin?'),
+              if (_foodApi != null)
+                FoodSearch(
+                  api: _foodApi!,
+                  enabled: _editable && _items.length < 100,
+                  onPicked: (food) => setState(
+                    () => _items.add(
+                      ManualFood.listed(
+                        FoodSelection(
+                          name: food.name,
+                        ).choose(food, portion: food.usualPortion),
                       ),
                     ),
                   ),
                 ),
+              for (final item in _items) _card(item),
+              OutlinedButton.icon(
+                style: mealOutlineStyle(),
+                onPressed: _editable && _items.length < 100 ? _type : null,
+                icon: const OnboardingIcon('pencil', size: 20),
+                label: const Text('Listede yok, değerini ben gireyim'),
               ),
-      ),
+              MealDetails(
+                type: _mealType,
+                time: _consumedAt,
+                note: _note,
+                enabled: _editable,
+                onType: (type) => setState(() => _mealType = type),
+                onTime: (time) => setState(() => _consumedAt = time),
+              ),
+            ],
     );
   }
-}
 
-String? _textError(String? text, {bool required = false}) {
-  if (required && (text == null || text.trim().isEmpty)) {
-    return 'Yemek adını girin.';
-  }
-  if (text != null && (text.runes.length > 2000 || text.contains('\u0000'))) {
-    return 'En fazla 2000 karakter girin; geçersiz karakterleri kaldırın.';
-  }
-  return null;
-}
-
-String? _numberError(String? text, {required bool quantity}) {
-  final input = text?.trim() ?? '';
-  if (input.isEmpty) return null;
-  final number = num.tryParse(input.replaceAll(',', '.'));
-  if (!RegExp(r'^\d+(?:[.,]\d+)?$').hasMatch(input) ||
-      number == null ||
-      !number.isFinite ||
-      (quantity ? number <= 0 : number < 0)) {
-    return quantity
-        ? 'Sıfırdan büyük bir gram miktarı girin (ör. 125,5).'
-        : 'Sıfır veya daha büyük bir sayı girin.';
-  }
-  return null;
-}
-
-class _ItemFields {
-  _ItemFields(MealLogItem? initial) {
-    final values = initial?.toInput() ?? <String, Object?>{};
-    for (final key in labels.keys) {
-      fields[key] = TextEditingController(text: values[key]?.toString() ?? '');
+  Widget _card(ManualFood item) {
+    final selection = item.selection;
+    final remove = _editable ? () => setState(() => _items.remove(item)) : null;
+    if (selection != null) {
+      return MealSelectionCard(
+        key: ValueKey(selection.key),
+        selection: selection,
+        onChanged: _editable
+            ? (value) => _replace(item, ManualFood.listed(value))
+            : null,
+        onAmount: _editable
+            ? (food) async {
+                final value = await editFoodAmount(
+                  context,
+                  _foodApi!,
+                  selection,
+                  food,
+                );
+                if (value != null) _replace(item, ManualFood.listed(value));
+              }
+            : null,
+        onSearch: _editable
+            ? () async {
+                final value = await pickFood(
+                  context,
+                  _foodApi!,
+                  replacing: selection,
+                );
+                if (value != null) _replace(item, ManualFood.listed(value));
+              }
+            : null,
+        onRemove: remove,
+      );
     }
-    isEstimated = initial?.isEstimated ?? true;
-  }
-  static const labels = {
-    'displayName': 'Yemek adı',
-    'quantityGrams': 'Miktar (gram)',
-    'caloriesKcal': 'Kalori (kcal)',
-    'proteinGrams': 'Protein (g)',
-    'carbsGrams': 'Karbonhidrat (g)',
-    'fatGrams': 'Yağ (g)',
-  };
-  final fields = <String, TextEditingController>{};
-  bool isEstimated = true;
-  Map<String, Object?> input() => {
-    for (final key in fields.keys)
-      key: key == 'displayName'
-          ? fields[key]!.text.trim()
-          : fields[key]!.text.trim().isEmpty
-          ? null
-          : num.parse(fields[key]!.text.trim().replaceAll(',', '.')),
-    'isEstimated': isEstimated,
-  };
-  bool unchanged(MealLogItem original) {
-    final values = original.toInput();
-    return isEstimated == original.isEstimated &&
-        fields.entries.every(
-          (entry) => entry.value.text == (values[entry.key]?.toString() ?? ''),
-        );
-  }
-
-  void dispose() {
-    for (final controller in fields.values) {
-      controller.dispose();
-    }
+    return MealFoodCard(
+      key: ObjectKey(item),
+      name: item.name,
+      subtitle: item.grams == null ? 'Miktar girilmedi' : mealGrams(item.grams),
+      nutrients: item.nutrients,
+      controls: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        children: [
+          MealLink('Düzenle', onPressed: _editable ? () => _type(item) : null),
+          MealLink('Çıkar', onPressed: remove),
+        ],
+      ),
+    );
   }
 }

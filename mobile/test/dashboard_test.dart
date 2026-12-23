@@ -51,25 +51,22 @@ void main() {
     },
   );
 
-  testWidgets(
-    'unavailable photo/barcode actions never simulate a successful record',
-    (tester) async {
-      await pumpMainShell(tester);
-      for (final label in ['Fotoğraf', 'Barkod']) {
-        final button = find.widgetWithText(TextButton, label);
-        await tester.ensureVisible(button);
-        await tester.pumpAndSettle();
-        expect(tester.widget<TextButton>(button).onPressed, isNull);
-      }
-      expect(find.text('Aktivite ekle'), findsNothing);
-      expect(find.text('Tahlil ekle'), findsNothing);
-      expect(find.textContaining('kaydedildi'), findsNothing);
-      expect(
-        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-        0,
-      );
-    },
-  );
+  testWidgets('unfinished features stay hidden and never simulate a record', (
+    tester,
+  ) async {
+    await pumpMainShell(tester);
+    for (final label in ['Barkod', 'Görüşmelerim', 'Bugün']) {
+      expect(find.text(label), findsNothing);
+    }
+    expect(find.text('Öğün ekle'), findsOneWidget);
+    expect(find.text('Aktivite ekle'), findsNothing);
+    expect(find.text('Tahlil ekle'), findsNothing);
+    expect(find.textContaining('kaydedildi'), findsNothing);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      0,
+    );
+  });
 
   for (final brightness in Brightness.values) {
     for (final viewport in [
@@ -98,7 +95,6 @@ void main() {
           for (final title in [
             'Günlük enerji',
             'Su molası',
-            'Görüşmelerim',
             'Bugünkü planım',
           ]) {
             final heading = find.text(title);
