@@ -53,6 +53,19 @@ describe('key lab value trends', () => {
       expect(within(region).getByRole('heading', { name: title }).parentElement).toHaveTextContent('Henüz sonuç yok')
   })
 
+  it('shows values as recorded instead of rounding them onto a range limit', async () => {
+    fixture(url => {
+      const code = url.searchParams.get('testCode'), unit = url.searchParams.get('unit')!
+      if (code === '2345-7') return page([item(code, unit, { rawValue: '100,1', value: 100.1, flag: 'high' }), item(code, unit, { rawValue: '100,4', value: 100.4, flag: 'high', date: '2026-04-02' })])
+      if (code === '3016-3') return page([item(code, unit, { rawValue: '0,012', value: .012, flag: 'low' }), item(code, unit, { rawValue: '0,008', value: .008, flag: 'low', date: '2026-04-02' })])
+      return page([])
+    })
+    render(view())
+    const glucose = await screen.findByRole('button', { name: /Glukoz sonuçlarını/ }), tsh = screen.getByRole('button', { name: /TSH sonuçlarını/ })
+    expect(within(glucose).getByText('100,4')).toBeVisible(); expect(within(glucose).getByText(/^↑ \+0,3 mg\/dL/)).toBeVisible()
+    expect(within(tsh).getByText('0,008')).toBeVisible(); expect(within(tsh).getByText(/^↓ −0,004 /)).toBeVisible()
+  })
+
   it('reads the newest page of a long series with the consistency token', async () => {
     const request = fixture(url => url.searchParams.get('testCode') !== '3016-3' ? page([])
       : url.searchParams.get('page') === '2' ? page([item('3016-3', 'm[IU]/L', { rawValue: '2,1', value: 2.1, date: '2026-05-01' })], 2, 51)
