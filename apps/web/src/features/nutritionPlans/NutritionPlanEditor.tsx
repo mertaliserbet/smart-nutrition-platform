@@ -166,6 +166,9 @@ export function NutritionPlanEditor({ initial, seed, seedNote, clientName, busy,
   const unlinked = summaryItems.filter(row => !byId.has(row.food)).length
   const energy = summary.carbs * 4 + summary.protein * 4 + summary.fat * 9
   const share = (value: number) => energy ? Math.round(value / energy * 100) : 0
+  // Without a target there is nothing to compare against, so a bar shows the energy share instead, with no target mark or percentage.
+  const energyShare = { kcal: summary.kcal > 0 ? 100 : 0, carbs: share(summary.carbs * 4), protein: share(summary.protein * 4), fat: share(summary.fat * 9) }
+  const summaryRows = [['kcal', 'Enerji', 'kcal', kcalTarget] as const, ...macroRows.map(([key, label, factor]) => [key, label, 'g', macroTarget(key, factor)] as const)]
   const ring = energy ? `conic-gradient(var(--plan-carbs) 0 ${share(summary.carbs * 4)}%, var(--plan-protein) 0 ${share(summary.carbs * 4) + share(summary.protein * 4)}%, var(--plan-fat) 0 100%)` : undefined
   const { rows: visibleFoods, similar } = searchFoods((foods ?? []).filter(row => !filter || foodCategories[row.category]?.group === filter), query)
 
@@ -260,16 +263,16 @@ export function NutritionPlanEditor({ initial, seed, seedNote, clientName, busy,
               {energy ? <ul aria-label="Makro dağılımı">{macroRows.map(([key, label, factor]) => <li key={key} className={`is-${key}`}>{label === 'Karbonhidrat' ? 'KH' : label === 'Protein' ? 'P' : 'Y'} %{share(summary[key] * factor)}</li>)}</ul> : <small>Katalogdan besin ekleyin</small>}
             </div>
             <div className="plan-summary-metrics">
-              {[['kcal', 'Enerji', 'kcal', kcalTarget] as const, ...macroRows.map(([key, label, factor]) => [key, label, 'g', macroTarget(key, factor)] as const)].map(([key, label, unit, target]) => {
-                const value = summary[key]; const width = target ? Math.min(value / target, 1.2) / 1.2 * 100 : 0
+              {summaryRows.map(([key, label, unit, target]) => {
+                const value = summary[key]; const width = target ? Math.min(value / target, 1.2) / 1.2 * 100 : energyShare[key]
                 return <div key={key} className={`is-${key}`}>
                   <div><strong>{label}</strong><span>{formatNumber(value, 0)}{target ? ` / ${formatNumber(target, 0)}` : ''} {unit}</span>{target ? <em className={tone(value, target)}>{percentText(value, target)}</em> : null}</div>
-                  <div className="plan-track" aria-hidden="true"><i style={{ width: `${target ? width : 0}%` }} />{target ? <b style={{ left: `${100 / 1.2}%` }} /> : null}</div>
+                  <div className="plan-track" aria-hidden="true"><i style={{ width: `${width}%` }} />{target ? <b style={{ left: `${100 / 1.2}%` }} /> : null}</div>
                 </div>
               })}
             </div>
           </div>
-          <p>{summaryItems.length} öneri · {unlinked ? `${unlinked} serbest metin öneri toplama katılmaz. ` : ''}Alternatif gruplarda ilk seçenek sayılır. Değerler proje besin veritabanından, yaklaşıktır.</p>
+          <p>{summaryItems.length} öneri · {unlinked ? `${unlinked} serbest metin öneri toplama katılmaz. ` : ''}Alternatif gruplarda ilk seçenek sayılır. {summaryRows.some(([, , , target]) => !target) ? 'Hedefi olmayan barlar toplam enerjideki payı gösterir. ' : ''}Değerler proje besin veritabanından, yaklaşıktır.</p>
         </section>
       </div>
       <div className="plan-work-area">
