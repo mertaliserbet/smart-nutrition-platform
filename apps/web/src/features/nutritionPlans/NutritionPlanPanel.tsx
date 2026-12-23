@@ -3,7 +3,7 @@ import { WebSessionError } from '../auth/webSessionApi'
 import { useWorkspaceRead, useWorkspaceSession } from '../workspace/workspaceSession'
 import { NutritionPlanEditor } from './NutritionPlanEditor'
 import { MealComparisonPanel } from './MealComparisonPanel'
-import { changeNutritionPlan, getNutritionPlans, getNutritionPlanVersion, getNutritionPlanVersions, saveNutritionPlan, saveNutritionPlanTemplate } from './nutritionPlanApi'
+import { changeNutritionPlan, findActiveNutritionPlan, getNutritionPlans, getNutritionPlanVersion, getNutritionPlanVersions, saveNutritionPlan, saveNutritionPlanTemplate } from './nutritionPlanApi'
 import type { NutritionPlanResponse, NutritionPlanTemplate, PlanContentRequest } from './nutritionPlanApi'
 import { PlanCopyPicker } from './PlanCopyPicker'
 import { PlanTemplatePicker } from './PlanTemplatePicker'
@@ -138,7 +138,7 @@ function PlanPanel({ clientId, clientName, active, onReturnToEditor, compact, sh
     return () => window.removeEventListener('focus', visible)
   }, [active, revalidate])
 
-  async function mutate(action: 'save' | 'activate' | 'archive', plan?: NutritionPlanResponse, content?: PlanContentRequest) {
+  async function mutate(action: 'save' | 'activate' | 'archive', plan?: NutritionPlanResponse, content?: PlanContentRequest, replaced?: NutritionPlanResponse) {
     if (operation.current || state.pending || denied) return
     const controller = new AbortController(); operation.current = controller; setBusy(true); setPicker(false); setMessage(''); setNotice('')
     try {
@@ -153,23 +153,47 @@ function PlanPanel({ clientId, clientName, active, onReturnToEditor, compact, sh
       }
       if (controller.signal.aborted) return
       const result = action === 'save' ? await saveNutritionPlan(clientId, content!, session.token, controller.signal, plan)
-        : await changeNutritionPlan(clientId, plan!.id, action, session.token, controller.signal)
+        : await changeNutritionPlan(clientId, plan!.id, action, session.token, controller.signal, replaced?.id)
       if (result.dietitianId !== session.dietitianId) throw new WebSessionError(500, 'Program sahipliği doğrulanamadı.')
       if (!controller.signal.aborted) {
         if (action === 'save') { restoreEditorFocus.current = true; closeEditor() }
         setHistoryId(undefined)
         setNotice(action === 'save' ? (plan ? 'Yeni program sürümü kaydedildi.' : 'Taslak kaydedildi. Danışana atamak için programı etkinleştirin.')
-          : action === 'activate' ? 'Beslenme programı etkinleştirildi ve danışana atandı.' : 'Beslenme programı arşivlendi.')
+          : action === 'activate' ? (replaced ? `Yeni program danışana atandı. “${replaced.title}” arşivlendi.` : 'Beslenme programı etkinleştirildi ve danışana atandı.') : 'Beslenme programı arşivlendi.')
         state.refresh()
       }
     } catch (error) {
-      if (!controller.signal.aborted && !handleDenied(error) && !session.onFailure(error)) setMessage(error instanceof WebSessionError ? error.message : 'Program işlemi doğrulanamadı.')
+      if (!controller.signal.aborted && !handleDenied(error) && !session.onFailure(error)) {
+        setMessage(error instanceof WebSessionError ? error.message : 'Program işlemi doğrulanamadı.')
+        if (error instanceof WebSessionError && error.status === 409) state.refresh()
+      }
     } finally { if (!controller.signal.aborted) { operation.current = null; setBusy(false) } }
   }
   function refresh() { setDenied(''); setMessage(''); state.refresh() }
+  async function confirmActivation(plan: NutritionPlanResponse) {
+    if (operation.current || state.pending || denied || !state.data) return
+    let current = state.data.items.find(row => row.status === 'active')
+    if (!current && state.data.totalCount > state.data.items.length) {
+      const controller = new AbortController(); operation.current = controller; setBusy(true); setMessage(''); setNotice('')
+      try { current = await findActiveNutritionPlan(clientId, controller.signal) }
+      catch (error) {
+        if (!controller.signal.aborted && !handleDenied(error) && !session.onFailure(error)) setMessage(error instanceof WebSessionError ? error.message : 'Danışanın aktif programı okunamadı.')
+        return
+      } finally { if (!controller.signal.aborted) { operation.current = null; setBusy(false) } }
+      if (controller.signal.aborted) return
+    }
+    if (!current || current.id === plan.id) { confirmStatus('activate', plan); return }
+    if (current.dietitianId !== session.dietitianId) {
+      setNotice(''); setMessage(`Danışanın aktif programı “${current.title}” size ait değil. Yeni program atanabilmesi için önce sahibi onu arşivlemeli; taslağınız korunuyor.`)
+      return
+    }
+    const replaced = current
+    setConfirmation({ title: 'Aktif programı değiştir', body: `“${plan.title}” danışanın yeni programı olacak. Şu an aktif olan “${replaced.title}” arşivlenecek; içeriği ve sürüm geçmişi korunur.`,
+      label: 'Onayla ve değiştir', run: () => { void mutate('activate', plan, undefined, replaced) } })
+  }
   function confirmStatus(action: 'activate' | 'archive', plan: NutritionPlanResponse) {
     setConfirmation({ title: action === 'activate' ? 'Programı etkinleştir ve ata' : 'Programı arşivle',
-      body: `“${plan.title}” ${action === 'activate' ? 'etkinleştirilecek ve bu danışana atanacak. Başka bir aktif program varsa işlem yapılmaz; mevcut program otomatik arşivlenmez.' : 'arşivlenecek. Başka bir program otomatik etkinleştirilmeyecek.'}`,
+      body: `“${plan.title}” ${action === 'activate' ? 'etkinleştirilecek ve bu danışana atanacak.' : 'arşivlenecek. Başka bir program otomatik etkinleştirilmeyecek.'}`,
       label: action === 'activate' ? 'Onayla ve etkinleştir' : 'Onayla ve arşivle', run: () => { void mutate(action, plan) } })
   }
   return <><section hidden={!!printProgram} className={`nutrition-panel${compact ? ' compact-program-panel' : ''}${editor ? ' is-editing' : ''}`} aria-label="Beslenme programları"><div className="page-heading" hidden={!!editor}><h2>Beslenme programları</h2><p>Program önerileri ve gerçek tüketim kayıtları ayrı tutulur.</p></div>
@@ -188,7 +212,7 @@ function PlanPanel({ clientId, clientName, active, onReturnToEditor, compact, sh
         <div className="nutrition-programs-grid">{state.data.items.map(plan => <article className="card nutrition-card" key={plan.id} aria-labelledby={`plan-heading-${plan.id}`}><header className="card-header">{compact && <span className="program-card-icon"><Icon name="plan" /></span>}<div><h3 id={`plan-heading-${plan.id}`}>{plan.title}</h3><p className="plan-status-line"><span className={`plan-status-badge is-${plan.status}`}>{statusLabels[plan.status]}</span>Sürüm {plan.versionNumber}</p></div><span className="neutral-badge">{plan.dietitianId === null ? 'Kişisel program · Salt okunur' : plan.dietitianId === session.dietitianId ? 'Atadığınız program' : 'Başka diyetisyenin programı · Salt okunur'}</span></header>
           {compact || plan.status !== 'active' ? <><div className="program-card-summary"><p><Icon name="chart" />Günlük hedef: <strong>{plan.dailyCaloriesTargetKcal === null ? 'Belirtilmemiş' : `${plan.dailyCaloriesTargetKcal} kcal`}</strong></p><small><Icon name="meal" />{plan.items.length} öğün önerisi · {plan.startDate}</small></div></> : <ProgramContent value={plan} />}<div className="expert-pagination">
             {plan.dietitianId === session.dietitianId && <><button className="button button-secondary" disabled={busy} onClick={event => { const trigger = event.currentTarget; replaceEditor(() => openEditor(plan, undefined, trigger)) }} aria-label="Programı düzenle">{compact ? 'Düzenle' : 'Programı düzenle'}</button>
-              {plan.status !== 'active' && <button className="button button-primary" disabled={busy} onClick={() => { confirmStatus('activate', plan) }} aria-label="Programı etkinleştir">{compact ? 'Danışana ata' : 'Programı etkinleştir'}</button>}
+              {plan.status !== 'active' && <button className="button button-primary" disabled={busy} onClick={() => { void confirmActivation(plan) }} aria-label="Programı etkinleştir">{compact ? 'Danışana ata' : 'Programı etkinleştir'}</button>}
               </>}
             {showPrintAction && <button className="button button-secondary" type="button" disabled={busy || state.pending} aria-label={plan.title + ' programını yazdır'} title="Yazdır" onClick={event => { printTrigger.current = event.currentTarget; setPrintProgram(plan) }}>Yazdır</button>}
           </div><details className="program-content-disclosure"><summary aria-label={`${plan.title} ${compact || plan.status !== 'active' ? 'ayrıntıları ve diğer işlemler' : 'diğer işlemler'}`}>{compact || plan.status !== 'active' ? 'Ayrıntılar ve diğer işlemler' : 'Diğer işlemler'}</summary><div className="program-more-content">{(compact || plan.status !== 'active') && <ProgramContent value={plan} />}<div className="expert-pagination">

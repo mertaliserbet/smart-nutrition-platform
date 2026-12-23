@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { WorkspaceContext } from '../workspace/workspaceSession'
@@ -74,7 +74,7 @@ describe('nutrition program workspace', () => {
   })
 
   it('preserves the draft and gives no assigned success on a single-active conflict', async () => {
-    const request = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(list([row()])).mockResolvedValueOnce(Response.json({ error: { code: 'active_nutrition_plan_conflict' } }, { status: 409 }))
+    const request = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(list([row()])).mockResolvedValueOnce(Response.json({ error: { code: 'active_nutrition_plan_conflict' } }, { status: 409 })).mockResolvedValueOnce(list([row()]))
     const { user } = setup()
     await user.click(await screen.findByRole('button', { name: 'Programı etkinleştir' }))
     expect(screen.getByRole('alertdialog')).toHaveTextContent('Sentetik program')
@@ -83,7 +83,35 @@ describe('nutrition program workspace', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Başka bir aktif program var')
     expect(screen.getByText('Sürüm 1')).toHaveTextContent('TaslakSürüm 1')
     expect(screen.queryByText('Beslenme programı etkinleştirildi ve danışana atandı.')).not.toBeInTheDocument()
-    expect(request).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(3))
+  })
+
+  const running = (changes: Partial<NutritionPlanResponse> = {}) => row({ id: nextVersionId, title: 'Eski program', status: 'active', items: row().items.map(item => ({ ...item, nutritionPlanId: nextVersionId })), ...changes })
+  it.each([['on the same page', false], ['on another page', true]])('replaces the active program %s only after naming it in the confirmation', async (_name, paged) => {
+    const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async (path, options) => {
+      if (options?.method === 'POST') return Response.json(row({ status: 'active' }))
+      if (!paged) return list([row(), running()])
+      return Response.json({ items: String(path).includes('&page=2&') ? [running()] : [row()], totalCount: 11 })
+    })
+    const { user } = setup()
+    await user.click(await screen.findByRole('button', { name: 'Programı etkinleştir' }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('“Sentetik program” danışanın yeni programı olacak')
+    expect(dialog).toHaveTextContent('“Eski program” arşivlenecek')
+    expect(request.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Onayla ve değiştir' }))
+    expect(await screen.findByText('Yeni program danışana atandı. “Eski program” arşivlendi.')).toBeVisible()
+    const writes = request.mock.calls.filter(([, options]) => options?.method === 'POST')
+    expect(writes.map(([path]) => path)).toEqual([`/api/v1/nutrition-plans/${planId}/activate?replacePlanId=${nextVersionId}`])
+  })
+
+  it('does not offer to replace an active program the dietitian does not own', async () => {
+    const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => list([row(), running({ dietitianId: null })]))
+    const { user } = setup()
+    await user.click(await screen.findByRole('button', { name: 'Programı etkinleştir' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('“Eski program” size ait değil')
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(request.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false)
   })
 
   it('shows personal and other dietitian programs read-only', async () => {

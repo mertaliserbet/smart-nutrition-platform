@@ -75,7 +75,7 @@ async function request(path: string, signal: AbortSignal, method = 'GET', token?
     const message = response.status === 401 ? 'Oturumunuz doğrulanamadı. Yeniden giriş yapın.'
       : response.status === 403 ? 'Programlara erişim veya düzenleme izniniz bulunmuyor.'
       : response.status === 404 ? 'Program bulunamadı veya danışan bağlantısı sona erdi.'
-      : response.status === 409 ? 'Başka bir aktif program var. Mevcut programın sahibi önce onu durdurmalı; taslak korunuyor.'
+      : response.status === 409 ? 'Başka bir aktif program var. Danışanın aktif programı bu sırada değişmiş olabilir; güncel listeyi kontrol edip yeniden deneyin.'
       : response.status === 400 ? 'İstek veya oturum bağlamı doğrulanamadı. Yeniden kontrol edin.'
       : response.status === 422 ? 'Program alanlarını ve alternatif gruplarını kontrol edin.'
       : 'İşlem sonucu doğrulanamadı. Programları yeniden kontrol edin.'
@@ -89,6 +89,14 @@ export async function getNutritionPlans(clientId: string, number: number, signal
   if (new Set(result.items.map(row => row.id)).size !== result.items.length) throw invalid()
   return result
 }
+// The list is paged, so an active program can sit on a page that is not on screen.
+export async function findActiveNutritionPlan(clientId: string, signal: AbortSignal) {
+  for (let number = 1; ; number++) {
+    const result = await getNutritionPlans(clientId, number, signal)
+    const active = result.items.find(row => row.status === 'active')
+    if (active || result.items.length === 0 || number * 10 >= result.totalCount) return active
+  }
+}
 export async function getNutritionPlan(clientId: string, id: string, signal: AbortSignal) {
   const result = plan(await request(`/${id}`, signal), clientId)
   if (result.id !== id) throw invalid()
@@ -99,8 +107,8 @@ export async function saveNutritionPlan(clientId: string, content: PlanContentRe
   if ((existing && (result.id !== existing.id || result.versionNumber <= existing.versionNumber)) || (!existing && (result.status !== 'draft' || result.versionNumber !== 1))) throw invalid()
   return result
 }
-export async function changeNutritionPlan(clientId: string, id: string, action: 'activate' | 'archive', token: string, signal: AbortSignal) {
-  const result = plan(await request(`/${id}/${action}`, signal, 'POST', token), clientId)
+export async function changeNutritionPlan(clientId: string, id: string, action: 'activate' | 'archive', token: string, signal: AbortSignal, replacePlanId?: string) {
+  const result = plan(await request(`/${id}/${action}${replacePlanId ? `?replacePlanId=${replacePlanId}` : ''}`, signal, 'POST', token), clientId)
   if (result.id !== id || result.status !== (action === 'activate' ? 'active' : 'archived')) throw invalid()
   return result
 }
