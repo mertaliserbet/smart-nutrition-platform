@@ -7,7 +7,7 @@ import type { MealType, NutritionPlanResponse, PlanContentRequest } from './nutr
 import { blankItem, copyItems, draftContent, draftSignature, planDays, planDraft, validateDraft } from './planDraft'
 import type { ItemForm, PlanDraft } from './planDraft'
 import { PlanConfirmation } from './PlanConfirmation'
-import { defaultPortion, formatNumber, loadFoodCatalog, normalize, nutrition, servingLabel, targetTone as tone } from './foodCatalogApi'
+import { defaultPortion, formatNumber, loadFoodCatalog, loadRetiredFoods, normalize, nutrition, servingLabel, targetTone as tone } from './foodCatalogApi'
 import { FoodIcon } from './FoodIcon'
 import type { CatalogFood, Nutrition } from './foodCatalogApi'
 import { foodCategories, foodGroups } from './foodCategories'
@@ -48,6 +48,7 @@ export function NutritionPlanEditor({ initial, seed, seedNote, clientName, busy,
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<FoodGroup | ''>('')
   const [foods, setFoods] = useState<CatalogFood[]>()
+  const [retiredFoods, setRetiredFoods] = useState<CatalogFood[]>([])
   const [foodError, setFoodError] = useState('')
   const [dropTarget, setDropTarget] = useState('')
   const [copyDay, setCopyDay] = useState(() => day === '1' ? '2' : '1')
@@ -63,10 +64,18 @@ export function NutritionPlanEditor({ initial, seed, seedNote, clientName, busy,
     loadFoods().then(rows => { if (live) setFoods(rows) }, () => { if (live) setFoodError('Besin kataloğu yüklenemedi. Serbest öneri ekleyebilirsiniz.') })
     return () => { live = false }
   }, [loadFoods])
+  // Foods linked by an older program but retired since: they count in the totals, yet are not offered in the catalog list.
+  const missing = foods ? [...new Set(draft.items.flatMap(row => row.food && !foods.some(food => food.id === row.food) ? [row.food] : []))].sort().join() : ''
+  useEffect(() => {
+    if (!missing) return
+    let live = true
+    void loadRetiredFoods(missing.split(',')).then(rows => { if (live) setRetiredFoods(rows) })
+    return () => { live = false }
+  }, [missing])
   const dirty = draftSignature(draft) !== draftSignature(baseline)
   useEffect(() => { onDirtyChange?.(dirty) }, [dirty, onDirtyChange])
   useEffect(() => { if (focus) document.getElementById(focus)?.focus() }, [focus])
-  const byId = useMemo(() => new Map((foods ?? []).map(row => [row.id, row])), [foods])
+  const byId = useMemo(() => new Map([...retiredFoods, ...foods ?? []].map(row => [row.id, row])), [foods, retiredFoods])
   const updateDraft = (value: Partial<PlanDraft>) => { setDraft(current => ({ ...current, ...value })); setErrors({}); setMessage('') }
   function nextCopyDay(value: string) { if (value === copyDay) setCopyDay(value === '7' ? '1' : String(Number(value) + 1)) }
   function selectCell(value: string, type = meal) {

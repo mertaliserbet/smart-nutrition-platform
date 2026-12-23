@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Icon } from '../../core/components/Icon'
 import { mealLabels } from './nutritionPlanApi'
 import type { MealType, NutritionPlanItem, NutritionPlanSnapshot } from './nutritionPlanApi'
-import { formatNumber, loadFoodCatalog, nutrition, targetTone } from './foodCatalogApi'
+import { formatNumber, loadFoodCatalog, loadRetiredFoods, nutrition, targetTone } from './foodCatalogApi'
 import type { CatalogFood } from './foodCatalogApi'
 import { FoodIcon } from './FoodIcon'
 
@@ -10,15 +10,21 @@ const dayLabels = ['Her gün', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 
 const mealOrder = Object.keys(mealLabels) as MealType[]
 const shortDate = (value: string, year: boolean) => new Date(`${value}T00:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) })
 
-function useFoods(needed: boolean) {
+function useFoods(linked: string[]) {
+  const ids = [...new Set(linked)].sort().join()
   const [foods, setFoods] = useState<Map<string, CatalogFood>>()
   useEffect(() => {
-    if (!needed) return
+    if (!ids) return
     let live = true
     // Icons and kcal are extras: without the catalog the rows still show name and quantity.
-    loadFoodCatalog().then(rows => { if (live) setFoods(new Map(rows.map(row => [row.id, row]))) }, () => undefined)
+    void (async () => {
+      const catalog = await loadFoodCatalog()
+      const active = new Set(catalog.map(row => row.id))
+      const rows = [...catalog, ...await loadRetiredFoods(ids.split(',').filter(id => !active.has(id)))]
+      if (live) setFoods(new Map(rows.map(row => [row.id, row])))
+    })().catch(() => undefined)
     return () => { live = false }
-  }, [needed])
+  }, [ids])
   return foods
 }
 
@@ -34,7 +40,7 @@ function ordered(items: NutritionPlanItem[]) {
 }
 
 export function ProgramContent({ value }: { value: NutritionPlanSnapshot }) {
-  const foods = useFoods(value.items.some(item => item.foodItemId))
+  const foods = useFoods(value.items.flatMap(item => item.foodItemId ? [item.foodItemId] : []))
   const groups = [...new Set(value.items.flatMap(row => row.alternativeGroupId ? [row.alternativeGroupId] : []))]
   const days = [...new Set(value.items.flatMap(row => row.dayOfWeek === null ? [] : [row.dayOfWeek]))].sort((a, b) => a - b)
   const [picked, setPicked] = useState(days[0] ?? 0)
