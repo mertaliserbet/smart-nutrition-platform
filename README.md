@@ -1,129 +1,173 @@
-# Smart Nutrition Platform
+# Smart Nutrition Platform (Limely)
 
-Diyetisyen odaklı beslenme takip platformu: danışan için Flutter mobil uygulama, diyetisyen/Admin için React web paneli ve ortak ASP.NET Core/PostgreSQL API.
+Yapay zekâ destekli beslenme ve diyetisyen platformu. Danışan günlük beslenmesini Flutter mobil uygulamasında takip eder, diyetisyen izin verilen kayıtları React web panelinden izler. İki istemci aynı ASP.NET Core API'sini ve PostgreSQL veritabanını kullanır.
 
-**Kaynak inceleme tarihi: 22.11.2026 · kod tabanı: `4f160b3`.** Bu README mevcut kaynak kodla karşılaştırılmıştır; bu dokümantasyon görevinde servis, uygulama testi, cihaz veya veritabanı çalıştırılmadı. Tarihsel test beyanları ve doğrulama eksikleri [güncel durum belgesinde](docs/12_TEAM_PLAN_AND_DECISIONS.md) ayrılır.
+Mersin Üniversitesi Bilgisayar Mühendisliği bitirme projesi · Mert Ali Şerbet ve Uğur Çetin
 
-## Mevcut ve planlanan özellikler
+**Son güncelleme:** 30.12.2026 · **İncelenen kod:** `0b680e7`
 
-| Kaynakta mevcut | Onaylı, geliştirmesi veya doğrulaması kalan |
+## Özellikler
+
+### Danışan (mobil)
+
+- **Hesap:** kayıt, e-posta doğrulama, parola sıfırlama ve güvenli oturum. Aynı hesapla diyetisyen başvurusu yapılabilir.
+- **Günlük takip:** öğün, su ve vücut ölçümü kaydı; enerji ve makro toplamları; kişisel hedefler ve grafikler.
+- **Fotoğraftan yemek tanıma:** Google Gemini yemekleri önerir, kullanıcı besini ve porsiyonu seçer. Değerler besin kataloğundan hesaplanır ve kullanıcı onaylamadan öğün kaydı oluşmaz.
+- **Besin kataloğu:** 66 malzeme ve 20 Türk yemeği, ev ölçüsüyle porsiyonlar.
+- **Program ve görevler:** diyetisyenin atadığı haftalık program, günlük karşılaştırma, görev durumu ve öğün yorumlarına yanıt.
+- **Tahliller:** PDF veya fotoğraf yükleme, güvenlik taraması, belge bazında gizleme ve paylaşım.
+- **Paylaşım:** altı kategori için ayrı izin (program, öğün, ölçüm, görev, su, tahlil). Tahlil ayrıca açık onay ister.
+- **Sağlık verisi:** Health Connect ve HealthKit üzerinden izinli okuma, ayrı onayla aktarım.
+
+### Diyetisyen (web)
+
+- **Genel bakış ve danışanlar:** takip listesi, bağlantı istekleri, davet kodu ve danışan detayı.
+- **Program düzenleyici:** besin kataloğundan sürükle bırak, enerji ve makro özeti, şablon, sürüm geçmişi ve yazdırma.
+- **Takip:** yorum bekleyen öğünler, görev atama, ölçüm ve su grafikleri, CSV olarak indirilebilen dönem raporu.
+- **Tahlil inceleme:** özgün belge ile sonuçlar yan yana; otomatik çıkarım, düzeltme, uzman doğrulaması ve notlar. On iki öncelikli değer için seyir grafiği.
+
+### Yönetici (web)
+
+- Ayrı MFA girişi, diyetisyen başvurularını onaylama ve gerekçeyle reddetme.
+
+Fotoğraf analizi bir tahmindir. Tahlil ekranları tanı veya tedavi önermez. Proje yerel geliştirme ortamında, yalnız sentetik veriyle çalıştırılır; canlı yayın koşulları [güvenlik belgesinde](docs/11_SECURITY_AND_RELEASE.md), açık işler [ekip planında](docs/12_TEAM_PLAN_AND_DECISIONS.md) izlenir.
+
+## Teknolojiler
+
+| Katman | Kullanılanlar |
 |---|---|
-| Kayıt/e-posta, JWT/refresh, cookie/CSRF, Admin MFA, mobil/web parola sıfırlama | Üretim e-posta/anahtar/proxy, hesap silme ve kapsamlı veri hakları |
-| Uzman başvuru/onay, arama/davet, aktif ilişki ve bağımsız kategori izinleri | Aynı danışan hesabıyla uzman başvurusunun aktif UI erişimi, uzman ret/yeniden başvuru/geri alma |
-| Program oluşturma/atama/sürüm, mobil aktif program okuma, günlük tüketim karşılaştırması | Tam kişisel mobil program editörü, genel uyum yöntemi/aktivasyon zaman çizelgesi |
-| Manuel öğün/su/ölçüm, kişisel hedefler, grafik, yorum/cevap ve görevler | Bildirim/hatırlatma teslimi, PDF raporu, geniş Admin/audit operasyonları |
-| Native sağlık okuma ve ön plan HTTP aktarımı, manuel aktivite API'si | Fiziksel Android/iOS sağlık doğrulaması; mobil manuel aktivite formu |
-| Açık/koyu tema ve ortak başlangıç tokenları | Nihai marka ve kapsamlı erişilebilirlik/cihaz onayı |
-| Manuel kayıtların AI'dan bağımsız çalışması | Hibrit besin kataloğu/tarif, danışan onaylı yemek analizi, manuel tahlil, danışan onaylı tahlil belgesi paylaşımı ve diyetisyen doğrulamalı OCR/açıklayıcı değerlendirme |
+| Mobil | Flutter, Dart, Material 3, health, flutter_secure_storage |
+| Web | React 19, TypeScript 6, React Router 7, Vite 8 |
+| Sunucu | .NET 10, ASP.NET Core, EF Core 10, Npgsql, MailKit, Otp.NET |
+| Veritabanı | PostgreSQL 17 |
+| Yemek tanıma | Google Gemini API (yalnız sunucudan çağrılır) |
+| Tahlil çıkarımı | Python, FastAPI, pdfplumber, yerel PaddleOCR; ClamAV ile belge taraması |
+| Test | xUnit, Vitest, Testing Library, Playwright, flutter_test, oxlint |
 
-Mobil “Aktivite ekle”/“Tahlil ekle” ve web laboratuvar/aktivite önizlemeleri çalışan kayıt akışı değildir. Sentetik API testi fiziksel sağlık cihazı testi sayılmaz. Ürün kapsamı ve akışlar [01](docs/01_PROJECT_SCOPE.md), gerçek mobil/web ekranları [07](docs/07_MOBILE_SPEC.md)/[08](docs/08_WEB_SPEC.md)'dedir.
+## Klasörler
 
-Fotoğraf kalorisi/porsiyonu tahmindir; kullanıcı kontrol/onayı gerekir. Tahlil çıktısı tanı/tedavi değildir. Gerçek kullanıcıya açılış, sentetik demo ve mağaza yayını ayrı aşamalardır; [güvenlik/yayın kapıları](docs/11_SECURITY_AND_RELEASE.md) korunur.
-
-## Teknoloji ve yapı
-
-- Mobil: Flutter/Dart, Material 3, flutter_secure_storage ve health.
-- Web: React/TypeScript, React Router, Vite; Vitest/Testing Library, oxlint ve Playwright.
-- Backend: .NET 10 / ASP.NET Core, EF Core/Npgsql, PostgreSQL 17; MailKit, Otp.NET ve yerel Mailpit.
-- AI: henüz ayrı servis/model yok; gerektiğinde Python/FastAPI kullanımı onaylı.
-
-Gerçek klasörler `mobile/`, `apps/web/`, `backend/src/SmartNutrition.Api/`, `backend/tests/`, `tools/` ve `docs/`'tur. Ayrıntı ve yapılandırma kaynakları [03](docs/03_SYSTEM_ARCHITECTURE.md)'tedir.
+| Klasör | İçerik |
+|---|---|
+| `mobile/` | Flutter danışan uygulaması |
+| `apps/web/` | React diyetisyen ve yönetici paneli |
+| `backend/` | API, migration'lar, testler ve yerel Docker Compose servisleri |
+| `tools/lab-pdf-parser/`, `tools/lab-ocr-service/` | Tahlil PDF ayrıştırma ve yerel OCR |
+| `tools/dev-seed/` | Sentetik örnek hesap ve kayıtlar |
+| `docs/` | Kapsam, mimari, veri sözlüğü, API sözleşmesi ve diğer teknik belgeler |
 
 ## Yerel kurulum
 
-Komutlar mevcut betik, manifest ve yapılandırmayla kontrol edilmiştir; aşağıdaki servis/kurulum komutları bu görevde yürütülmedi.
+Ortak başlatıcı Windows içindir.
 
-1. Windows'ta Docker Desktop Linux motoru, PowerShell 7, .NET 10 SDK, uygun Node.js (`^20.19.0 || >=22.12.0`) ve Flutter hazır olmalıdır. iOS derleme/cihaz testi ayrıca macOS/Xcode gerektirir.
-2. [Backend kurulumuna](backend/README.md) göre yerel `backend/.env`, ConnectionStrings:DefaultConnection, Auth:Jwt:Issuer/Audience/SigningKeyBase64 ve SMTP ayarlarını Git dışında hazırlayın. Mevcut sırları/.env veya DB volume'unu yeniden oluşturup ezmeyin.
-3. Web cookie akışı için güvenilir localhost HTTPS sertifikası/özel anahtarı, Auth:WebSession:Origin=`https://localhost:5173` ve korumalı KeyRingPath gerekir. Ayrıntı [web](apps/web/README.md) ve [backend](backend/README.md) README'lerindedir. Bu dosyalardaki eski teslim/özellik notları yerine güncel [06](docs/06_API_CONTRACT.md)/[12](docs/12_TEAM_PLAN_AND_DECISIONS.md) kullanılır.
-4. Uygulama DB'si gerekli migration sürümünde ayrıca hazırlanmış olmalıdır; başlangıçta otomatik migration yoktur. Migration uygulama, veri/volume silme veya üretim ayarı değiştirme ayrı yetkili işlemdir.
-5. Paketleri kendi klasörlerinde hazırlayın:
+**Gerekenler:** Docker Desktop, PowerShell 7, .NET 10 SDK, Node.js 22.13 veya üstü. Mobil için ayrıca Flutter (Dart 3.12.2 veya üstü) ve Android emülatörü. iOS derlemesi macOS ve Xcode gerektirir.
 
-```powershell
-# backend/ içinde
-dotnet restore
-dotnet tool restore
-```
+1. Depoyu indirin:
 
-```powershell
-# apps/web/ içinde
-npm ci --include=optional
-```
+   ```powershell
+   git clone https://github.com/mertaliserbet/smart-nutrition-platform.git
+   cd smart-nutrition-platform
+   ```
 
-```powershell
-# mobile/ içinde
-flutter pub get
-```
+2. Paketleri kurun:
 
-Sertifika yolları `SMART_NUTRITION_HTTPS_CERT` ve `SMART_NUTRITION_HTTPS_KEY` ile verilir; ikisi de yoksa başlatıcı `LOCALAPPDATA/SmartNutrition/dev-cert.pem` ve `dev-cert.key` arar. Node güveni için mevcut NODE_EXTRA_CA_CERTS değeri yerel sertifikayı kapsamalıdır; başlatıcı değer verilmemişse PEM'i alt sürece geçirir. Özel anahtar Git'e veya cihaza kopyalanmaz; TLS doğrulaması kapatılmaz.
+   ```powershell
+   cd backend; dotnet restore; dotnet tool restore; cd ..
+   cd apps/web; npm ci --include=optional; cd ../..
+   cd mobile; flutter pub get; cd ..
+   ```
+
+3. [Backend kurulumunu](backend/README.md#2-gereksinimler-ve-kurulum) izleyerek veritabanı parolasını (`backend/.env`), bağlantı dizesini, JWT ve SMTP ayarlarını hazırlayın. Sırlar Git'e eklenmez.
+4. [Web oturumu adımlarıyla](apps/web/README.md#web-oturumu-w2) localhost HTTPS sertifikasını oluşturun.
+5. `Auth:WebSession:Origin` değerini `https://localhost:5173`, `Auth:WebSession:KeyRingPath` değerini Git dışındaki kalıcı bir klasör olarak ayarlayın.
+
+Mevcut `.env` dosyasını, sırları veya veritabanı volume'unu yeniden oluşturup ezmeyin.
+
+### İsteğe bağlı servisler
+
+Bunlar olmadan da uygulama açılır; ilgili özellik kapalı kalır, elle kayıt çalışmaya devam eder.
+
+- **Yemek tanıma:** `backend/` içinde kendi Gemini anahtarınızı User Secrets'a ekleyin:
+
+  ```powershell
+  dotnet user-secrets set "FoodAnalysis:Enabled" "true" --project src/SmartNutrition.Api
+  dotnet user-secrets set "FoodAnalysis:ApiKey" "<anahtarınız>" --project src/SmartNutrition.Api
+  ```
+
+- **Otomatik tahlil çıkarımı:** `tools/lab-ocr-service/` servisi 127.0.0.1:8097 adresinde çalışır. API tarafında `LabReports:Analyses:Enabled`, `ServiceAddress` ve `ServiceKey` ayarlanır. Bu servis olmadan diyetisyen sonuçları elle girebilir.
 
 ## Çalıştırma
 
-Proje kökünden:
+Depo kökünden:
 
 ```powershell
 .\start.ps1
 ```
 
-VS Code'daki Smart Nutrition PowerShell profili PowerShell 7/RemoteSigned kullanır; önceden açık terminal ayar yenilendikten sonra yeniden açılmalıdır. Windows PowerShell 5.1'de betik aynı terminalde PowerShell 7'ye geçer. Script daha yüklenmeden policy engeline takılırsa önce [yerel kurulum notlarını](docs/03_SYSTEM_ARCHITECTURE.md) ve kendi ortam politikanızı kontrol edin; bu görevde sistem ayarı değiştirilmedi.
-
-Başlatıcı Docker/API/web/uygun Android emülatörü ve Flutter'ı aynı terminalde yönetir. Paket kurmaz, sır üretmez, migration uygulamaz. Çalışan emülatör yoksa SDK'daki tek AVD soğuk başlatılabilir; verisi silinmez, birden çok AVD'de kullanıcı seçimi gerekir. Başkasının portunu kullanan süreç kapatılmaz. Ctrl+C yalnız bu çalıştırmanın sahip olduğu süreç/servisleri kapatır; volume ve önceden çalışan servisler korunur.
+Başlatıcı PostgreSQL, Mailpit ve ClamAV'ı, API'yi, web'i ve varsa Android emülatöründe mobil uygulamayı aynı terminalde açar. Yerel Compose veritabanında bekleyen migration varsa önce `smart-nutrition-yedekler` klasörüne yedek alır, sonra uygular ve besin listesini yükler. Paket kurmaz, sır üretmez. `Ctrl+C` yalnız kendi başlattığı servisleri durdurur, veriler korunur.
 
 | Bileşen | Yerel adres |
 |---|---|
-| Diyetisyen web | [Giriş](https://localhost:5173/giris), [Başvuru](https://localhost:5173/uzman-basvurusu) |
-| Admin | [Ayrı MFA girişi](https://localhost:5173/yonetici-giris) |
-| API | [Swagger — yalnız Development](https://localhost:7099/swagger), [liveness](https://localhost:7099/health/live), [DB readiness](https://localhost:7099/health/ready) |
-| PostgreSQL | 127.0.0.1:5433; Compose API'yi çalıştırmaz |
-| Mailpit | [Yerel posta kutusu](http://127.0.0.1:8025), SMTP 127.0.0.1:1025 |
-| ClamAV | clamd 127.0.0.1:3310; tahlil belgesi taraması, ilk açılışta imza indirmesi birkaç dakika sürer |
+| Diyetisyen paneli | [localhost:5173/giris](https://localhost:5173/giris) |
+| Yönetici girişi | [localhost:5173/yonetici-giris](https://localhost:5173/yonetici-giris) |
+| API belgesi (Swagger) | [localhost:7099/swagger](https://localhost:7099/swagger) |
+| API durumu | [live](https://localhost:7099/health/live), [ready](https://localhost:7099/health/ready) |
+| Yerel e-posta kutusu | [127.0.0.1:8025](http://127.0.0.1:8025) |
+| PostgreSQL | 127.0.0.1:5433 |
+| ClamAV | 127.0.0.1:3310; ilk açılışta imza indirme birkaç dakika sürer |
 
-Mobil API `adb reverse tcp:7099 tcp:7099` ve debug'da açık geliştirme sertifikasıyla HTTPS kullanır. WEB_BASE_URL da Flutter'a aktarılır; mobil JWT harici web bağlantısına eklenmez. Release için API_BASE_URL ve WEB_BASE_URL gerçek HTTPS origin'leriyle ayarlanır.
+İlk yönetici hesabı için [Admin kurulumuna](backend/README.md#admin-kurulumu-ve-mfa) bakın.
+
+### Örnek veri
+
+API çalışırken sentetik bir diyetisyen, danışanlar ve kayıtlar oluşturur. Yeniden çalıştırmak kayıtları çoğaltmaz. Hesap bilgileri betiğin başındadır.
+
+```powershell
+node --use-system-ca tools/dev-seed/seed-demo.mjs --api https://localhost:7099
+```
 
 ### Android Chrome için yerel HTTPS
 
-Android Chrome için Flutter güveni yeterli değildir. Yalnız test AVD'sinde PowerShell 7.5+ ile:
+Web panelini emülatördeki Chrome'da açmak için, yalnız test emülatöründe ve PowerShell 7.5 veya üstüyle:
 
 ```powershell
 adb devices
-.\setup-local-https.ps1 -EmulatorId emulator-5580 # listeden kendi test AVD kimliğiniz
+.\setup-local-https.ps1 -EmulatorId emulator-5580 # listeden kendi emülatörünüz
 ```
 
-Yalnız açık CA Android standart CA yükleme ekranından kurulmalıdır. Windows güven deposuna veya kişisel cihaza CA eklemeyin; sertifika hatasını atlamayın. Geçit/tünel/geri alma ve CA ömrü [03](docs/03_SYSTEM_ARCHITECTURE.md)'tedir.
+Yalnız açık CA sertifikası Android'in standart ekranından kurulur. Kişisel cihaza CA eklemeyin ve sertifika hatasını atlamayın. Ayrıntı ve geri alma adımları [mimari belgesindedir](docs/03_SYSTEM_ARCHITECTURE.md).
 
-## Test ve doğrulama
+## Testler
 
-| Klasör | Mevcut komutlar | Koşul / kapsam |
-|---|---|---|
-| backend/ | `dotnet build SmartNutrition.Backend.slnx --no-restore`; `dotnet test SmartNutrition.Backend.slnx --no-restore` | Birim ve gerçek PostgreSQL/API testleri; ayrı sentetik test DB/SMTP ortamı gerekir |
-| apps/web/ | `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` | React DOM/DTO/statik analiz ve paket derlemesi; gerçek tarayıcı değildir |
-| apps/web/ | `npm run test:e2e` | Playwright/kurulu Edge + ayrı U6 HTTPS/API/DB ortamı; kurulum alt web README/e2e betiğinde |
-| mobile/ | `flutter analyze`, `flutter test` | Unit/widget; live/device probe'lar ayrıca ve kendi sentetik ortamında çalışır |
-| Repo kökü | `git diff --check` | Whitespace; uygulama davranış testi değildir |
-
-Backend test DB'si için SMART_NUTRITION_TEST_CONNECTION_STRING kullanılır; Mailpit testlerinin ek ortam değişkenleri alt backend README'sindedir. Uygulama DB'si test hedefi değildir. Testlerin atlanması, özellikle PostgreSQL/SMTP veya opt-in canlı senaryoların çalıştığı anlamına gelmez.
-
-Tarihsel test sayıları burada güncel sonuç diye verilmez. Tarih/commit/kapsam ve bu incelemenin sınırı [12](docs/12_TEAM_PLAN_AND_DECISIONS.md)'dedir. Bu görevde yalnız dokümantasyon/dosya/bağlantı ve diff kontrolleri yapılmıştır.
-
-## Ortak çalışma
-
-Önce [AGENTS.md](AGENTS.md) okunur. Mobil/web ağırlıkları uzmanlık dağılımıdır; backend/API/migration/entegrasyon her iki geliştiricinin görev kapsamına girebilir. Aynı dosya/özellik üzerinde koordinasyonsuz paralel yazılmaz. Yazma/Git izinleri ve mevcut Mert main / Uğur fork–PR modeli AGENTS.md'dedir; bu README otomatik senkronizasyon veya commit talimatı vermez.
-
-## Aktif dokümantasyon
-
-| Belge | Tek ana sorumluluk |
+| Klasör | Komutlar |
 |---|---|
-| [01](docs/01_PROJECT_SCOPE.md) | Ürün kapsamı, roller, kullanıcı akışları |
-| [03](docs/03_SYSTEM_ARCHITECTURE.md) | Gerçek mimari, klasörler ve yerel altyapı |
-| [04](docs/04_NAMING_CONVENTIONS.md) | Kanonik adlar ve terminoloji |
-| [05](docs/05_DATA_DICTIONARY.md) | Kalıcı model/alan/ilişki/kısıtlar |
-| [06](docs/06_API_CONTRACT.md) | HTTP/DTO/yetki/hatalar |
-| [07](docs/07_MOBILE_SPEC.md) | Gerçek Flutter ekranları |
-| [08](docs/08_WEB_SPEC.md) | Gerçek React ekranları |
-| [09](docs/09_DESIGN_SYSTEM.md) | Uygulanan tokenlar ve tasarım kuralları |
-| [10](docs/10_AI_SPEC.md) | AI/katalog/tahlil/OCR gereksinimleri |
-| [11](docs/11_SECURITY_AND_RELEASE.md) | Mahremiyet, veri hakları ve yayın kapıları |
-| [12](docs/12_TEAM_PLAN_AND_DECISIONS.md) | Görev sahipliği, durum, doğrulama ve açık kararlar |
-| [20](docs/20_HEALTH_DATA_SYNC_CONTRACT.md) | Sağlık aktarımı, birim, kaynak ve tekilleştirme |
+| `backend/` | `dotnet test SmartNutrition.Backend.slnx` |
+| `apps/web/` | `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` |
+| `apps/web/` | `npm run test:e2e` (ayrı [test ortamı](apps/web/README.md#u5u6-gerçek-edge-https-testleri) gerekir) |
+| `mobile/` | `flutter analyze`, `flutter test` |
 
-[Arşiv](docs/archive/README.md) eski plan, proposal ve teslim kayıtlarını saklar; güncel teknik sözleşme değildir.
+Backend testleri [ayrı bir test veritabanı](backend/README.md#ayrı-geçici-postgresqlmailpit-ortamı) kullanır; uygulama veritabanını test hedefi yapmayın.
+
+Bazı testler canlı dış servis veya ek ortam değişkeni ister ve bunlar yoksa atlanır; sonuçta atlanan test sayısını da kontrol edin. Tarihli sonuçlar [12 numaralı belgede](docs/12_TEAM_PLAN_AND_DECISIONS.md) tutulur.
+
+## Teknik belgeler
+
+| Belge | Konu |
+|---|---|
+| [01](docs/01_PROJECT_SCOPE.md) | Ürün kapsamı, roller ve kullanıcı akışları |
+| [03](docs/03_SYSTEM_ARCHITECTURE.md) | Mimari, klasörler ve yerel altyapı |
+| [04](docs/04_NAMING_CONVENTIONS.md) | Adlar ve terminoloji |
+| [05](docs/05_DATA_DICTIONARY.md) | Veri modeli, alanlar ve kısıtlar |
+| [06](docs/06_API_CONTRACT.md) | API uçları, yetki ve hatalar |
+| [07](docs/07_MOBILE_SPEC.md) | Mobil ekranlar |
+| [08](docs/08_WEB_SPEC.md) | Web ekranları |
+| [09](docs/09_DESIGN_SYSTEM.md) | Tasarım sistemi |
+| [10](docs/10_AI_SPEC.md) | Yapay zekâ, besin kataloğu ve tahlil kuralları |
+| [11](docs/11_SECURITY_AND_RELEASE.md) | Güvenlik, mahremiyet ve yayın koşulları |
+| [12](docs/12_TEAM_PLAN_AND_DECISIONS.md) | Görevler, durum ve kararlar |
+| [20](docs/20_HEALTH_DATA_SYNC_CONTRACT.md) | Sağlık verisi aktarımı |
+
+Bazı belgeler ve alt klasörlerdeki README dosyaları daha eski tarihli durum notları içerir; her belge kendi inceleme tarihini belirtir. [Arşiv](docs/archive/README.md) yalnız tarihsel kayıttır.
+
+## Birlikte çalışma
+
+Katkıdan önce [AGENTS.md](AGENTS.md) okunur. Mert ağırlıklı olarak mobil, Uğur ağırlıklı olarak web geliştirir; sunucu, test ve entegrasyon işleri göreve göre paylaşılır.
